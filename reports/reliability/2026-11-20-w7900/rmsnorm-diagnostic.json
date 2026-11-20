@@ -1,0 +1,15 @@
+{
+  "device": "AMD Radeon Pro W7900",
+  "shape": [
+    1024,
+    1024
+  ],
+  "dtype": "torch.bfloat16",
+  "outputs_exact": true,
+  "gradients_exact": false,
+  "gradient_differing_elements": 11,
+  "gradient_elements": 1048576,
+  "gradient_max_abs_error": 0.0009765625,
+  "gradient_relative_l2": 9.18883515745451e-06,
+  "gradients_finite": true
+}

@@ -35,9 +35,11 @@ class _MockBlockKVCache:
         self.block_size = block_size
         self.is_initialized = True
         self.token_positions = torch.zeros(max_seqs, dtype=torch.long)
+        self.block_tables = torch.full((max_seqs, 16), -1, dtype=torch.long)
+        self.num_valid_blocks = torch.zeros(max_seqs, dtype=torch.long)
 
     def allocate_blocks(self, seq_id: int, count: int) -> None:  # noqa: ARG002
-        pass
+        self.num_valid_blocks[seq_id] += count
 
     def advance_position(self, seq_id: int, tokens: int) -> None:
         self.token_positions[seq_id] += tokens
@@ -49,9 +51,11 @@ class _MockBlockKVCache:
     def share_prefix(self, src: int, dsts: list[int]) -> None:
         for dst in dsts:
             self.token_positions[dst] = self.token_positions[src].clone()
+            self.num_valid_blocks[dst] = self.num_valid_blocks[src]
 
     def free_sequence(self, seq_id: int) -> None:
         self.token_positions[seq_id] = 0
+        self.num_valid_blocks[seq_id] = 0
 
 
 class _MockModel(nn.Module):
@@ -321,3 +325,20 @@ class TestDoneSequenceBlockUsage:
         consistency, but block allocation should be skipped for done sequences.
         This test verifies the offloading-aware path in PR #37.
         """
+
+
+@pytest.mark.parametrize("occupied", [False, True])
+def test_paged_rollout_preserves_cache_when_slots_are_unavailable(occupied: bool) -> None:
+    model = _MockModel().train()
+    cache = model.block_kv_cache_manager
+    if occupied:
+        cache.allocate_blocks(0, 1)
+        message = "empty prompt and completion"
+    else:
+        cache.block_tables = cache.block_tables[:1]
+        message = "B prompts plus B"
+    before = cache.num_valid_blocks.clone()
+    with pytest.raises(ValueError, match=message):
+        generate_rollouts_paged(model, torch.tensor([[2, 3]]), 2, [{}], max_new_tokens=2)
+    torch.testing.assert_close(cache.num_valid_blocks, before, atol=0, rtol=0)
+    assert model.training

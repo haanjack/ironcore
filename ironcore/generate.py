@@ -61,77 +61,55 @@ def generate(
     if checkpoint is not None:
         config.trainer.model_path = checkpoint
 
-    # -- lazy imports for heavy modules ---------------------------------------
-    from ironcore import global_vars
-    from ironcore.parallel import parallel_states
-
-    if global_vars.GLOBAL_STATES is None:
-        global_vars.set_global_states(config)
-
-    if parallel_states._TENSOR_MODEL_PARALLEL_GROUP is None:
-        parallel_states.initialize_model_parallel(
-            tensor_model_parallel_size=1, timeout_in_minutes=10.0
-        )
-
-    from ironcore.tokenizer.tokenizer import build_tokenizer
-
-    tokenizer = build_tokenizer(config)
-
     import torch
 
-    from ironcore.language_model import LanguageModel
+    from ironcore import get_tokenizer
+    from ironcore._inference import inference_runtime, load_inference_model
 
-    model = LanguageModel(config)
-    model.eval()
+    with inference_runtime(config) as runtime_config:
+        model, _ = load_inference_model(runtime_config)
+        tokenizer = get_tokenizer()
 
-    if config.trainer.model_path:
-        from ironcore.checkpointing.native import load_checkpoint
+        device = next(model.parameters()).device
+        dtype = next(model.parameters()).dtype
+        model.initialize_cache(batch_size=1, device=device, dtype=dtype)
 
-        step = load_checkpoint(config, model)
-        print(f"Loaded checkpoint from step {step}")
-    else:
-        print("Warning: no checkpoint loaded, using random weights")
-
-    device = next(model.parameters()).device
-    dtype = next(model.parameters()).dtype
-    model.initialize_cache(batch_size=1, device=device, dtype=dtype)
-
-    # -- tokenize -------------------------------------------------------------
-    if chat:
-        messages = []
-        if system_prompt:
-            messages.append({"role": "system", "content": system_prompt})
-        messages.append({"role": "user", "content": prompt})
-        input_ids = tokenizer.apply_chat_template(
-            messages, return_tensors="pt", add_generation_prompt=True
-        )
-    else:
-        encoded = tokenizer.encode(prompt, return_tensors="pt")
-        if isinstance(encoded, dict):
-            input_ids = encoded["input_ids"]
+        # -- tokenize -------------------------------------------------------------
+        if chat:
+            messages = []
+            if system_prompt:
+                messages.append({"role": "system", "content": system_prompt})
+            messages.append({"role": "user", "content": prompt})
+            input_ids = tokenizer.apply_chat_template(
+                messages, return_tensors="pt", add_generation_prompt=True
+            )
         else:
-            input_ids = encoded
+            encoded = tokenizer.encode(prompt, return_tensors="pt")
+            if hasattr(encoded, "keys") and "input_ids" in encoded:
+                input_ids = encoded["input_ids"]
+            else:
+                input_ids = encoded
 
-    if not isinstance(input_ids, torch.Tensor):
-        input_ids = torch.tensor([input_ids], dtype=torch.long)
-    elif input_ids.dim() == 1:
-        input_ids = input_ids.unsqueeze(0)
+        if not isinstance(input_ids, torch.Tensor):
+            input_ids = torch.tensor([input_ids], dtype=torch.long)
+        elif input_ids.dim() == 1:
+            input_ids = input_ids.unsqueeze(0)
 
-    input_ids = input_ids.to(device)
+        input_ids = input_ids.to(device)
 
-    # -- generate -------------------------------------------------------------
-    model.reset_cache()
+        # -- generate -------------------------------------------------------------
+        model.reset_cache()
 
-    with torch.no_grad():
-        output_ids = model.generate(
-            input_ids,
-            max_new_tokens=max_new_tokens,
-            temperature=temperature,
-            top_p=top_p,
-            top_k=top_k,
-            do_sample=do_sample,
-            eos_token_id=tokenizer.eos_token_id,
-        )
+        with torch.no_grad():
+            output_ids = model.generate(
+                input_ids,
+                max_new_tokens=max_new_tokens,
+                temperature=temperature,
+                top_p=top_p,
+                top_k=top_k,
+                do_sample=do_sample,
+                eos_token_id=tokenizer.eos_token_id,
+            )
 
-    generated_ids = output_ids[0, input_ids.shape[1] :]
-    return tokenizer.decode(generated_ids, skip_special_tokens=True)
+        generated_ids = output_ids[0, input_ids.shape[1] :]
+        return tokenizer.decode(generated_ids, skip_special_tokens=True)

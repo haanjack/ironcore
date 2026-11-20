@@ -1,0 +1,2547 @@
+--- a/docs/guides/en/inference.md
++++ b/docs/guides/en/inference.md
+@@ -9,6 +9,23 @@
+ `LanguageModel.generate()` follows the standard prefill → decode pattern: the prompt is
+ processed in one forward pass, then tokens are generated one at a time reusing cached
+ KV tensors.
++
++### Python entrypoint
++
++`ironcore.generate.generate(config, prompt, ...)` initializes a single-rank runtime,
++loads trained weights, and releases the runtime it owns when the call finishes.
++Existing caller-owned process groups and global state are preserved. Use an
++unsharded config (`world_size=TP=CP=EP=1`, without FSDP).
++
++Set `trainer.model_path` (or pass `checkpoint=`) to a native checkpoint root or a
++`step_N` directory. A native checkpoint takes precedence over `trainer.load_from_hf`.
++For direct Hugging Face inference, clear `trainer.model_path` and set
++`trainer.load_from_hf` to a local directory or Hub repository. Missing checkpoints
++raise an error. Generation does not silently substitute randomly initialized weights.
++
++`ironcore.export.export(config, output_dir, ...)` uses the same runtime and requires
++a native checkpoint. Safetensors export supports transposed and tied weights, in
++both single-file and sharded output.
+ 
+ ### Sampling parameters
+ 
+@@ -22,7 +39,8 @@
+     do_sample: true        # false = greedy (argmax)
+ ```
+ 
+-These settings are used by both the GRPO rollout and any direct `generate()` call.
++These YAML settings configure GRPO rollouts. For direct `generate()` calls, pass
++the sampling parameters as function arguments.
+ 
+ ## KV cache options
+ 
+@@ -50,6 +68,13 @@
+ prompt share a single copy of the prompt's KV — avoids storing G identical copies.
+ Activated automatically when using `generate_rollouts_paged()` in the GRPO rollout path.
+ 
++Padded prompt batches are supported. The trainer supplies an attention mask;
++direct callers may instead supply integer lengths for right-padded input.
++Only valid prompt tokens enter the cache. Rollouts retain a left-padded prompt
++and its mask so training-time log probabilities use the same positions. Cache
++slots must hold `B + B*G` sequences and be empty when generation starts. Allocated
++sequences are released even if generation raises an exception.
++
+ The page size and block table dimensions are derived from `model.kv_cache.max_seq_length`.
+ 
+ ## FlashAttention
+--- a/docs/guides/ko/inference.md
++++ b/docs/guides/ko/inference.md
+@@ -5,6 +5,22 @@
+ ## 생성
+ 
+ `LanguageModel.generate()`는 표준 prefill → decode 패턴을 따릅니다: 프롬프트를 하나의 순전파로 처리한 후, 캐싱된 KV 텐서를 재사용해 토큰을 하나씩 생성합니다.
++
++### Python API
++
++`ironcore.generate.generate(config, prompt, ...)`는 단일 rank 실행 상태를 준비하고
++체크포인트를 읽은 뒤, 호출이 끝나면 직접 만든 실행 상태를 정리합니다. 호출자가
++이미 만든 프로세스 그룹과 전역 상태는 보존합니다. `world_size=TP=CP=EP=1`이고
++FSDP를 사용하지 않는 설정이 필요합니다.
++
++`trainer.model_path` 또는 `checkpoint=`에는 native 체크포인트의 루트나 `step_N`
++디렉터리를 지정합니다. Native 경로가 있으면 `trainer.load_from_hf`보다 먼저
++사용합니다. HF 모델을 직접 읽으려면 native 경로를 비우고 `trainer.load_from_hf`에
++로컬 디렉터리 또는 Hub 저장소를 지정하세요. 체크포인트가 없으면 오류를 냅니다.
++
++`ironcore.export.export(config, output_dir, ...)`도 같은 실행 상태 관리 방식을
++사용하며 native 체크포인트가 필요합니다. 전치되거나 저장 공간을 공유하는 가중치도
++단일 파일 및 분할 safetensors 형식으로 내보낼 수 있습니다.
+ 
+ ### 샘플링 파라미터
+ 
+@@ -18,7 +34,8 @@
+     do_sample: true        # false = greedy (argmax)
+ ```
+ 
+-이 설정은 GRPO 롤아웃과 직접 `generate()` 호출 모두에서 사용됩니다.
++이 YAML 설정은 GRPO 롤아웃에 사용됩니다. `generate()`를 직접 호출할 때는
++샘플링 설정을 함수 인자로 전달하세요.
+ 
+ ## KV 캐시 옵션
+ 
+@@ -42,6 +59,12 @@
+ ### GRPO용 Paged KV 캐시 (`BlockKVCacheManager`)
+ 
+ 고정 크기 페이지에 참조 카운팅을 사용해 프롬프트 KV를 저장합니다. 프롬프트의 G개 완성이 프롬프트의 KV 사본 하나를 공유합니다. G개의 동일한 사본을 저장하는 낭비를 피할 수 있습니다. GRPO 롤아웃 경로의 `generate_rollouts_paged()`를 사용할 때 자동으로 활성화됩니다.
++
++패딩이 있는 프롬프트도 지원합니다. 트레이너는 attention mask를 전달하고, 직접
++호출할 때는 오른쪽 패딩의 정수 길이를 전달할 수도 있습니다. 실제 토큰만 캐시에
++저장하며, 롤아웃에는 왼쪽 패딩과 마스크를 함께 남겨 학습 시 위치와 로그 확률이
++일치하도록 합니다. 캐시에는 빈 슬롯이 `B + B*G`개 필요합니다. 생성 중 예외가
++발생해도 할당한 시퀀스를 해제합니다.
+ 
+ 페이지 크기와 블록 테이블 차원은 `model.kv_cache.max_seq_length`에서 파생됩니다.
+ 
+--- a/examples/evaluation.py
++++ b/examples/evaluation.py
+@@ -1,74 +1,36 @@
+ # Copyright (c) 2025-2026 Jaegeun Han
+-#
+ # SPDX-License-Identifier: Apache-2.0
++"""Evaluate a checkpoint using IronCore's supported evaluation entrypoint.
+ 
+-from pathlib import Path
++python examples/evaluation.py --config configs/example.yaml --checkpoint models/run --task hellaswag
++"""
+ 
+-from ironcore import get_logger, set_global_states
+-from ironcore.checkpointing import load_checkpoint
+-from ironcore.config import MainConfig, load_trainer_config
+-from ironcore.eval import get_evaluators
+-from ironcore.language_model import LanguageModel
+-from ironcore.parallel import initialize_parallelism, initialize_process
+-from ironcore.parallel.parallel_states import initialize_model_parallel
+-from ironcore.tokenizer import build_tokenizer
+-from ironcore.utils import get_device, get_model_dtype, is_first_rank
++from __future__ import annotations
++
++import argparse
++import json
++
++from ironcore.evaluate import evaluate
+ 
+ 
+-def main():
+-    """evaluation function"""
+-    config: MainConfig = load_trainer_config()
+-    set_global_states(config)
+-    initialize_process(config)
+-
+-    logger = get_logger()
+-
+-    # determine device and dtype
+-    device = get_device()
+-    dtype = get_model_dtype(config)
+-
+-    initialize_model_parallel(
+-        config.trainer.tensor_model_parallel_size,
+-        timeout_in_minutes=config.parallel.timeout_minute,
++def main() -> None:
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--config", required=True)
++    parser.add_argument("--checkpoint")
++    parser.add_argument("--task", required=True)
++    parser.add_argument("--num-samples", type=int)
++    parser.add_argument("--num-gpus", type=int, default=1)
++    args = parser.parse_args()
++    result = evaluate(
++        args.config,
++        task=args.task,
++        checkpoint=args.checkpoint,
++        num_samples=args.num_samples,
++        num_gpus=args.num_gpus,
+     )
+-
+-    build_tokenizer(config)
+-
+-    # initialize model with parallelism design
+-    model = LanguageModel(config).to(device=device, dtype=dtype)
+-    model = initialize_parallelism(config, model)
+-
+-    # load checkpoint
+-    last_step = load_checkpoint(config, model)
+-    if last_step > -1:
+-        logger.info(f"Successfully loaded checkpoint: {config.trainer.model_path}")
+-    else:
+-        logger.error(
+-            f"Failed to load checkpoint from {config.trainer.model_path}. Aborting evaluation."
+-        )
+-        return
+-
+-    # initialize evaluators
+-    if is_first_rank():
+-        logger.info("Loading evaluation datasets ...")
+-    if config.data.eval_datasets is not None:
+-        evaluators = get_evaluators(
+-            config.data.eval_datasets,
+-            batch_size=int(config.trainer.eval_batch_size),
+-            cache_dir=Path("./cache"),
+-        )
+-
+-        metrics = {}
+-        logger.info("Evaluation Start >>")
+-        for evaluator in evaluators:
+-            metrics.update({evaluator.task_name: evaluator.process(model)})
+-    else:
+-        metrics = {}
+-        logger.info("No evaluation datasets specified.")
+-    logger.info("Evaluation Finished <<")
+-
+-    # load dataset and evaluate
+-    logger.log_metrics(metrics)
++    print(json.dumps(result, indent=2))
++    if result["status"] != "ok":
++        raise SystemExit(1)
+ 
+ 
+ if __name__ == "__main__":
+--- a/examples/generate_text.py
++++ b/examples/generate_text.py
+@@ -1,99 +1,44 @@
+ #!/usr/bin/env python3
+ # Copyright (c) 2025-2026 Jaegeun Han
+-#
+ # SPDX-License-Identifier: Apache-2.0
+-"""Generate text from a trained model."""
++"""Generate from native or HF weights through IronCore's single-rank API.
+ 
+-from pathlib import Path
++python examples/generate_text.py --config configs/example.yaml --checkpoint models/run --prompt "Hello"
++"""
+ 
+-import torch
++from __future__ import annotations
+ 
+-from ironcore import get_tokenizer, set_global_states
+-from ironcore.checkpointing import load_checkpoint
+-from ironcore.config import load_trainer_config
+-from ironcore.language_model import LanguageModel
++import argparse
++
++from ironcore.generate import generate
++from ironcore.train import load_full_config
+ 
+ 
+-def generate(
+-    model, tokenizer, prompt="Once upon a time", max_length=200, temperature=0.8, top_k=40
+-):
+-    """Generate text from the model."""
+-    model.eval()
+-
+-    # Determine device from model
+-    device = next(model.parameters()).device
+-
+-    # Tokenize prompt
+-    input_ids = torch.tensor([tokenizer.encode(prompt)]).to(device)
+-
+-    generated = input_ids.clone()
+-
+-    with torch.no_grad():
+-        for _ in range(max_length):
+-            # Get logits
+-            output = model(generated, labels=None)  # Returns logits when labels=None
+-            logits = output[:, -1, :] / temperature
+-
+-            # Top-k sampling
+-            if top_k > 0:
+-                indices_to_remove = logits < torch.topk(logits, top_k)[0][..., -1, None]
+-                logits[indices_to_remove] = float("-inf")
+-
+-            # Sample
+-            probs = torch.softmax(logits, dim=-1)
+-            next_token = torch.multinomial(probs, num_samples=1)
+-
+-            # Append
+-            generated = torch.cat([generated, next_token], dim=1)
+-
+-            # Stop at EOS
+-            if next_token.item() == tokenizer.eos_token_id:
+-                break
+-
+-    return tokenizer.decode(generated[0].tolist())
+-
+-
+-def main():
+-    import argparse
+-
+-    parser = argparse.ArgumentParser()
+-    parser.add_argument("--checkpoint", type=str, default="models/example_fix_0/step_1000")
+-    parser.add_argument("--prompt", type=str, default="Once upon a time")
+-    parser.add_argument("--max-length", type=int, default=200)
++def main() -> None:
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--config", required=True)
++    parser.add_argument("--checkpoint")
++    parser.add_argument("--prompt", default="Once upon a time")
++    parser.add_argument(
++        "--max-length", "--max-new-tokens", dest="max_new_tokens", type=int, default=200
++    )
++    parser.add_argument("--temperature", type=float, default=0.8)
++    parser.add_argument("--top-k", type=int, default=40)
++    parser.add_argument("--no-sample", action="store_true")
+     args = parser.parse_args()
+-
+-    # Load config
+-    config = load_trainer_config()
+-    set_global_states(config)
+-    tokenizer = get_tokenizer()
+-
+-    # Determine device
+-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+-    print(f"Using device: {device}")
+-
+-    # Load model
+-    model = LanguageModel(config).to(device)
+-    checkpoint_path = Path(args.checkpoint)
+-    config.trainer.model_path = str(checkpoint_path.parent)
+-    try:
+-        step_str = checkpoint_path.name.split("_")[-1]
+-        step = int(step_str)
+-    except (ValueError, IndexError) as e:
+-        raise ValueError(
+-            f"Could not extract step number from checkpoint path: {args.checkpoint}"
+-        ) from e
+-
+-    step_loaded = load_checkpoint(config, model, optimizer=None, lr_scheduler=None, step=step)
+-    if step_loaded < 0:
+-        print(f"Error: Could not load checkpoint from {args.checkpoint}. Aborting.")
+-        return
+-
+-    # Generate
+-    print(f"\nPrompt: {args.prompt}\n")
+-    print("=" * 80)
+-    text = generate(model, tokenizer, args.prompt, args.max_length)
+-    print(text)
+-    print("=" * 80)
++    config = load_full_config(args.config)
++    config.model.kv_cache.enabled = True
++    print(
++        generate(
++            config,
++            args.prompt,
++            checkpoint=args.checkpoint,
++            max_new_tokens=args.max_new_tokens,
++            temperature=args.temperature,
++            top_k=args.top_k,
++            do_sample=not args.no_sample,
++        )
++    )
+ 
+ 
+ if __name__ == "__main__":
+--- a/examples/post_training_course/01_overview.ipynb
++++ b/examples/post_training_course/01_overview.ipynb
+@@ -2,6 +2,7 @@
+  "cells": [
+   {
+    "cell_type": "markdown",
++   "id": "overview-00",
+    "metadata": {},
+    "source": [
+     "# Post training 입문과 IronCore 코드 탐색\n",
+@@ -11,11 +12,11 @@
+     "주 교재는 [DeepLearning.AI 코스](https://www.deeplearning.ai/courses/fine-tuning-and-reinforcement-learning-for-llms-intro-to-post-training), 심화 교재는 [CS336 Spring 2026](https://cs336.stanford.edu/)이다. 상세 계획은 같은 폴더의 README.md를 참고한다.\n",
+     "\n",
+     "목표: 학습과 생성을 구분하고, SFT와 RL의 학습 신호를 설명하고, IronCore의 trainer 선택 코드를 찾는다. 약 15–20분. 아래 코드는 Python 표준 라이브러리만 사용하며 GPU·모델 다운로드·학습을 실행하지 않는다."
+-   ],
+-   "id": "overview-00"
+-  },
+-  {
+-   "cell_type": "markdown",
++   ]
++  },
++  {
++   "cell_type": "markdown",
++   "id": "overview-01",
+    "metadata": {},
+    "source": [
+     "## 1 실행 전에 예측하기\n",
+@@ -27,17 +28,17 @@
+     "3. SFT에서는 문제에 대한 풀이를 제공하고, 결과 보상 기반 RL에서는 모델의 답안을 채점한다. 각 방법은 어디서 학습 신호를 얻을까?\n",
+     "\n",
+     "답: _여기에 작성_"
+-   ],
+-   "id": "overview-01"
++   ]
+   },
+   {
+    "cell_type": "code",
+    "execution_count": 1,
++   "id": "overview-02",
+    "metadata": {},
+    "outputs": [
+     {
++     "name": "stdout",
+      "output_type": "stream",
+-     "name": "stdout",
+      "text": [
+       "Repository: ironcore\n",
+       "Training entrypoint: ironcore/train.py\n"
+@@ -45,23 +46,22 @@
+     }
+    ],
+    "source": [
++    "import ast\n",
+     "from pathlib import Path\n",
+-    "import ast\n",
+     "\n",
+     "root = next(\n",
+-    "    (path for path in (Path.cwd(), *Path.cwd().parents)\n",
+-    "     if (path / \"ironcore/train.py\").is_file()),\n",
++    "    (path for path in (Path.cwd(), *Path.cwd().parents) if (path / \"ironcore/train.py\").is_file()),\n",
+     "    None,\n",
+     ")\n",
+     "if root is None:\n",
+     "    raise RuntimeError(\"Open this notebook from inside the IronCore repository.\")\n",
+     "print(\"Repository:\", root.name)\n",
+     "print(\"Training entrypoint:\", \"ironcore/train.py\")"
+-   ],
+-   "id": "overview-02"
+-  },
+-  {
+-   "cell_type": "markdown",
++   ]
++  },
++  {
++   "cell_type": "markdown",
++   "id": "overview-03",
+    "metadata": {},
+    "source": [
+     "## 2 학습기 선택 코드 읽기\n",
+@@ -73,17 +73,17 @@
+     "- `pretrain`과 `sft`는 어느 trainer로 연결되는가?\n",
+     "- `dpo`와 `grpo`는 어느 trainer로 연결되는가?\n",
+     "- 같은 trainer를 사용해도 pretraining과 SFT가 달라지려면 데이터의 어느 부분을 살펴봐야 할까?"
+-   ],
+-   "id": "overview-03"
++   ]
+   },
+   {
+    "cell_type": "code",
+    "execution_count": 2,
++   "id": "overview-04",
+    "metadata": {},
+    "outputs": [
+     {
++     "name": "stdout",
+      "output_type": "stream",
+-     "name": "stdout",
+      "text": [
+       "def train(config: MainConfig) -> None:\n",
+       "    \"\"\"Run training with the given configuration.\n",
+@@ -135,15 +135,14 @@
+     "source = source_path.read_text(encoding=\"utf-8\")\n",
+     "module = ast.parse(source)\n",
+     "train_node = next(\n",
+-    "    node for node in module.body\n",
+-    "    if isinstance(node, ast.FunctionDef) and node.name == \"train\"\n",
++    "    node for node in module.body if isinstance(node, ast.FunctionDef) and node.name == \"train\"\n",
+     ")\n",
+     "print(ast.get_source_segment(source, train_node))"
+-   ],
+-   "id": "overview-04"
+-  },
+-  {
+-   "cell_type": "markdown",
++   ]
++  },
++  {
++   "cell_type": "markdown",
++   "id": "overview-05",
+    "metadata": {},
+    "source": [
+     "## 3 다음 토큰과 SFT mask\n",
+@@ -155,17 +154,17 @@
+     "각 입력 위치의 target은 **다음** 토큰이다. 답변 부분만 SFT로 학습한다면, `4`와 `<eos>`를 예측하는 위치에 loss를 적용할 수 있다. `<assistant>`라는 경계 표식 자체의 학습 여부는 실제 데이터 파이프라인의 정의에 따라 확인해야 한다.\n",
+     "\n",
+     "아래 셀을 실행하기 전에 입력·target·loss의 대응을 종이에 적어 보자. 실제 IronCore에서는 `ironcore/dataloader/collator.py`와 `ironcore/training_utils.py`를 읽고 label 이동이 어느 단계에서 일어나는지 확인한다. label을 두 번 이동시키면 다른 문제를 학습하게 된다."
+-   ],
+-   "id": "overview-05"
++   ]
+   },
+   {
+    "cell_type": "code",
+    "execution_count": 3,
++   "id": "overview-06",
+    "metadata": {},
+    "outputs": [
+     {
++     "name": "stdout",
+      "output_type": "stream",
+-     "name": "stdout",
+      "text": [
+       "{'input': '<user>', 'target': '2+2?', 'include_in_loss': False}\n",
+       "{'input': '2+2?', 'target': '<assistant>', 'include_in_loss': False}\n",
+@@ -180,18 +179,18 @@
+     "targets = tokens[1:]\n",
+     "response_start = 3\n",
+     "rows = [\n",
+-    "    {\"input\": input_token, \"target\": target,\n",
+-    "     \"include_in_loss\": target_position >= response_start}\n",
+-    "    for target_position, (input_token, target)\n",
+-    "    in enumerate(zip(inputs, targets, strict=True), start=1)\n",
++    "    {\"input\": input_token, \"target\": target, \"include_in_loss\": target_position >= response_start}\n",
++    "    for target_position, (input_token, target) in enumerate(\n",
++    "        zip(inputs, targets, strict=True), start=1\n",
++    "    )\n",
+     "]\n",
+     "for row in rows:\n",
+     "    print(row)"
+-   ],
+-   "id": "overview-06"
+-  },
+-  {
+-   "cell_type": "markdown",
++   ]
++  },
++  {
++   "cell_type": "markdown",
++   "id": "overview-07",
+    "metadata": {},
+    "source": [
+     "## 4 SFT에서 GRPO로 이어지는 질문\n",
+@@ -205,11 +204,11 @@
+     "- `ironcore/config/config_alignment.py`: `grpo_objective`\n",
+     "\n",
+     "CS336 2026 A5는 reasoning SFT와 RL을 다룬다. 2024 A5의 구현 과제는 zero-shot 평가·SFT·DPO였다. 이번 학습에서는 2026판을 기준으로 읽는다."
+-   ],
+-   "id": "overview-07"
+-  },
+-  {
+-   "cell_type": "markdown",
++   ]
++  },
++  {
++   "cell_type": "markdown",
++   "id": "overview-08",
+    "metadata": {},
+    "source": [
+     "## 5 관찰과 다음 실습\n",
+@@ -223,8 +222,7 @@
+     "답: _여기에 작성_\n",
+     "\n",
+     "다음 실습: DeepLearning.AI Module 1 원본 노트북을 확보하고, 모델·데이터·prompt·생성 조건을 확인한다. 같은 조건을 IronCore에서 실행해 기반 모델과 조정 모델의 출력 차이를 기록한다. 모델 구조가 같다는 사실만으로 두 checkpoint의 학습 절차나 성능 차이를 단정하지 않는다."
+-   ],
+-   "id": "overview-08"
++   ]
+   }
+  ],
+  "metadata": {
+--- a/examples/train.py
++++ b/examples/train.py
+@@ -1,42 +1,29 @@
+ # Copyright (c) 2025-2026 Jaegeun Han
+-#
+ # SPDX-License-Identifier: Apache-2.0
++"""Launch pretraining or SFT through IronCore's standard trainer selection.
+ 
+-"""
+-Training Script Example
++python examples/train.py --config configs/example.yaml
++ torchrun --standalone --nproc_per_node=2 examples/train.py --config configs/example.yaml
+ 
+-This script demonstrates how to launch training for both Pretraining and Supervised Fine-Tuning (SFT).
+-The distinction between Pretraining and SFT is determined solely by the `task_type` field
+-in your dataset configuration YAML file.
+-
+-Usage:
+-    torchrun -m ironcore --config configs/example.yaml
+-
+-    OR directly with this script:
+-    torchrun examples/train.py --config configs/example.yaml
+-
+-Configuration:
+-    To switch between Pretraining and SFT, modify the `task_type` in your data config:
+-
+-    For Pretraining:
+-        train_datasets:
+-          - name: openwebtext
+-            task_type: pretrain  <-- Set to 'pretrain'
+-            ...
+-
+-    For SFT:
+-        train_datasets:
+-          - name: ultrachat
+-            task_type: sft       <-- Set to 'sft'
+-            ...
++The data.task_type field selects pretrain or sft and its objective.
+ """
+ 
+-from ironcore.config import load_trainer_config
+-from ironcore.trainers import LanguageModelTrainer
+-from ironcore.training_utils import forward_step, loss_func
++from __future__ import annotations
++
++import argparse
++
++from ironcore.train import load_full_config, train
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--config", required=True)
++    args = parser.parse_args()
++    config = load_full_config(args.config)
++    if config.data.task_type not in {"pretrain", "sft"}:
++        parser.error("This example requires data.task_type=pretrain or sft")
++    train(config)
++
+ 
+ if __name__ == "__main__":
+-    config = load_trainer_config()
+-
+-    with LanguageModelTrainer(config, forward_step_func=forward_step, loss_fn=loss_func) as trainer:
+-        trainer.train()
++    main()
+--- a/examples/train_grpo.py
++++ b/examples/train_grpo.py
+@@ -1,37 +1,25 @@
+ # Copyright (c) 2025-2026 Jaegeun Han
+-#
+ # SPDX-License-Identifier: Apache-2.0
++"""Launch GRPO, including paged rollout, through the standard training API.
+ 
+-"""GRPO Training Example
++python examples/train_grpo.py --config path/to/single_gpu_grpo.yaml
++"""
+ 
+-Demonstrates Group Relative Policy Optimization training with optional
+-paged KV cache rollout for efficient generation.
+-
+-Usage:
+-    torchrun --nproc_per_node=2 examples/train_grpo.py --config tests/fixtures/configs/grpo_paged_smoke.yaml
+-    torchrun --nproc_per_node=2 examples/train_grpo.py --config tests/fixtures/configs/grpo_baseline_smoke.yaml
+-"""
++from __future__ import annotations
+ 
+ import argparse
+ 
+-from ironcore.config import load_trainer_config
+-from ironcore.trainers.grpo_trainer import GRPOTrainer
+-from ironcore.training_utils import forward_step, get_loss_func
++from ironcore.train import load_full_config, train
+ 
+ 
+-def main():
+-    import sys
+-
+-    parser = argparse.ArgumentParser(description="GRPO training example")
+-    parser.add_argument("--config", type=str, required=True, help="Path to training config YAML")
++def main() -> None:
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--config", required=True)
+     args = parser.parse_args()
+-
+-    sys.argv = ["train", "--config-path", args.config]
+-    config = load_trainer_config()
+-
+-    loss_fn = get_loss_func(config.data.task_type)
+-    with GRPOTrainer(config, forward_step_func=forward_step, loss_fn=loss_fn) as trainer:
+-        trainer.train()
++    config = load_full_config(args.config)
++    if config.data.task_type != "grpo":
++        parser.error("This example requires data.task_type=grpo")
++    train(config)
+ 
+ 
+ if __name__ == "__main__":
+--- a/ironcore/_inference.py
++++ b/ironcore/_inference.py
+@@ -0,0 +1,133 @@
++# Copyright (c) 2025-2026 Jaegeun Han
++# SPDX-License-Identifier: Apache-2.0
++"""Owned single-rank runtime for the public generation and export APIs."""
++
++from __future__ import annotations
++
++import copy
++import os
++import re
++from collections.abc import Iterator
++from contextlib import contextmanager
++from datetime import timedelta
++from pathlib import Path
++from tempfile import TemporaryDirectory
++
++import torch
++import torch.distributed as dist
++
++from ironcore import global_vars
++from ironcore.config import MainConfig
++from ironcore.language_model import LanguageModel
++from ironcore.parallel import parallel_states
++from ironcore.utils import get_device, get_model_dtype
++
++
++@contextmanager
++def inference_runtime(config: MainConfig) -> Iterator[MainConfig]:
++    """Initialize missing resources and restore the caller's state on exit."""
++    if (
++        config.parallel.world_size != 1
++        or config.trainer.tensor_model_parallel_size != 1
++        or config.trainer.context_parallel_size != 1
++        or config.model.moe.expert_model_parallel_size != 1
++        or config.parallel.use_fsdp
++        or (dist.is_initialized() and dist.get_world_size() != 1)
++    ):
++        raise ValueError("Generation and export APIs require an unsharded single-rank config")
++    if parallel_states.is_model_parallel_initialized() and (
++        parallel_states.get_tensor_model_parallel_world_size() != 1
++        or parallel_states.get_context_parallel_world_size() != 1
++    ):
++        raise ValueError("Generation and export APIs require single-rank parallel state")
++
++    config = copy.deepcopy(config)
++    config.parallel.rank = 0
++    config.parallel.local_rank = torch.cuda.current_device() if torch.cuda.is_available() else 0
++    previous_states = global_vars.GLOBAL_STATES
++    environment = {
++        key: os.environ.get(key)
++        for key in ("MASTER_ADDR", "MASTER_PORT", "RANK", "LOCAL_RANK", "WORLD_SIZE")
++    }
++    own_process = not dist.is_initialized()
++    own_parallel = not parallel_states.is_model_parallel_initialized()
++    global_vars.GLOBAL_STATES = None
++    try:
++        global_vars.set_global_states(config)
++        with TemporaryDirectory(prefix="ironcore-inference-") as rendezvous:
++            if own_process:
++                os.environ.update(
++                    RANK="0", LOCAL_RANK=str(config.parallel.local_rank), WORLD_SIZE="1"
++                )
++                device = None
++                backend = "gloo"
++                if torch.cuda.is_available():
++                    torch.cuda.set_device(config.parallel.local_rank)
++                    device = torch.device("cuda", config.parallel.local_rank)
++                    backend = config.parallel.dist_backend
++                dist.init_process_group(
++                    backend=backend,
++                    init_method=Path(rendezvous, "store").as_uri(),
++                    rank=0,
++                    world_size=1,
++                    device_id=device,
++                    timeout=timedelta(minutes=config.parallel.timeout_minute),
++                )
++            if own_parallel:
++                parallel_states.initialize_model_parallel(1, timeout_in_minutes=10.0)
++            yield config
++    finally:
++        try:
++            if own_parallel:
++                parallel_states.destroy_model_parallel()
++            if own_process and dist.is_initialized():
++                dist.destroy_process_group()
++        finally:
++            try:
++                global_vars.global_states_cleanup()
++            finally:
++                global_vars.GLOBAL_STATES = previous_states
++                for key, value in environment.items():
++                    if value is None:
++                        os.environ.pop(key, None)
++                    else:
++                        os.environ[key] = value
++
++
++def load_inference_model(config: MainConfig) -> tuple[LanguageModel, int]:
++    """Load a complete base model, rejecting absent checkpoints."""
++    from ironcore.checkpointing.native import load_checkpoint
++
++    model = LanguageModel(config).to(device=get_device(), dtype=get_model_dtype(config)).eval()
++    step = -1
++    if config.trainer.model_path:
++        source = Path(config.trainer.model_path)
++        explicit_step = re.fullmatch(r"step_(\d+)", source.name)
++        if explicit_step and source.is_dir() and not (source / "latest_step.txt").exists():
++            config.trainer.model_path = str(source.parent)
++            step = load_checkpoint(config, model, step=int(explicit_step[1]))
++        else:
++            step = load_checkpoint(config, model)
++        if step < 0:
++            raise FileNotFoundError(f"No native checkpoint found in {source}")
++    elif config.trainer.load_from_hf:
++        from huggingface_hub import snapshot_download
++
++        from ironcore.checkpointing.hf_interop import (
++            load_from_huggingface,
++            validate_imported_base_parameters,
++        )
++
++        source = config.trainer.load_from_hf
++        path = str(Path(source).resolve()) if Path(source).is_dir() else snapshot_download(source)
++        result = load_from_huggingface(
++            path, model, architecture=config.model.hf_model_type, strict=False
++        )
++        validate_imported_base_parameters(model, result["missing_keys"])
++    else:
++        raise ValueError("Specify trainer.model_path or trainer.load_from_hf for inference")
++    if config.peft.method == "lora" and config.peft.lora.adapter_path:
++        from ironcore.peft import load_lora_adapter
++
++        load_lora_adapter(model, config.peft.lora.adapter_path)
++    return model, step
+--- a/ironcore/alignment/rollout.py
++++ b/ironcore/alignment/rollout.py
+@@ -472,6 +472,7 @@
+     do_sample: bool = True,
+     eos_token_id: int | None = None,
+     prompt_lengths: torch.Tensor | None = None,
++    prompt_attention_mask: torch.Tensor | None = None,
+ ) -> RolloutBuffer:
+     """Generate G completions per prompt using block-based paged KV cache.
+ 
+@@ -484,8 +485,8 @@
+ 
+     Args:
+         model: Language model with block_kv_cache_manager support
+-        prompt_ids: [B, prompt_len] prompt token IDs. May be padded; pass
+-            ``prompt_lengths`` to avoid caching padding tokens.
++        prompt_ids: [B, prompt_len] prompt token IDs. Padded inputs require
++            ``prompt_attention_mask`` or right-padded ``prompt_lengths``.
+         group_size: Number of completions per prompt (G)
+         metadata: List of metadata dicts for each prompt [B]
+         max_new_tokens: Maximum tokens to generate
+@@ -495,9 +496,10 @@
+         do_sample: If False, use greedy decoding
+         eos_token_id: EOS token ID for early stopping
+         prompt_lengths: Optional [B] int tensor of true (unpadded) prompt lengths.
+-            When provided, each prompt is sliced to its true length before prefill
+-            so padding tokens are never written into the KV cache. RoPE positions
+-            are therefore computed over the actual token sequence only.
++            Without a mask, these lengths describe right-padded inputs.
++        prompt_attention_mask: Optional [B, prompt_len] mask of valid tokens.
++            Padding is excluded from prefill. The buffer stores left-padded
++            prompts and their mask for consistent training-time rescoring.
+ 
+     Returns:
+         RolloutBuffer with completions, log probs, and metadata
+@@ -506,6 +508,42 @@
+     G = group_size
+     device = prompt_ids.device
+     total_samples = B * G
++    if B == 0 or prompt_len == 0 or G <= 0 or max_new_tokens <= 0:
++        raise ValueError("Paged rollout requires nonempty prompts and positive generation sizes")
++    if len(metadata) != B:
++        raise ValueError("Paged rollout metadata must contain one entry per prompt")
++    if prompt_lengths is not None:
++        if prompt_lengths.dtype == torch.bool or prompt_lengths.is_floating_point():
++            raise ValueError("Prompt lengths must be an integer tensor")
++        if prompt_lengths.shape != (B,) or bool(
++            ((prompt_lengths <= 0) | (prompt_lengths > prompt_len)).any()
++        ):
++            raise ValueError("Prompt lengths must be in [1, prompt width]")
++    if prompt_attention_mask is not None:
++        if prompt_attention_mask.shape != prompt_ids.shape:
++            raise ValueError("Prompt attention mask must match prompt IDs")
++        prompt_mask = prompt_attention_mask.to(device=device, dtype=torch.bool)
++        lengths = prompt_mask.sum(-1)
++        if prompt_lengths is not None and not torch.equal(lengths, prompt_lengths.to(device)):
++            raise ValueError("Prompt lengths disagree with the attention mask")
++    elif prompt_lengths is not None:
++        lengths = prompt_lengths.to(device=device, dtype=torch.long)
++        prompt_mask = torch.arange(prompt_len, device=device)[None, :] < lengths[:, None]
++    else:
++        lengths = torch.full((B,), prompt_len, device=device, dtype=torch.long)
++        prompt_mask = torch.ones_like(prompt_ids, dtype=torch.bool)
++    if bool((lengths == 0).any()):
++        raise ValueError("Paged rollout prompts must contain at least one valid token")
++    if not bool(prompt_mask.all()):
++        # Preserve the response boundary at prompt_len for loss masks and
++        # behavior-policy log probabilities, regardless of input padding side.
++        normalized = torch.zeros_like(prompt_ids)
++        for row, length in enumerate(lengths.tolist()):
++            normalized[row, -length:] = prompt_ids[row, prompt_mask[row]]
++        prompt_ids = normalized
++        prompt_mask = torch.arange(prompt_len, device=device)[None, :] >= (
++            prompt_len - lengths[:, None]
++        )
+ 
+     unwrapped_model = model
+     if hasattr(model, "module"):
+@@ -516,12 +554,17 @@
+     if was_training:
+         model.eval()
+ 
++    allocated_seq_ids = []
+     try:
+         bkv = unwrapped_model.block_kv_cache_manager
+         if bkv is None or not bkv.is_initialized:
+             raise RuntimeError(
+                 "Block KV cache not available. Set kv_cache.use_paged=true in config."
+             )
++        if bkv.block_tables.size(0) < B + total_samples:
++            raise ValueError("Paged rollout cache must hold B prompts plus B*G completions")
++        if bool(bkv.num_valid_blocks[: B + total_samples].any()):
++            raise ValueError("Paged rollout requires empty prompt and completion cache slots")
+ 
+         # Get TP group if applicable
+         tp_group = None
+@@ -543,13 +586,12 @@
+         with profile_context("grpo_paged_prefill"):
+             prefill_logits_list = []
+             for i in range(B):
+-                true_len = (
+-                    int(prompt_lengths[i].item()) if prompt_lengths is not None else prompt_len
+-                )
++                true_len = int(lengths[i].item())
+                 blocks_needed = (true_len + block_size - 1) // block_size
++                allocated_seq_ids.append(i)
+                 bkv.allocate_blocks(seq_id=i, count=blocks_needed)
+ 
+-                single_prompt = prompt_ids[i : i + 1, :true_len]
++                single_prompt = prompt_ids[i : i + 1, -true_len:]
+                 logits, _ = model(single_prompt, labels=None, seq_id=i)
+ 
+                 bkv.advance_position(seq_id=i, tokens=true_len)
+@@ -566,6 +608,7 @@
+             for i in range(B):
+                 src = i
+                 dsts = list(range(B + i * G, B + i * G + G))
++                allocated_seq_ids.extend(dsts)
+                 unwrapped_model.share_prefix_cache(src, dsts)
+ 
+         # === Step 3: Sample first tokens (batched) ===
+@@ -648,12 +691,6 @@
+ 
+                 generated[:, t] = next_tokens.squeeze(-1)
+ 
+-        # Free all sequences before building output
+-        for sid in completion_seq_ids:
+-            unwrapped_model.free_sequence_cache(sid)
+-        for sid in range(B):
+-            unwrapped_model.free_sequence_cache(sid)
+-
+         return _build_rollout_output(
+             prompt_ids,
+             generated,
+@@ -661,7 +698,12 @@
+             response_lengths,
+             group_size,
+             metadata,
++            prompt_attention_mask=prompt_mask,
+         )
+     finally:
+-        if was_training:
+-            model.train()
++        try:
++            for sid in reversed(allocated_seq_ids):
++                unwrapped_model.free_sequence_cache(sid)
++        finally:
++            if was_training:
++                model.train()
+--- a/ironcore/checkpointing/hf_interop.py
++++ b/ironcore/checkpointing/hf_interop.py
+@@ -599,8 +599,14 @@
+             if name in hf_state_dict:
+                 hf_state_dict[name] = hf_state_dict[name][:vocab].contiguous()
+ 
+-    # Move all tensors to CPU for saving
+-    hf_state_dict = {k: v.cpu() for k, v in hf_state_dict.items()}
++    # Mappers return transpose/split views, and tied weights may share storage.
++    # Safetensors requires contiguous, independent storage for every saved key.
++    hf_state_dict = {
++        k: v.detach().to(device="cpu", copy=True, memory_format=torch.contiguous_format)
++        if use_safetensors
++        else v.cpu()
++        for k, v in hf_state_dict.items()
++    }
+ 
+     # Save weights
+     saved_files = []
+--- a/ironcore/export.py
++++ b/ironcore/export.py
+@@ -35,65 +35,28 @@
+     Returns:
+         Dict with export metadata (``files``, ``config_file``).
+     """
+-    # --- lazy imports for heavy modules ------------------------------------
+-    from ironcore import global_vars
+-    from ironcore.checkpointing.native import load_checkpoint
+-    from ironcore.language_model import LanguageModel
+-    from ironcore.parallel import parallel_states
+-
+-    # --- resolve paths -----------------------------------------------------
+-    output_dir = Path(output_dir)
+-    output_dir.mkdir(parents=True, exist_ok=True)
+-
+-    # Force single-GPU for export
+-    config.parallel.rank = 0
+-    config.parallel.local_rank = 0
+-    config.parallel.world_size = 1
+-    config.trainer.tensor_model_parallel_size = 1
++    from ironcore._inference import inference_runtime, load_inference_model
++    from ironcore.checkpointing.hf_interop import export_to_huggingface
+ 
+     if checkpoint is not None:
+         config.trainer.model_path = str(checkpoint)
+-
+     if not config.trainer.model_path:
+         raise ValueError(
+-            "No checkpoint path specified.  Pass checkpoint= or set trainer.model_path in config."
++            "No checkpoint path specified. Pass checkpoint= or set trainer.model_path in config."
+         )
+ 
+-    # --- initialise parallel state (single-rank) ---------------------------
+-    if global_vars.GLOBAL_STATES is None:
+-        global_vars.set_global_states(config)
+-
+-    if parallel_states._TENSOR_MODEL_PARALLEL_GROUP is None:
+-        parallel_states.initialize_model_parallel(
+-            tensor_model_parallel_size=1, timeout_in_minutes=10.0
++    with inference_runtime(config) as runtime_config:
++        model, step = load_inference_model(runtime_config)
++        arch = architecture or runtime_config.model.hf_model_type or "llama"
++        result = export_to_huggingface(
++            model,
++            output_dir,
++            architecture=arch,
++            use_safetensors=use_safetensors,
++            shard_size=shard_size,
++            ironcore_config=runtime_config,
+         )
+-
+-    # --- build & load model ------------------------------------------------
+-    model = LanguageModel(config)
+-    model.eval()
+-
+-    step = load_checkpoint(config, model)
+-
+-    num_params = sum(p.numel() for p in model.parameters())
+-
+-    # --- resolve architecture ----------------------------------------------
+-    arch = architecture if architecture is not None else (config.model.hf_model_type or "llama")
+-
+-    # --- export ------------------------------------------------------------
+-    from ironcore.checkpointing.hf_interop import export_to_huggingface
+-
+-    result = export_to_huggingface(
+-        model,
+-        output_dir,
+-        architecture=arch,
+-        use_safetensors=use_safetensors,
+-        shard_size=shard_size,
+-        ironcore_config=config,
+-    )
+-
+-    # Annotate with metadata useful for callers
+-    result["step"] = step
+-    result["num_params"] = num_params
+-    result["output_dir"] = output_dir
+-
+-    return result
++        result["step"] = step
++        result["num_params"] = sum(p.numel() for p in model.parameters())
++        result["output_dir"] = Path(output_dir)
++        return result
+--- a/ironcore/generate.py
++++ b/ironcore/generate.py
+@@ -61,77 +61,55 @@
+     if checkpoint is not None:
+         config.trainer.model_path = checkpoint
+ 
+-    # -- lazy imports for heavy modules ---------------------------------------
+-    from ironcore import global_vars
+-    from ironcore.parallel import parallel_states
+-
+-    if global_vars.GLOBAL_STATES is None:
+-        global_vars.set_global_states(config)
+-
+-    if parallel_states._TENSOR_MODEL_PARALLEL_GROUP is None:
+-        parallel_states.initialize_model_parallel(
+-            tensor_model_parallel_size=1, timeout_in_minutes=10.0
+-        )
+-
+-    from ironcore.tokenizer.tokenizer import build_tokenizer
+-
+-    tokenizer = build_tokenizer(config)
+-
+     import torch
+ 
+-    from ironcore.language_model import LanguageModel
++    from ironcore import get_tokenizer
++    from ironcore._inference import inference_runtime, load_inference_model
+ 
+-    model = LanguageModel(config)
+-    model.eval()
++    with inference_runtime(config) as runtime_config:
++        model, _ = load_inference_model(runtime_config)
++        tokenizer = get_tokenizer()
+ 
+-    if config.trainer.model_path:
+-        from ironcore.checkpointing.native import load_checkpoint
++        device = next(model.parameters()).device
++        dtype = next(model.parameters()).dtype
++        model.initialize_cache(batch_size=1, device=device, dtype=dtype)
+ 
+-        step = load_checkpoint(config, model)
+-        print(f"Loaded checkpoint from step {step}")
+-    else:
+-        print("Warning: no checkpoint loaded, using random weights")
++        # -- tokenize -------------------------------------------------------------
++        if chat:
++            messages = []
++            if system_prompt:
++                messages.append({"role": "system", "content": system_prompt})
++            messages.append({"role": "user", "content": prompt})
++            input_ids = tokenizer.apply_chat_template(
++                messages, return_tensors="pt", add_generation_prompt=True
++            )
++        else:
++            encoded = tokenizer.encode(prompt, return_tensors="pt")
++            if hasattr(encoded, "keys") and "input_ids" in encoded:
++                input_ids = encoded["input_ids"]
++            else:
++                input_ids = encoded
+ 
+-    device = next(model.parameters()).device
+-    dtype = next(model.parameters()).dtype
+-    model.initialize_cache(batch_size=1, device=device, dtype=dtype)
++        if not isinstance(input_ids, torch.Tensor):
++            input_ids = torch.tensor([input_ids], dtype=torch.long)
++        elif input_ids.dim() == 1:
++            input_ids = input_ids.unsqueeze(0)
+ 
+-    # -- tokenize -------------------------------------------------------------
+-    if chat:
+-        messages = []
+-        if system_prompt:
+-            messages.append({"role": "system", "content": system_prompt})
+-        messages.append({"role": "user", "content": prompt})
+-        input_ids = tokenizer.apply_chat_template(
+-            messages, return_tensors="pt", add_generation_prompt=True
+-        )
+-    else:
+-        encoded = tokenizer.encode(prompt, return_tensors="pt")
+-        if isinstance(encoded, dict):
+-            input_ids = encoded["input_ids"]
+-        else:
+-            input_ids = encoded
++        input_ids = input_ids.to(device)
+ 
+-    if not isinstance(input_ids, torch.Tensor):
+-        input_ids = torch.tensor([input_ids], dtype=torch.long)
+-    elif input_ids.dim() == 1:
+-        input_ids = input_ids.unsqueeze(0)
++        # -- generate -------------------------------------------------------------
++        model.reset_cache()
+ 
+-    input_ids = input_ids.to(device)
++        with torch.no_grad():
++            output_ids = model.generate(
++                input_ids,
++                max_new_tokens=max_new_tokens,
++                temperature=temperature,
++                top_p=top_p,
++                top_k=top_k,
++                do_sample=do_sample,
++                eos_token_id=tokenizer.eos_token_id,
++            )
+ 
+-    # -- generate -------------------------------------------------------------
+-    model.reset_cache()
+-
+-    with torch.no_grad():
+-        output_ids = model.generate(
+-            input_ids,
+-            max_new_tokens=max_new_tokens,
+-            temperature=temperature,
+-            top_p=top_p,
+-            top_k=top_k,
+-            do_sample=do_sample,
+-            eos_token_id=tokenizer.eos_token_id,
+-        )
+-
+-    generated_ids = output_ids[0, input_ids.shape[1] :]
+-    return tokenizer.decode(generated_ids, skip_special_tokens=True)
++        generated_ids = output_ids[0, input_ids.shape[1] :]
++        return tokenizer.decode(generated_ids, skip_special_tokens=True)
+--- a/ironcore/layers/attention.py
++++ b/ironcore/layers/attention.py
+@@ -128,6 +128,11 @@
+             value: [b, sk, gn, hd]
+         """
+         batch_size = query.size(0)
++        # FP32 master-parameter biases can promote projected Q/K/V under AMP.
++        # SDPA applies autocast itself; the external FlashAttention op does not.
++        if torch.is_autocast_enabled(query.device.type):
++            dtype = torch.get_autocast_dtype(query.device.type)
++            query, key, value = (tensor.to(dtype=dtype) for tensor in (query, key, value))
+         if seq_len_kv <= 0:
+             return query.new_zeros(
+                 batch_size, query.size(1), query.size(2), self.head_dimension, device=query.device
+@@ -196,6 +201,13 @@
+             self.config.trainer.use_flash_attn
+             and flash_attn_varlen_func is not None
+             and attention_mask is None
++            and query.device.type == "cuda"
++            and (
++                torch.get_autocast_dtype(query.device.type)
++                if torch.is_autocast_enabled(query.device.type)
++                else query.dtype
++            )
++            in (torch.float16, torch.bfloat16)
+         ):
+             context_output = self._flash_attention(query, key, value, seq_len_q, seq_len_kv)
+         else:
+--- a/ironcore/layers/block_kv_cache.py
++++ b/ironcore/layers/block_kv_cache.py
+@@ -418,8 +418,12 @@
+         pos_in_blocks = positions % self.block_size  # [B]
+ 
+         # Single GPU advanced-indexing op instead of B Python calls to _write_kv_to_blocks
+-        self.physical_key_caches[layer_idx][physical_block_idxs, pos_in_blocks] = key
+-        self.physical_value_caches[layer_idx][physical_block_idxs, pos_in_blocks] = value
++        # FP32 projection biases can leave FP32 keys under AMP with a low-precision cache.
++        # Advanced indexed assignment requires identical dtypes, unlike copy_.
++        key_cache = self.physical_key_caches[layer_idx]
++        value_cache = self.physical_value_caches[layer_idx]
++        key_cache[physical_block_idxs, pos_in_blocks] = key.to(key_cache)
++        value_cache[physical_block_idxs, pos_in_blocks] = value.to(value_cache)
+ 
+         if layer_idx == 0:
+             self.tokens_written[seq_id_tensor] = positions + 1
+--- a/ironcore/layers/layernorm/rms_norm_kernel.py
++++ b/ironcore/layers/layernorm/rms_norm_kernel.py
+@@ -12,6 +12,11 @@
+ try:
+     import triton
+     import triton.language as tl
++
++    if torch.version.hip is not None:
++        from triton.language.extra.hip import libdevice
++    else:
++        from triton.language.extra.cuda import libdevice
+ except ImportError:
+     triton = None
+ 
+@@ -29,6 +34,8 @@
+         squared: tl.constexpr,
+         with_scale: tl.constexpr,
+         round_before_scale: tl.constexpr,
++        warp_size: tl.constexpr,
++        ascending: tl.constexpr,
+     ):
+         # ATen's contiguous FP32 row reduction loads vectors of four, keeps
+         # four accumulators, combines them left-to-right, then reduces lanes.
+@@ -56,9 +63,22 @@
+         a, c = tl.split(even)
+         b, d = tl.split(odd)
+         combined = ((a + b) + c) + d
+-        # ATen combines block.x groups of 32 before its intra-warp reduction.
+-        if lanes > 32:
+-            combined = tl.sum(combined.reshape(lanes // 32, 32), axis=0)
++        # ATen reduces blocks from the largest offset, then shuffles lanes.
++        if lanes > warp_size:
++            combined = tl.sum(combined.reshape(lanes // warp_size, warp_size), axis=0)
++        if ascending:
++            # Reduce.cuh uses increasing shuffle offsets on ROCm. Triton's
++            # default tree matches CUDA's decreasing offsets instead.
++            lane_ids = tl.arange(0, min(lanes, warp_size))
++            for offset in tl.static_range(1, min(lanes, warp_size)):
++                if offset & (offset - 1) == 0:
++                    other = tl.gather(
++                        combined,
++                        tl.minimum(lane_ids + offset, min(lanes, warp_size) - 1),
++                        axis=0,
++                    )
++                    combined = combined + other
++            return tl.sum(tl.where(lane_ids == 0, combined, 0.0), axis=0)
+         return tl.sum(combined, axis=0)
+ 
+     @triton.jit
+@@ -74,15 +94,26 @@
+         round_before_scale: tl.constexpr,
+         torch_compatible: tl.constexpr,
+         lanes: tl.constexpr,
++        warp_size: tl.constexpr,
++        ascending: tl.constexpr,
+     ):
+         row = tl.program_id(0)
+         col = tl.arange(0, tile)
+         value = tl.load(x + row * channels + col, mask=col < channels, other=0).to(tl.float32)
+         if torch_compatible:
+-            total = _torch_row_sum(x, x, weight, row, channels, lanes, True, False, False)
++            total = _torch_row_sum(
++                x, x, weight, row, channels, lanes, True, False, False, warp_size, ascending
++            )
+         else:
+             total = tl.sum(value * value, axis=0)
+-        inverse = tl.rsqrt(total / channels + epsilon)
++        if torch_compatible and ascending:
++            # OCML's FP32 intrinsic can differ by one ULP from ATen's
++            # correctly rounded rsqrt. Only this row statistic needs FP64;
++            # activations and outputs remain in their original precision.
++            variance = total / channels + epsilon
++            inverse = libdevice.rsqrt(variance.to(tl.float64)).to(tl.float32)
++        else:
++            inverse = tl.rsqrt(total / channels + epsilon)
+         normed = value * inverse
+         if round_before_scale:
+             normed = normed.to(x.dtype.element_ty).to(tl.float32)
+@@ -107,6 +138,8 @@
+         round_before_scale: tl.constexpr,
+         torch_compatible: tl.constexpr,
+         lanes: tl.constexpr,
++        warp_size: tl.constexpr,
++        ascending: tl.constexpr,
+     ):
+         row = tl.program_id(0)
+         col = tl.arange(0, tile)
+@@ -120,7 +153,17 @@
+                 grad = grad.to(x.dtype.element_ty).to(tl.float32)
+         if torch_compatible:
+             d_inverse = _torch_row_sum(
+-                x, gradient, weight, row, channels, lanes, False, with_scale, round_before_scale
++                x,
++                gradient,
++                weight,
++                row,
++                channels,
++                lanes,
++                False,
++                with_scale,
++                round_before_scale,
++                warp_size,
++                ascending,
+             )
+             # Preserve the rsqrt -> mean -> square autograd rounding boundaries.
+             d_variance = (d_inverse * -0.5) * ((inverse * inverse) * inverse)
+@@ -142,7 +185,8 @@
+         # retain the existing fused path rather than claiming exact ordering.
+         compatible = torch_compatible and 128 <= channels < 8192 and channels % 4 == 0
+         dim0 = 1 << (max(1, channels // 4).bit_length() - 1)
+-        width = min(dim0, 32)
++        warp_size = getattr(torch.cuda.get_device_properties(x.device), "warp_size", 32)
++        width = min(dim0, warp_size)
+         height = min(1 << (inverse.numel().bit_length() - 1), 512 // width)
+         lanes = min(dim0, 512 // height)
+         _forward[(inverse.numel(),)](
+@@ -157,12 +201,16 @@
+             round_before_scale,
+             compatible,
+             lanes,
++            warp_size,
++            torch.version.hip is not None,
+             enable_fp_fusion=False,
+         )
+         ctx.save_for_backward(contiguous, weight, inverse)
+         ctx.round_before_scale = round_before_scale
+         ctx.torch_compatible = compatible
+         ctx.lanes = lanes
++        ctx.warp_size = warp_size
++        ctx.ascending = torch.version.hip is not None
+         return output
+ 
+     @staticmethod
+@@ -182,6 +230,8 @@
+             ctx.round_before_scale,
+             ctx.torch_compatible,
+             ctx.lanes,
++            ctx.warp_size,
++            ctx.ascending,
+             enable_fp_fusion=False,
+         )
+         return dx, None, None, None, None
+--- a/ironcore/trainers/grpo_trainer.py
++++ b/ironcore/trainers/grpo_trainer.py
+@@ -482,10 +482,6 @@
+         if self.use_chat_template or self.system_prompt:
+             raw_mask = self._prepared_prompt_mask
+         prompt_ids, prompt_mask = self._left_pad_prompts(prompt_ids, raw_mask)
+-        if self.use_paged_rollout and not bool(prompt_mask.all()):
+-            raise ValueError(
+-                "Padded GRPO prompts currently require batched rollout (grpo_use_paged_rollout=False)"
+-            )
+         self.model.eval()
+         with torch.no_grad(), self.context["autocast"]:
+             # Chunked rollout: generate rollout_micro_group_size completions per chunk
+@@ -508,6 +504,7 @@
+                     chunk_rollout = generate_rollouts_paged(
+                         model=self.model,
+                         prompt_ids=prompt_ids,
++                        prompt_attention_mask=prompt_mask,
+                         group_size=chunk_group_size,
+                         metadata=chunk_metadata,
+                         eos_token_id=self._tokenizer.eos_token_id,
+--- a/scripts/run_tests.sh
++++ b/scripts/run_tests.sh
+@@ -27,9 +27,10 @@
+ GPU_ONLY=false
+ RUN_E2E=false
+ RUN_PROFILER=false
+-NUM_GPUS=$(nvidia-smi -L 2>/dev/null | wc -l || echo 0)
+ PYTHON="python"
+ PYTEST="pytest"
++# PyTorch respects ROCm and visibility masks; nvidia-smi cannot count AMD GPUs.
++NUM_GPUS=$($PYTHON -c 'import torch; print(torch.cuda.device_count())' 2>/dev/null || echo 0)
+ 
+ # Dynamic port allocation to avoid EADDRINUSE when tests run in parallel
+ get_free_port() {
+--- a/scripts/validate_trainers.py
++++ b/scripts/validate_trainers.py
+@@ -17,10 +17,38 @@
+ import subprocess
+ import sys
+ import time
++from collections.abc import Callable, Iterator
+ from pathlib import Path
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ sys.path.insert(0, str(ROOT))
++
++
++def _single_validation_sample(samples: list[dict]) -> dict:
++    return samples[0]
++
++
++class _ValidationBatchIterator:
++    """Batch a fixed worker sample stream without changing its scheduling."""
++
++    def __init__(self, source: Iterator, batch_size: int, collator: Callable) -> None:
++        self.source = source
++        self.batch_size = batch_size
++        self.collator = collator
++
++    def __iter__(self) -> "_ValidationBatchIterator":
++        return self
++
++    def __next__(self) -> dict:
++        return self.collator([next(self.source) for _ in range(self.batch_size)])
++
++    def state_dict(self) -> dict:
++        return {"batch_size": self.batch_size, "source": self.source.state_dict()}
++
++    def load_state_dict(self, state: dict) -> None:
++        if state["batch_size"] != self.batch_size:
++            raise ValueError("Validation data resume requires the original microbatch size")
++        self.source.load_state_dict(state["source"])
+ 
+ 
+ def create_tokenizer(path):
+@@ -194,18 +222,21 @@
+         }
+         collator = UniversalCollator(dataset.mode, 16, return_full_attention_mask=True)
+     workers = config.trainer.num_workers
+-    return CheckpointableIterator(
++    source = CheckpointableIterator(
+         StatefulDataLoader(
+             dataset,
+-            batch_size=batch_size,
++            # Worker dispatch must not depend on the compared microbatch size.
++            # Otherwise full/accum consume different shuffled sample sequences.
++            batch_size=1,
+             num_workers=workers,
+             multiprocessing_context="spawn" if workers else None,
+             snapshot_every_n_steps=1,
+-            collate_fn=collator,
++            collate_fn=_single_validation_sample,
+             generator=torch.Generator().manual_seed(1337),
+         ),
+         cycle=split == "train",
+     )
++    return _ValidationBatchIterator(source, batch_size, collator)
+ 
+ 
+ def create_stateful_fixture(root):
+@@ -505,9 +536,11 @@
+ 
+     if args.output.exists():
+         raise ValueError("Use a new output directory to avoid mixing experiment artifacts")
+-    if args.device == "cuda" and torch.cuda.device_count() < 2:
++    required_gpus = 2 if {"dp2", "tp2", "ep2"} & set(args.cases.split(",")) else 1
++    if args.device == "cuda" and torch.cuda.device_count() < required_gpus:
+         raise RuntimeError(
+-            "CUDA validation requires two accessible GPUs; no CPU fallback is allowed"
++            f"Selected validation cases require {required_gpus} accessible GPU(s); "
++            "no CPU fallback is allowed"
+         )
+     args.output.mkdir(parents=True)
+     create_tokenizer(args.output / "tokenizer")
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -70,8 +70,19 @@
+     executed during collection, before any fixture runs) — those need fixing
+     at the source, see `tests/fixtures/utils.py:single_gpu_env`.
+     """
++    import torch.distributed as dist
++
++    from ironcore.parallel import parallel_states
++
+     originals = {k: os.environ.get(k) for k in _ENV_KEYS_TO_ISOLATE}
++    had_process_group = dist.is_initialized()
+     yield
++    # A plain pytest test may initialize NCCL and forget to tear it down.
++    # Leaving that group alive also moves later CPU-only norm/checkpoint tests
++    # onto the GPU. Preserve groups owned by torchrun or a broader fixture.
++    if not had_process_group and dist.is_initialized():
++        parallel_states.destroy_model_parallel()
++        dist.destroy_process_group()
+     for k, orig in originals.items():
+         if orig is None:
+             os.environ.pop(k, None)
+--- a/tests/integration/offload/test_13b_offload_capability.py
++++ b/tests/integration/offload/test_13b_offload_capability.py
+@@ -10,6 +10,7 @@
+ import math
+ from unittest.mock import patch
+ 
++import psutil
+ import pytest
+ import torch
+ import torch.nn.functional as F
+@@ -161,6 +162,13 @@
+ 
+     def test_full_offload(self, tmp_path):
+         """Full offload: optimizer_offload + weight_offload + activation_spill."""
++        available = psutil.virtual_memory().available
++        required = 92 * 1024**3
++        if available < required:
++            pytest.skip(
++                f"13B full offload needs approximately 92 GiB available host RAM; "
++                f"only {available / 1024**3:.1f} GiB is available"
++            )
+         config = _make_13b_config(
+             optimizer_offload=True,
+             weight_offload=True,
+--- a/tests/integration/optimizer/test_optimizer.py
++++ b/tests/integration/optimizer/test_optimizer.py
+@@ -12,6 +12,7 @@
+ 
+ import math
+ import os
++from itertools import repeat
+ from unittest.mock import patch
+ 
+ import pytest
+@@ -90,16 +91,13 @@
+ 
+ 
+ def create_mock_data_iterator():
+-    """Create a mock data iterator for testing."""
+-
+-    class MockIterator:
+-        def __iter__(self):
+-            return self
+-
+-        def __next__(self):
+-            raise StopIteration
+-
+-    return {"train": MockIterator(), "eval": MockIterator(), "test": MockIterator()}
++    """Supply batches for trainer preloading without advancing the test RNG."""
++    tokens = torch.zeros(2, 16, dtype=torch.long)
++    return {
++        "train": repeat({"input_ids": tokens, "labels": tokens}),
++        "eval": iter([]),
++        "test": iter([]),
++    }
+ 
+ 
+ def create_mock_evaluators():
+--- a/tests/integration/test_inference_api.py
++++ b/tests/integration/test_inference_api.py
+@@ -0,0 +1,177 @@
++# Copyright (c) 2025-2026 Jaegeun Han
++# SPDX-License-Identifier: Apache-2.0
++"""Public APIs must work from a fresh process and round-trip trained weights."""
++
++from __future__ import annotations
++
++import copy
++import os
++import socket
++from collections.abc import Iterator
++from itertools import repeat
++from pathlib import Path
++
++import pytest
++import torch
++import torch.distributed as dist
++from scripts.validate_trainers import create_tokenizer
++from tests.fixtures.config_fixtures import create_small_test_config
++
++from ironcore import global_vars
++from ironcore._inference import inference_runtime, load_inference_model
++from ironcore.config import MainConfig
++from ironcore.config.config_model import BiasConfig, KVCacheConfig, PositionalEmbeddingConfig
++from ironcore.export import export
++from ironcore.generate import generate
++from ironcore.parallel import parallel_states
++from ironcore.trainers import LanguageModelTrainer
++from ironcore.training_utils import forward_step, get_loss_func
++
++
++def _config(path: Path) -> MainConfig:
++    tokenizer = path / "tokenizer"
++    create_tokenizer(tokenizer)
++    config = create_small_test_config(
++        d_model=32,
++        d_ffn=64,
++        num_layers=1,
++        num_attention_heads=4,
++        num_attention_groups=2,
++        head_dim=8,
++        max_seq_len=16,
++    )
++    config.model.ln_type = "rmsnorm"
++    config.model.activation_type = "swiglu"
++    config.model.positional_embedding = PositionalEmbeddingConfig(type="rope")
++    config.model.bias = BiasConfig.none()
++    config.model.layernorm_bias = False
++    config.model.untie_embed = True
++    config.model.hf_model_type = "llama"
++    config.model.hf_architecture = "LlamaForCausalLM"
++    config.model.tokenizer_type = "sentencepiece"
++    config.model.vocab_name_or_path = str(tokenizer)
++    config.model.kv_cache = KVCacheConfig(enabled=True, max_batch_size=1, max_seq_length=16)
++    config.data.vocab_name_or_path = str(tokenizer)
++    config.trainer.vocab_padding_unit = 2
++    config.trainer.micro_batch_size = 2
++    config.trainer.train_batch_size = 2
++    config.trainer.gradient_accumulation_steps = 1
++    config.trainer.save_checkpoint_steps = 1
++    config.trainer.model_path = str(path / "checkpoint")
++    config.operation.train_steps = 2
++    config.operation.eval_samples = 0
++    config.utils.report_memory_usage = False
++    return config
++
++
++@pytest.fixture
++def fresh_runtime(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
++    assert not dist.is_initialized()
++    assert global_vars.GLOBAL_STATES is None
++    parallel_states.destroy_model_parallel()
++    with socket.socket() as listener:
++        listener.bind(("", 0))
++        port = str(listener.getsockname()[1])
++    for key, value in {
++        "MASTER_ADDR": "localhost",
++        "MASTER_PORT": port,
++        "RANK": "0",
++        "LOCAL_RANK": "0",
++        "WORLD_SIZE": "1",
++    }.items():
++        monkeypatch.setenv(key, value)
++    yield
++    parallel_states.destroy_model_parallel()
++    if dist.is_initialized():
++        dist.destroy_process_group()
++    global_vars.global_states_cleanup()
++
++
++def test_trained_checkpoint_generate_export_and_hf_reload(
++    tmp_path: Path, fresh_runtime, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    config = _config(tmp_path)
++    tokens = torch.tensor([[3, 4, 5, 6], [4, 5, 6, 7]])
++
++    class Trainer(LanguageModelTrainer):
++        def _get_data_iterator(self):
++            return {
++                "train": repeat({"input_ids": tokens, "labels": tokens.roll(-1, -1)}),
++                "eval": iter(()),
++            }
++
++    with Trainer(config, forward_step, get_loss_func("pretrain")) as trainer:
++        trainer.train()
++        expected = {
++            name: value.detach().cpu().clone() for name, value in trainer.model.state_dict().items()
++        }
++    parallel_states.destroy_model_parallel()
++    assert not dist.is_initialized()
++    original_environment = dict(os.environ)
++    text = generate(config, "t3 t4", max_new_tokens=3, do_sample=False)
++    assert isinstance(text, str)
++    assert not dist.is_initialized()
++    assert not parallel_states.is_model_parallel_initialized()
++    assert global_vars.GLOBAL_STATES is None
++    assert dict(os.environ) == original_environment
++    assert text == generate(copy.deepcopy(config), "t3 t4", max_new_tokens=3, do_sample=False)
++    config.trainer.load_from_hf = "unused/source-before-native-resume"
++    with monkeypatch.context() as patch:
++
++        def reject_download(*args: object, **kwargs: object) -> None:
++            raise AssertionError("A native checkpoint must not download its original base model")
++
++        patch.setattr("huggingface_hub.snapshot_download", reject_download)
++        assert text == generate(config, "t3 t4", max_new_tokens=3, do_sample=False)
++        assert text == generate(
++            config,
++            "t3 t4",
++            checkpoint=str(Path(config.trainer.model_path) / "step_2"),
++            max_new_tokens=3,
++            do_sample=False,
++        )
++
++    result = export(config, tmp_path / "hf")
++    assert result["step"] == 2
++    hf_config = copy.deepcopy(config)
++    hf_config.trainer.model_path = ""
++    hf_config.trainer.load_from_hf = str(result["output_dir"])
++    with inference_runtime(hf_config) as active:
++        restored, _ = load_inference_model(active)
++        for name, value in restored.state_dict().items():
++            torch.testing.assert_close(value.cpu(), expected[name], atol=0, rtol=0)
++    assert text == generate(hf_config, "t3 t4", max_new_tokens=3, do_sample=False)
++
++
++@pytest.mark.parametrize("operation", ["generate", "export"])
++def test_missing_checkpoint_fails_and_cleans_runtime(
++    tmp_path: Path, fresh_runtime, operation: str
++) -> None:
++    config = _config(tmp_path)
++    before = dict(os.environ)
++    with pytest.raises(FileNotFoundError, match="No native checkpoint"):
++        if operation == "generate":
++            generate(config, "t3", max_new_tokens=2)
++        else:
++            export(config, tmp_path / "output")
++    assert not dist.is_initialized()
++    assert global_vars.GLOBAL_STATES is None
++    assert not parallel_states.is_model_parallel_initialized()
++    assert dict(os.environ) == before
++    assert not (tmp_path / "output").exists()
++
++
++def test_inference_preserves_existing_runtime(tmp_path: Path, fresh_runtime) -> None:
++    config = _config(tmp_path)
++    with inference_runtime(config):
++        previous = global_vars.GLOBAL_STATES
++        group = dist.distributed_c10d._get_default_group()
++        other = _config(tmp_path / "other")
++        with inference_runtime(other):
++            assert global_vars.GLOBAL_STATES is not previous
++            assert global_vars.get_tokenizer().vocab_size == 32
++        assert global_vars.GLOBAL_STATES is previous
++        assert dist.distributed_c10d._get_default_group() is group
++        assert parallel_states.is_model_parallel_initialized()
++    assert not dist.is_initialized()
++    assert global_vars.GLOBAL_STATES is None
+--- a/tests/unit/alignment/test_remediation_contract.py
++++ b/tests/unit/alignment/test_remediation_contract.py
+@@ -97,10 +97,17 @@
+ 
+ 
+ @pytest.mark.parametrize("sampling", [(1.0, 1.0, 0), (0.7, 0.9, 8)])
+-def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(sampling):
++@pytest.mark.parametrize("backend", ["batched", "paged", "paged_lengths"])
++def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(
++    sampling, backend, monkeypatch
++):
+     from tests.fixtures.config_fixtures import create_test_config
+ 
+-    from ironcore.alignment.rollout import _filter_logits, generate_rollouts_batched
++    from ironcore.alignment.rollout import (
++        _filter_logits,
++        generate_rollouts_batched,
++        generate_rollouts_paged,
++    )
+     from ironcore.config.config_model import KVCacheConfig, PositionalEmbeddingConfig
+     from ironcore.global_vars import global_states_cleanup, set_global_states
+     from ironcore.language_model import LanguageModel
+@@ -119,7 +126,13 @@
+         dropout_embd=0,
+     )
+     config.model.positional_embedding = PositionalEmbeddingConfig(type="rope")
+-    config.model.kv_cache = KVCacheConfig(enabled=False)
++    config.model.kv_cache = KVCacheConfig(
++        enabled=backend != "batched",
++        use_paged=backend != "batched",
++        max_batch_size=4,
++        max_seq_length=32,
++        block_size=4,
++    )
+     set_global_states(config)
+     parallel_states.initialize_model_parallel(1, 10)
+     try:
+@@ -127,9 +140,18 @@
+         model = LanguageModel(config).float().eval()
+         ids = torch.tensor([[0, 0, 4, 5], [3, 4, 5, 6]])
+         mask = torch.tensor([[0, 0, 1, 1], [1, 1, 1, 1]])
++        generate = generate_rollouts_batched
++        padding = {"prompt_attention_mask": mask}
++        if backend != "batched":
++            model.initialize_cache(4, next(model.parameters()).device, torch.float32)
++            generate = generate_rollouts_paged
++        if backend == "paged_lengths":
++            ids = torch.tensor([[4, 5, 0, 0], [3, 4, 5, 6]])
++            mask = torch.tensor([[1, 1, 0, 0], [1, 1, 1, 1]])
++            padding = {"prompt_lengths": mask.sum(-1)}
+         temperature, top_p, top_k = sampling
+         with torch.no_grad():
+-            rollout = generate_rollouts_batched(
++            rollout = generate(
+                 model,
+                 ids,
+                 1,
+@@ -139,10 +161,10 @@
+                 temperature=temperature,
+                 top_p=top_p,
+                 top_k=top_k,
+-                prompt_attention_mask=mask,
++                **padding,
+             )
+             for row in range(2):
+-                single = generate_rollouts_batched(
++                single = generate(
+                     model,
+                     ids[row][mask[row].bool()][None],
+                     1,
+@@ -172,6 +194,60 @@
+                 .squeeze(-1)
+             )
+             torch.testing.assert_close(scored, rollout.old_token_log_probs, atol=1e-5, rtol=1e-5)
++        if backend == "paged":
++            cache = model.block_kv_cache_manager
++            free_before = len(cache.free_blocks)
++            original_forward = model.forward
++            calls = 0
++
++            def interrupted_forward(*args, **kwargs):
++                nonlocal calls
++                calls += 1
++                if calls == 3:
++                    raise RuntimeError("Interrupted after sharing prefixes")
++                return original_forward(*args, **kwargs)
++
++            model.train()
++            with monkeypatch.context() as patched:
++                patched.setattr(model, "forward", interrupted_forward)
++                with pytest.raises(RuntimeError, match="Interrupted after sharing"):
++                    generate_rollouts_paged(
++                        model,
++                        ids,
++                        1,
++                        [{}, {}],
++                        max_new_tokens=4,
++                        prompt_attention_mask=mask,
++                    )
++            assert model.training
++            assert len(cache.free_blocks) == free_before
++            assert not cache.ref_counts.any()
++            assert not cache.num_valid_blocks.any()
+     finally:
+         global_states_cleanup()
+         parallel_states.destroy_model_parallel()
++
++
++@pytest.mark.parametrize(
++    "kwargs,message",
++    [
++        ({"prompt_lengths": torch.tensor([1.5, 2.0])}, "integer tensor"),
++        ({"prompt_lengths": torch.tensor([0, 2])}, "Prompt lengths"),
++        ({"prompt_lengths": torch.tensor([2, 3])}, "Prompt lengths"),
++        ({"prompt_attention_mask": torch.ones(2, 1)}, "must match"),
++        ({"prompt_attention_mask": torch.zeros(2, 2)}, "at least one valid"),
++        (
++            {"prompt_lengths": torch.tensor([1, 2]), "prompt_attention_mask": torch.ones(2, 2)},
++            "disagree",
++        ),
++    ],
++)
++def test_paged_rollout_rejects_invalid_prompt_metadata(
++    kwargs: dict[str, torch.Tensor], message: str
++) -> None:
++    from ironcore.alignment.rollout import generate_rollouts_paged
++
++    model = torch.nn.Identity().train()
++    with pytest.raises(ValueError, match=message):
++        generate_rollouts_paged(model, torch.ones(2, 2, dtype=torch.long), 1, [{}, {}], **kwargs)
++    assert model.training
+--- a/tests/unit/alignment/test_rollout_sanity.py
++++ b/tests/unit/alignment/test_rollout_sanity.py
+@@ -35,9 +35,11 @@
+         self.block_size = block_size
+         self.is_initialized = True
+         self.token_positions = torch.zeros(max_seqs, dtype=torch.long)
++        self.block_tables = torch.full((max_seqs, 16), -1, dtype=torch.long)
++        self.num_valid_blocks = torch.zeros(max_seqs, dtype=torch.long)
+ 
+     def allocate_blocks(self, seq_id: int, count: int) -> None:  # noqa: ARG002
+-        pass
++        self.num_valid_blocks[seq_id] += count
+ 
+     def advance_position(self, seq_id: int, tokens: int) -> None:
+         self.token_positions[seq_id] += tokens
+@@ -49,9 +51,11 @@
+     def share_prefix(self, src: int, dsts: list[int]) -> None:
+         for dst in dsts:
+             self.token_positions[dst] = self.token_positions[src].clone()
++            self.num_valid_blocks[dst] = self.num_valid_blocks[src]
+ 
+     def free_sequence(self, seq_id: int) -> None:
+         self.token_positions[seq_id] = 0
++        self.num_valid_blocks[seq_id] = 0
+ 
+ 
+ class _MockModel(nn.Module):
+@@ -321,3 +325,20 @@
+         consistency, but block allocation should be skipped for done sequences.
+         This test verifies the offloading-aware path in PR #37.
+         """
++
++
++@pytest.mark.parametrize("occupied", [False, True])
++def test_paged_rollout_preserves_cache_when_slots_are_unavailable(occupied: bool) -> None:
++    model = _MockModel().train()
++    cache = model.block_kv_cache_manager
++    if occupied:
++        cache.allocate_blocks(0, 1)
++        message = "empty prompt and completion"
++    else:
++        cache.block_tables = cache.block_tables[:1]
++        message = "B prompts plus B"
++    before = cache.num_valid_blocks.clone()
++    with pytest.raises(ValueError, match=message):
++        generate_rollouts_paged(model, torch.tensor([[2, 3]]), 2, [{}], max_new_tokens=2)
++    torch.testing.assert_close(cache.num_valid_blocks, before, atol=0, rtol=0)
++    assert model.training
+--- a/tests/unit/attention/test_flash_autocast.py
++++ b/tests/unit/attention/test_flash_autocast.py
+@@ -0,0 +1,102 @@
++# Copyright (c) 2025-2026 Jaegeun Han
++# SPDX-License-Identifier: Apache-2.0
++"""FlashAttention must follow SDPA's AMP boundary for FP32 master parameters."""
++
++from __future__ import annotations
++
++import pytest
++import torch
++import torch.nn.functional as F
++from tests.fixtures.config_fixtures import create_small_test_config
++
++from ironcore.layers import attention as module
++
++
++@pytest.mark.parametrize("device", ["cpu", pytest.param("cuda", marks=pytest.mark.cuda)])
++@pytest.mark.parametrize("cached_kv", [False, True])
++def test_flash_autocast_accepts_promoted_queries_and_preserves_gradients(
++    monkeypatch: pytest.MonkeyPatch, device: str, cached_kv: bool
++) -> None:
++    config = create_small_test_config(
++        d_model=32, num_attention_heads=2, num_attention_groups=1, head_dim=16, max_seq_len=16
++    )
++    attention = module.Attention(config).to(device)
++    backend = module.flash_attn_varlen_func
++    if device == "cuda" and backend is None:
++        pytest.skip("Optional FlashAttention is not installed")
++    calls = []
++
++    def checked_backend(query, key, value, *args, **kwargs):
++        assert query.dtype == key.dtype == value.dtype == torch.bfloat16
++        calls.append(query.dtype)
++        if device == "cuda":
++            return backend(query, key, value, *args, **kwargs)
++        query = query.reshape(2, 7, 2, 16).transpose(1, 2)
++        key = key.reshape(2, 7, 1, 16).transpose(1, 2).repeat_interleave(2, 1)
++        value = value.reshape(2, 7, 1, 16).transpose(1, 2).repeat_interleave(2, 1)
++        return (
++            F.scaled_dot_product_attention(query, key, value, is_causal=True)
++            .transpose(1, 2)
++            .reshape(14, 2, 16)
++        )
++
++    monkeypatch.setattr(module, "flash_attn_varlen_func", checked_backend)
++    torch.manual_seed(47)
++    q = torch.randn(2, 7, 2, 16, device=device, requires_grad=True)
++    kv_dtype = torch.bfloat16 if cached_kv else torch.float32
++    k = torch.randn(2, 7, 1, 16, device=device, dtype=kv_dtype, requires_grad=True)
++    v = torch.randn_like(k, requires_grad=True)
++    reference = [tensor.detach().clone().requires_grad_() for tensor in (q, k, v)]
++    with torch.autocast(device, dtype=torch.bfloat16):
++        if device == "cuda":
++            config.trainer.use_flash_attn = True
++            actual = attention(q, k, v)
++        else:
++            actual = attention._flash_attention(q, k, v, 7, 7)
++        rq, rk, rv = reference
++        rq, rk, rv = (tensor.to(torch.bfloat16) for tensor in (rq, rk, rv))
++        expected = (
++            F.scaled_dot_product_attention(
++                rq.transpose(1, 2),
++                rk.transpose(1, 2).repeat_interleave(2, 1),
++                rv.transpose(1, 2).repeat_interleave(2, 1),
++                is_causal=True,
++            )
++            .transpose(1, 2)
++            .reshape(2, 7, 32)
++        )
++    assert calls == [torch.bfloat16]
++    coefficient = torch.randn_like(actual)
++    actual_grads = torch.autograd.grad(actual, (q, k, v), coefficient)
++    expected_grads = torch.autograd.grad(expected, reference, coefficient)
++    for result, target in [(actual, expected), *zip(actual_grads, expected_grads, strict=True)]:
++        if device == "cpu":
++            torch.testing.assert_close(result, target, atol=0, rtol=0)
++        else:
++            assert torch.isfinite(result).all()
++            assert (result.float() - target.float()).norm() <= 0.02 * target.float().norm() + 1e-3
++
++
++def test_float32_attention_uses_sdpa_when_flash_is_installed(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    config = create_small_test_config(
++        d_model=32, num_attention_heads=2, num_attention_groups=2, head_dim=16, max_seq_len=16
++    )
++    config.trainer.use_flash_attn = True
++
++    def reject_flash(*args, **kwargs):
++        pytest.fail("FP32 attention must retain full precision through SDPA")
++
++    monkeypatch.setattr(module, "flash_attn_varlen_func", reject_flash)
++    attention = module.Attention(config)
++    query = torch.randn(1, 7, 2, 16)
++    actual = attention(query, query, query)
++    expected = (
++        F.scaled_dot_product_attention(
++            query.transpose(1, 2), query.transpose(1, 2), query.transpose(1, 2), is_causal=True
++        )
++        .transpose(1, 2)
++        .reshape(1, 7, 32)
++    )
++    torch.testing.assert_close(actual, expected)
+--- a/tests/unit/attention/test_rotary.py
++++ b/tests/unit/attention/test_rotary.py
+@@ -681,18 +681,16 @@
+             base=self.base,
+         ).to(self.device)
+ 
+-        # Create HuggingFace RoPE with config object
+-        try:
+-            config = LlamaConfig(
+-                hidden_size=self.head_dim * 8,
+-                num_attention_heads=8,
+-                num_key_value_heads=8,
+-                max_position_embeddings=self.max_seq_len,
+-                rope_theta=self.base,
+-            )
+-            hf_rope = LlamaRotaryEmbedding(config=config, device=self.device)
+-        except Exception as e:
+-            self.skipTest(f"Could not create LlamaRotaryEmbedding: {e}")
++        # Use the config API and ordinary module placement. Current
++        # Transformers versions no longer accept a device constructor argument.
++        config = LlamaConfig(
++            hidden_size=self.head_dim * 8,
++            num_attention_heads=8,
++            num_key_value_heads=8,
++            max_position_embeddings=self.max_seq_len,
++            rope_theta=self.base,
++        )
++        hf_rope = LlamaRotaryEmbedding(config=config).to(self.device)
+ 
+         # Test input
+         batch_size, seq_len, num_heads = 2, 16, 8
+@@ -703,10 +701,7 @@
+         x_our = our_rope(x.clone(), position_ids)
+ 
+         # HuggingFace output
+-        try:
+-            cos_hf, sin_hf = hf_rope(x, position_ids)
+-        except Exception as e:
+-            self.skipTest(f"HuggingFace RoPE forward failed: {e}")
++        cos_hf, sin_hf = hf_rope(x, position_ids)
+ 
+         # Apply HF rotation
+         x_hf = x.transpose(1, 2)  # [batch, num_heads, seq_len, head_dim]
+--- a/tests/unit/checkpointing/test_export_hf_config_unification.py
++++ b/tests/unit/checkpointing/test_export_hf_config_unification.py
+@@ -14,6 +14,9 @@
+ the two paths disagreed for any model with a non-4x FFN ratio.
+ """
+ 
++from pathlib import Path
++
++import pytest
+ import torch
+ 
+ from ironcore.checkpointing.hf_interop import export_to_huggingface
+@@ -92,3 +95,41 @@
+     # intermediate_size = 4 * hidden_size = 32, not the real d_ffn = 20).
+     assert exported == expected
+     assert exported["intermediate_size"] == 20
++
++
++@pytest.mark.parametrize("shard_size", [None, 64])
++def test_safetensors_export_handles_transposed_and_shared_storage(
++    tmp_path, monkeypatch, shard_size
++):
++    from safetensors.torch import load_file
++
++    from ironcore.checkpointing.weight_mapping import Architecture, WeightMapper
++
++    monkeypatch.setattr(parallel_states, "get_data_parallel_group_rank", lambda: 0)
++    monkeypatch.setattr(parallel_states, "get_tensor_model_parallel_world_size", lambda: 1)
++    monkeypatch.setattr(parallel_states, "get_tensor_model_parallel_rank", lambda: 0)
++    model = torch.nn.Module()
++    model.embedding = torch.nn.Module()
++    model.embedding.word_embeddings = torch.nn.Embedding(7, 4)
++    model.output_layer = torch.nn.Linear(4, 7, bias=False)
++    model.output_layer.weight = model.embedding.word_embeddings.weight
++    layer = torch.nn.Module()
++    layer.linear_q = torch.nn.Linear(4, 4, bias=False)
++    model.model = torch.nn.Module()
++    model.model.layers = torch.nn.ModuleList([layer])
++    expected = WeightMapper(Architecture.LLAMA, 1).ironcore_to_hf(model.state_dict(), strict=False)
++    result = export_to_huggingface(
++        model,
++        tmp_path / "safe",
++        architecture="llama",
++        use_safetensors=True,
++        shard_size=shard_size,
++        ironcore_config=_make_config(tmp_path),
++    )
++    actual = {}
++    for path in result["files"]:
++        if Path(path).suffix == ".safetensors":
++            actual.update(load_file(path))
++    assert actual.keys() == expected.keys()
++    for name, value in expected.items():
++        torch.testing.assert_close(actual[name], value, atol=0, rtol=0)
+--- a/tests/unit/dataloader/test_stateful_resume.py
++++ b/tests/unit/dataloader/test_stateful_resume.py
+@@ -115,16 +115,19 @@
+         restored.load_state_dict(ds.state_dict())
+ 
+ 
++class _PromptTokenizer:
++    """Module-level tokenizer so spawn/forkserver workers can pickle it."""
++
++    def __call__(self, text: str, **kwargs: object) -> dict[str, torch.Tensor]:
++        ids = torch.tensor([[int(text), 2]])
++        return {"input_ids": ids, "attention_mask": torch.ones_like(ids)}
++
++
+ @pytest.mark.parametrize("workers", [0, 2])
+ def test_grpo_loader_resumes_shuffled_epochs_and_prefetched_prompts(tmp_path, workers):
+     import json
+ 
+     from ironcore.alignment.dataset import GRPODataset, collate_grpo_samples
+-
+-    class Tokenizer:
+-        def __call__(self, text, **kwargs):
+-            ids = torch.tensor([[int(text), 2]])
+-            return {"input_ids": ids, "attention_mask": torch.ones_like(ids)}
+ 
+     path = tmp_path / "prompts.json"
+     path.write_text(json.dumps([{"prompt": str(i), "answer": str(i)} for i in range(31)]))
+@@ -132,7 +135,7 @@
+     def loader():
+         return CheckpointableIterator(
+             StatefulDataLoader(
+-                GRPODataset(path, tokenizer=Tokenizer()),
++                GRPODataset(path, tokenizer=_PromptTokenizer()),
+                 batch_size=3,
+                 num_workers=workers,
+                 collate_fn=collate_grpo_samples,
+--- a/tests/unit/kvcache/test_block_kv_cache.py
++++ b/tests/unit/kvcache/test_block_kv_cache.py
+@@ -37,6 +37,7 @@
+     num_layers: int = 2,
+     num_kv_groups: int = 2,
+     head_dim: int = 8,
++    dtype: torch.dtype = torch.float32,
+ ) -> tuple[BlockKVCacheManager, int]:
+     """Create a minimal BlockKVCacheManager for testing.
+ 
+@@ -76,11 +77,26 @@
+             batch_size=max_batch_size,
+             num_layers=num_layers,
+             device=torch.device("cpu"),
+-            dtype=torch.float32,
++            dtype=dtype,
+         )
+         return mgr, num_layers
+     finally:
+         BlockKVCacheManager._compute_pool_size = original_compute
++
++
++@pytest.mark.parametrize("cache_dtype", [torch.bfloat16, torch.float16])
++def test_batched_decode_casts_mixed_precision_kv_to_cache(cache_dtype: torch.dtype) -> None:
++    manager, layers = _make_paged_config(dtype=cache_dtype)
++    keys = torch.randn(2, 1, 2, 8, dtype=torch.float32)
++    values = torch.randn(2, 1, 2, 8, dtype=torch.bfloat16)
++    for layer in range(layers):
++        manager.write_decode_batched(layer, [0, 1], keys + layer, values + layer)
++    manager.advance_positions_batched([0, 1], 1)
++    for layer in range(layers):
++        actual_keys, actual_values = manager.get_layer_kv_gathered_batched(layer, [0, 1])
++        assert actual_keys.dtype == actual_values.dtype == cache_dtype
++        torch.testing.assert_close(actual_keys, (keys + layer).to(cache_dtype), atol=0, rtol=0)
++        torch.testing.assert_close(actual_values, (values + layer).to(cache_dtype), atol=0, rtol=0)
+ 
+ 
+ class TestBlockAllocation:
+--- a/tests/unit/models/test_frozen_rmsnorm.py
++++ b/tests/unit/models/test_frozen_rmsnorm.py
+@@ -65,7 +65,10 @@
+         assert error <= 2e-3 * b.float().norm(), (family, width, dtype, float(error))
+ 
+ 
+-@pytest.mark.parametrize("width,rows", [(1024, 1024), (1024, 1), (576, 21), (2816, 21), (128, 7)])
++@pytest.mark.parametrize(
++    "width,rows",
++    [(1024, 1024), (1024, 1), (1024, 16), (1024, 32), (1024, 257), (576, 21), (2816, 21), (128, 7)],
++)
+ def test_granite_reference_reduction_without_fp32_activation(width, rows):
+     if not torch.cuda.is_available():
+         pytest.skip("Frozen-scale fused RMSNorm requires CUDA")
+--- a/tests/unit/models/test_gemma4.py
++++ b/tests/unit/models/test_gemma4.py
+@@ -16,8 +16,14 @@
+ from ironcore.config.config_gemma4 import model_config_from_gemma4, validate_gemma4_runtime
+ 
+ 
++@pytest.fixture
++def cpu_training_device(monkeypatch: pytest.MonkeyPatch) -> None:
++    """These tiny decoder tests intentionally keep both models on CPU."""
++    monkeypatch.setattr("ironcore.trainers.base_trainer.get_device", lambda: "cpu")
++
++
+ @pytest.mark.parametrize("variant", ["E2B", "E4B", "31B"])
+-def test_native_trainer_updates_dense_gemma4(monkeypatch, variant):
++def test_native_trainer_updates_dense_gemma4(monkeypatch, variant, cpu_training_device):
+     from tests.unit.trainers.test_training_correctness import make_trainer
+ 
+     from ironcore.training_utils import forward_step, loss_func
+@@ -36,7 +42,9 @@
+     assert not torch.equal(before, native.embedding.word_embeddings.weight)
+ 
+ 
+-def test_lora_starts_at_base_logits_and_native_trainer_updates_adapters(monkeypatch):
++def test_lora_starts_at_base_logits_and_native_trainer_updates_adapters(
++    monkeypatch, cpu_training_device
++):
+     from tests.unit.trainers.test_training_correctness import make_trainer
+ 
+     from ironcore.training_utils import forward_step, loss_func
+--- a/tests/unit/models/test_gemma4_lora_oracle.py
++++ b/tests/unit/models/test_gemma4_lora_oracle.py
+@@ -100,7 +100,16 @@
+     tokens = torch.randint(2, 32, (2, 64), device="cuda")
+     native.eval()
+     reference.eval()
+-    with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
++    from torch.nn.attention import SDPBackend, sdpa_kernel
++
++    # This oracle pins expert accumulation, so both decoders must use the
++    # same attention reduction. ROCm may otherwise dispatch GQA and repeated
++    # KV inputs to different fused SDPA kernels, changing BF16 rounding.
++    with (
++        sdpa_kernel(SDPBackend.MATH),
++        torch.no_grad(),
++        torch.autocast("cuda", dtype=torch.bfloat16),
++    ):
+         actual, _ = native(tokens)
+         expected = reference(tokens, use_cache=False).logits
+     # Test this fixture exactly; this is not a general bitwise GEMM guarantee.
+--- a/tests/unit/test_fable_regression.py
++++ b/tests/unit/test_fable_regression.py
+@@ -19,10 +19,14 @@
+ 
+ from __future__ import annotations
+ 
++from collections.abc import Iterator
+ from pathlib import Path
+-from typing import Any, cast
++from typing import TYPE_CHECKING, Any, cast
+ 
+ import pytest
++
++if TYPE_CHECKING:
++    from ironcore.config import MainConfig
+ 
+ REPO_ROOT = Path(__file__).parents[2]
+ CONFIGS_DIR = REPO_ROOT / "configs"
+@@ -295,23 +299,39 @@
+     """Checkpoint lifecycle test that saves twice, resumes, and checks
+     consistency. (Fable issue #80 item 3, regression for #58/#64.)
+ 
+-    The LoRA ``KeyError`` only appeared on the second save; the existing test
+-    saved once. Atomic-save regression coverage also needs two saves through
+-    the same code path. These tests are heavy (need torch + model) so they
+-    skip when CUDA is unavailable.
++    Repeated saves and interrupted writes use the real checkpoint API with
++    initialized runtime state and a small CPU model.
+     """
+ 
+     @pytest.fixture(autouse=True)
+-    def _require_torch_cuda(self) -> None:
+-        try:
+-            import torch
+-
+-            if not torch.cuda.is_available():
+-                pytest.skip("CUDA not available for checkpoint lifecycle test")
+-        except ImportError:
+-            pytest.skip("torch not importable")
+-
+-    def test_save_twice_does_not_raise(self, tmp_path: Path) -> None:
++    def checkpoint_config(
++        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++    ) -> Iterator[MainConfig]:
++        from tests.fixtures.config_fixtures import create_small_test_config
++        from tests.fixtures.mocks import MockTokenizer
++        from tests.fixtures.utils import single_gpu_env
++
++        from ironcore.global_vars import global_states_cleanup, set_global_states
++        from ironcore.parallel import parallel_states
++
++        config = create_small_test_config()
++        config.operation.no_save = False
++        config.operation.save_dist_ckpt = False
++        config.trainer.model_path = str(tmp_path)
++        tokenizer = MockTokenizer()
++        tokenizer.padded_vocab_size = 1024
++        monkeypatch.setattr("ironcore.global_vars.build_tokenizer", lambda config: tokenizer)
++        with single_gpu_env():
++            global_states_cleanup()
++            set_global_states(config)
++            parallel_states.initialize_model_parallel(1, 2)
++            try:
++                yield config
++            finally:
++                global_states_cleanup()
++                parallel_states.destroy_model_parallel()
++
++    def test_save_twice_does_not_raise(self, tmp_path: Path, checkpoint_config) -> None:
+         """Save the same model+optimizer twice in one process.
+ 
+         Regression for #64: with LoRA active, the second save raised
+@@ -332,35 +352,18 @@
+         model = _StubModel()
+         optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
+ 
+-        class _Cfg:
+-            class operation:  # noqa: N801 - matches MainConfig.operation attribute name
+-                no_save = False
+-                save_dist_ckpt = False
+-                save_full_model = False
+-
+-            class trainer:  # noqa: N801 - matches MainConfig.trainer attribute name
+-                model_path = str(tmp_path)
+-                tensor_model_parallel_size = 1
+-
+-            class model:  # noqa: N801 - matches MainConfig.model attribute name
+-                hf_model_type = None
+-                hf_architecture = None
+-
+         import torch.optim.lr_scheduler as lrs
+ 
+         scheduler = lrs.ConstantLR(optimizer)
+-        # Stubs are intentionally minimal; cast to Any for save_checkpoint's
+-        # typed signature so we don't have to import the full MainConfig /
+-        # LanguageModel stack (which would force torch+transformers+CUDA).
+-        save_checkpoint(cast(Any, _Cfg), cast(Any, model), optimizer, scheduler, step=1)
+-        save_checkpoint(cast(Any, _Cfg), cast(Any, model), optimizer, scheduler, step=2)
++        save_checkpoint(checkpoint_config, cast(Any, model), optimizer, scheduler, step=1)
++        save_checkpoint(checkpoint_config, cast(Any, model), optimizer, scheduler, step=2)
+         for step in (1, 2):
+             ckpt_file = tmp_path / f"step_{step}" / "pytorch_model.bin"
+             assert ckpt_file.exists(), f"checkpoint for step {step} missing"
+             assert ckpt_file.stat().st_size > 0
+ 
+     def test_atomic_save_leaves_no_truncated_file_on_interrupt(
+-        self, tmp_path: Path, monkeypatch
++        self, tmp_path: Path, monkeypatch, checkpoint_config
+     ) -> None:
+         """If torch.save raises mid-write, the previous checkpoint must still
+         be loadable. Regression for #58: atomic save writes to .tmp then
+@@ -379,25 +382,11 @@
+         model = _StubModel()
+         optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
+ 
+-        class _Cfg:
+-            class operation:  # noqa: N801 - matches MainConfig.operation attribute name
+-                no_save = False
+-                save_dist_ckpt = False
+-                save_full_model = False
+-
+-            class trainer:  # noqa: N801 - matches MainConfig.trainer attribute name
+-                model_path = str(tmp_path)
+-                tensor_model_parallel_size = 1
+-
+-            class model:  # noqa: N801 - matches MainConfig.model attribute name
+-                hf_model_type = None
+-                hf_architecture = None
+-
+         import torch.optim.lr_scheduler as lrs
+ 
+         scheduler = lrs.ConstantLR(optimizer)
+ 
+-        save_checkpoint(cast(Any, _Cfg), cast(Any, model), optimizer, scheduler, step=1)
++        save_checkpoint(checkpoint_config, cast(Any, model), optimizer, scheduler, step=1)
+         ckpt_file = tmp_path / "step_1" / "pytorch_model.bin"
+         original_size = ckpt_file.stat().st_size
+ 
+@@ -406,7 +395,7 @@
+ 
+         monkeypatch.setattr(torch, "save", _boom)
+         with pytest.raises(RuntimeError, match="simulated interrupt"):
+-            save_checkpoint(cast(Any, _Cfg), cast(Any, model), optimizer, scheduler, step=2)
++            save_checkpoint(checkpoint_config, cast(Any, model), optimizer, scheduler, step=2)
+ 
+         monkeypatch.undo()
+         assert ckpt_file.stat().st_size == original_size, (
+--- a/tests/unit/test_inference_runtime.py
++++ b/tests/unit/test_inference_runtime.py
+@@ -0,0 +1,32 @@
++# Copyright (c) 2025-2026 Jaegeun Han
++# SPDX-License-Identifier: Apache-2.0
++"""Reject unsupported inference topologies before acquiring any resources."""
++
++from __future__ import annotations
++
++import pytest
++from tests.fixtures.config_fixtures import create_small_test_config
++
++from ironcore import global_vars
++from ironcore._inference import inference_runtime
++
++
++@pytest.mark.parametrize(
++    "section,field,value",
++    [
++        ("parallel", "world_size", 2),
++        ("parallel", "use_fsdp", True),
++        ("trainer", "tensor_model_parallel_size", 2),
++        ("trainer", "context_parallel_size", 2),
++        ("moe", "expert_model_parallel_size", 2),
++    ],
++)
++def test_reject_sharded_inference_config(section: str, field: str, value: int | bool) -> None:
++    config = create_small_test_config()
++    target = config.model.moe if section == "moe" else getattr(config, section)
++    setattr(target, field, value)
++    previous = global_vars.GLOBAL_STATES
++    with pytest.raises(ValueError, match="unsharded single-rank"):
++        with inference_runtime(config):
++            pytest.fail("Unsupported runtime was acquired")
++    assert global_vars.GLOBAL_STATES is previous
+--- a/tests/unit/test_trainer_validation_resources.py
++++ b/tests/unit/test_trainer_validation_resources.py
+@@ -0,0 +1,105 @@
++# Copyright (c) 2025-2026 Jaegeun Han
++# SPDX-License-Identifier: Apache-2.0
++"""The numerical validator accepts single-GPU cases without faking a device."""
++
++from __future__ import annotations
++
++import os
++import subprocess
++from argparse import Namespace
++from pathlib import Path
++
++import pytest
++import torch
++from scripts import validate_trainers
++
++
++@pytest.mark.parametrize(
++    "devices,cases,accepted",
++    [
++        (0, "full,accum", False),
++        (1, "full,accum", True),
++        (1, "full,dp2", False),
++        (1, "full,tp2", False),
++        (1, "full,ep2", False),
++        (2, "full,accum,dp2,tp2", True),
++    ],
++)
++def test_validator_requires_only_devices_used_by_selected_cases(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, devices: int, cases: str, accepted: bool
++) -> None:
++    class ResourceCheckPassedError(Exception):
++        pass
++
++    def stop_before_tokenizer_download(path: Path) -> None:
++        raise ResourceCheckPassedError
++
++    monkeypatch.setattr(torch.cuda, "device_count", lambda: devices)
++    monkeypatch.setattr(validate_trainers, "create_tokenizer", stop_before_tokenizer_download)
++    args = Namespace(output=tmp_path / "validation", device="cuda", cases=cases)
++    if accepted:
++        with pytest.raises(ResourceCheckPassedError):
++            validate_trainers.run(args)
++    else:
++        with pytest.raises(RuntimeError, match="no CPU fallback"):
++            validate_trainers.run(args)
++
++
++def test_test_runner_counts_visible_pytorch_devices(tmp_path: Path) -> None:
++    python = tmp_path / "python"
++    python.write_text("#!/bin/sh\nprintf '1\\n'\n")
++    python.chmod(0o755)
++    nvidia = tmp_path / "nvidia-smi"
++    nvidia.write_text("#!/bin/sh\nprintf 'GPU 0\\nGPU 1\\nGPU 2\\n'\n")
++    nvidia.chmod(0o755)
++    env = {**os.environ, "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"]}
++    script = Path(__file__).resolve().parents[2] / "scripts/run_tests.sh"
++    result = subprocess.run(
++        ["bash", str(script), "--help"], env=env, capture_output=True, text=True, check=True
++    )
++    assert "Detected GPUs: 1" in result.stdout
++
++
++@pytest.mark.parametrize("task", ["pretrain", "sft"])
++def test_stateful_validator_compares_identical_worker_samples(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, task: str
++) -> None:
++    import copy
++
++    from tests.fixtures.config_fixtures import create_small_test_config
++
++    from ironcore.parallel import parallel_states
++
++    validate_trainers.create_stateful_fixture(tmp_path / "data")
++    monkeypatch.setattr(parallel_states, "get_data_parallel_world_size", lambda: 1)
++    monkeypatch.setattr(parallel_states, "get_data_parallel_group_rank", lambda: 0)
++    config = create_small_test_config()
++    config._stateful_data = True
++    config.model.vocab_name_or_path = str(tmp_path / "tokenizer")
++    config.data.task_type = task
++    config.trainer.num_workers = 2
++    config.trainer.train_batch_size = 8
++    config.trainer.micro_batch_size = 8
++    full = validate_trainers.data_batches(config)
++    config.trainer.micro_batch_size = 2
++    micro = validate_trainers.data_batches(config)
++    restored = validate_trainers.data_batches(config)
++    try:
++        for _ in range(3):
++            expected = next(full)
++            actual = [next(micro) for _ in range(4)]
++            for key in ("input_ids", "labels", "attention_mask", "position_ids"):
++                if key in expected:
++                    torch.testing.assert_close(
++                        torch.cat([batch[key] for batch in actual]), expected[key], atol=0, rtol=0
++                    )
++        restored.load_state_dict(copy.deepcopy(micro.state_dict()))
++        for _ in range(3):
++            expected, actual = next(micro), next(restored)
++            for key, value in expected.items():
++                torch.testing.assert_close(actual[key], value, atol=0, rtol=0)
++    finally:
++        for iterator in (full, micro, restored):
++            worker = iterator.source.iterator
++            if worker is not None:
++                worker._shutdown_workers()
+--- a/tests/unit/trainers/test_training_correctness.py
++++ b/tests/unit/trainers/test_training_correctness.py
+@@ -16,6 +16,12 @@
+ from ironcore.trainers import LanguageModelTrainer
+ from ironcore.training_utils import loss_func, loss_func_sft
+ from ironcore.utils import Timer
++
++
++@pytest.fixture(autouse=True)
++def cpu_training_device(monkeypatch: pytest.MonkeyPatch) -> None:
++    """Keep CPU numerical oracles independent of the host's GPU availability."""
++    monkeypatch.setattr("ironcore.trainers.base_trainer.get_device", lambda: "cpu")
+ 
+ 
+ def make_trainer(model, batches, loss_fn=loss_func, accumulation=1, amp=False):

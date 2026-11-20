@@ -1,0 +1,162 @@
+[
+  {
+    "nodeid": "tests/regression/test_fim_known_issues.py::TestMissingTokenErrorRegression::test_regression_missing_fim_tokens_error",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/regression/test_fim_known_issues.py::TestMissingTokenErrorRegression::test_regression_error_message_quality",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/regression/test_fim_known_issues.py::TestShortSequenceRegression::test_regression_short_sequence_untransformed",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/regression/test_fim_known_issues.py::TestShortSequenceRegression::test_regression_boundary_sequence_transformed",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/regression/test_fim_known_issues.py::TestEmptyMiddleRegression::test_regression_empty_middle_handled",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/regression/test_fim_known_issues.py::TestMetadataTypeRegression::test_regression_no_type_tracking",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/regression/test_fim_known_issues.py::TestRandomSampleRegression::test_regression_sample_guarantees_different_values",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/checkpointing/test_hf_interop.py::TestGPT2Integration::test_load_gpt2_state_dict",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/checkpointing/test_hf_interop.py::TestGPT2Integration::test_gpt2_weight_conversion",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/checkpointing/test_hf_interop.py::TestGPT2Integration::test_gpt2_roundtrip",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/checkpointing/test_hf_interop.py::TestLLaMAIntegration::test_load_llama_state_dict",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/checkpointing/test_hf_interop.py::TestLLaMAIntegration::test_llama_weight_conversion",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/checkpointing/test_hf_interop.py::TestLLaMAIntegration::test_llama_roundtrip",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMShortSequences::test_fim_single_token",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMShortSequences::test_fim_length_below_threshold",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMShortSequences::test_fim_boundary_length",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMShortSequences::test_fim_just_above_threshold",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMEmptySequences::test_fim_empty_sequence",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMEmptySequences::test_fim_zero_length",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMRepeatedTokens::test_fim_repeated_tokens",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMRepeatedTokens::test_fim_alternating_tokens",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMEdgeSplits::test_fim_split_at_boundaries",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMEdgeSplits::test_fim_split_near_end",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMEmptyMiddlePrevention::test_fim_empty_middle_handled",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMEmptyMiddlePrevention::test_fim_consecutive_splits_prevented",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMUnicodeHandling::test_fim_unicode_tokens",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMUnicodeHandling::test_fim_emoji_text",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMLargeSequences::test_fim_large_sequence",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_edge_cases.py::TestFIMLargeSequences::test_fim_very_large_sequence",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_token_lookup.py::TestGetTokenIDSuccess::test_get_token_id_success",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_token_lookup.py::TestGetTokenIDSuccess::test_get_token_id_not_unk",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_token_lookup.py::TestGetTokenIDErrors::test_get_token_id_missing_error",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_token_lookup.py::TestGetTokenIDErrors::test_get_token_id_all_missing",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_token_lookup.py::TestGetTokenIDErrors::test_get_token_id_error_message_helpful",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_token_lookup.py::TestGetTokenIDCustomTokens::test_get_token_id_custom_tokens",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_token_lookup.py::TestGetTokenIDEdgeCases::test_get_token_id_empty_string",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_token_lookup.py::TestGetTokenIDEdgeCases::test_get_token_id_whitespace",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_token_lookup.py::TestGetTokenIDEdgeCases::test_get_token_id_nonexistent",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_token_lookup.py::TestGetTokenIDConsistency::test_get_token_id_consistent_calls",
+    "status": "passed"
+  },
+  {
+    "nodeid": "tests/unit/dataloader/test_fim_token_lookup.py::TestGetTokenIDConsistency::test_get_token_id_matches_tokenizer",
+    "status": "passed"
+  }
+]

@@ -128,6 +128,11 @@ class Attention(BaseModule):
             value: [b, sk, gn, hd]
         """
         batch_size = query.size(0)
+        # FP32 master-parameter biases can promote projected Q/K/V under AMP.
+        # SDPA applies autocast itself; the external FlashAttention op does not.
+        if torch.is_autocast_enabled(query.device.type):
+            dtype = torch.get_autocast_dtype(query.device.type)
+            query, key, value = (tensor.to(dtype=dtype) for tensor in (query, key, value))
         if seq_len_kv <= 0:
             return query.new_zeros(
                 batch_size, query.size(1), query.size(2), self.head_dimension, device=query.device
@@ -196,6 +201,13 @@ class Attention(BaseModule):
             self.config.trainer.use_flash_attn
             and flash_attn_varlen_func is not None
             and attention_mask is None
+            and query.device.type == "cuda"
+            and (
+                torch.get_autocast_dtype(query.device.type)
+                if torch.is_autocast_enabled(query.device.type)
+                else query.dtype
+            )
+            in (torch.float16, torch.bfloat16)
         ):
             context_output = self._flash_attention(query, key, value, seq_len_q, seq_len_kv)
         else:

@@ -37,6 +37,7 @@ def _make_paged_config(
     num_layers: int = 2,
     num_kv_groups: int = 2,
     head_dim: int = 8,
+    dtype: torch.dtype = torch.float32,
 ) -> tuple[BlockKVCacheManager, int]:
     """Create a minimal BlockKVCacheManager for testing.
 
@@ -76,11 +77,26 @@ def _make_paged_config(
             batch_size=max_batch_size,
             num_layers=num_layers,
             device=torch.device("cpu"),
-            dtype=torch.float32,
+            dtype=dtype,
         )
         return mgr, num_layers
     finally:
         BlockKVCacheManager._compute_pool_size = original_compute
+
+
+@pytest.mark.parametrize("cache_dtype", [torch.bfloat16, torch.float16])
+def test_batched_decode_casts_mixed_precision_kv_to_cache(cache_dtype: torch.dtype) -> None:
+    manager, layers = _make_paged_config(dtype=cache_dtype)
+    keys = torch.randn(2, 1, 2, 8, dtype=torch.float32)
+    values = torch.randn(2, 1, 2, 8, dtype=torch.bfloat16)
+    for layer in range(layers):
+        manager.write_decode_batched(layer, [0, 1], keys + layer, values + layer)
+    manager.advance_positions_batched([0, 1], 1)
+    for layer in range(layers):
+        actual_keys, actual_values = manager.get_layer_kv_gathered_batched(layer, [0, 1])
+        assert actual_keys.dtype == actual_values.dtype == cache_dtype
+        torch.testing.assert_close(actual_keys, (keys + layer).to(cache_dtype), atol=0, rtol=0)
+        torch.testing.assert_close(actual_values, (values + layer).to(cache_dtype), atol=0, rtol=0)
 
 
 class TestBlockAllocation:

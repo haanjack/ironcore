@@ -482,10 +482,6 @@ class GRPOTrainer(BaseTrainer):
         if self.use_chat_template or self.system_prompt:
             raw_mask = self._prepared_prompt_mask
         prompt_ids, prompt_mask = self._left_pad_prompts(prompt_ids, raw_mask)
-        if self.use_paged_rollout and not bool(prompt_mask.all()):
-            raise ValueError(
-                "Padded GRPO prompts currently require batched rollout (grpo_use_paged_rollout=False)"
-            )
         self.model.eval()
         with torch.no_grad(), self.context["autocast"]:
             # Chunked rollout: generate rollout_micro_group_size completions per chunk
@@ -508,6 +504,7 @@ class GRPOTrainer(BaseTrainer):
                     chunk_rollout = generate_rollouts_paged(
                         model=self.model,
                         prompt_ids=prompt_ids,
+                        prompt_attention_mask=prompt_mask,
                         group_size=chunk_group_size,
                         metadata=chunk_metadata,
                         eos_token_id=self._tokenizer.eos_token_id,

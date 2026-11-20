@@ -70,8 +70,19 @@ def _isolate_distributed_env():
     executed during collection, before any fixture runs) — those need fixing
     at the source, see `tests/fixtures/utils.py:single_gpu_env`.
     """
+    import torch.distributed as dist
+
+    from ironcore.parallel import parallel_states
+
     originals = {k: os.environ.get(k) for k in _ENV_KEYS_TO_ISOLATE}
+    had_process_group = dist.is_initialized()
     yield
+    # A plain pytest test may initialize NCCL and forget to tear it down.
+    # Leaving that group alive also moves later CPU-only norm/checkpoint tests
+    # onto the GPU. Preserve groups owned by torchrun or a broader fixture.
+    if not had_process_group and dist.is_initialized():
+        parallel_states.destroy_model_parallel()
+        dist.destroy_process_group()
     for k, orig in originals.items():
         if orig is None:
             os.environ.pop(k, None)

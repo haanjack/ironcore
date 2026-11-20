@@ -97,10 +97,17 @@ def test_reward_error_policy_is_explicit_and_never_fabricates_success(result):
 
 
 @pytest.mark.parametrize("sampling", [(1.0, 1.0, 0), (0.7, 0.9, 8)])
-def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(sampling):
+@pytest.mark.parametrize("backend", ["batched", "paged", "paged_lengths"])
+def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(
+    sampling, backend, monkeypatch
+):
     from tests.fixtures.config_fixtures import create_test_config
 
-    from ironcore.alignment.rollout import _filter_logits, generate_rollouts_batched
+    from ironcore.alignment.rollout import (
+        _filter_logits,
+        generate_rollouts_batched,
+        generate_rollouts_paged,
+    )
     from ironcore.config.config_model import KVCacheConfig, PositionalEmbeddingConfig
     from ironcore.global_vars import global_states_cleanup, set_global_states
     from ironcore.language_model import LanguageModel
@@ -119,7 +126,13 @@ def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(sampling)
         dropout_embd=0,
     )
     config.model.positional_embedding = PositionalEmbeddingConfig(type="rope")
-    config.model.kv_cache = KVCacheConfig(enabled=False)
+    config.model.kv_cache = KVCacheConfig(
+        enabled=backend != "batched",
+        use_paged=backend != "batched",
+        max_batch_size=4,
+        max_seq_length=32,
+        block_size=4,
+    )
     set_global_states(config)
     parallel_states.initialize_model_parallel(1, 10)
     try:
@@ -127,9 +140,18 @@ def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(sampling)
         model = LanguageModel(config).float().eval()
         ids = torch.tensor([[0, 0, 4, 5], [3, 4, 5, 6]])
         mask = torch.tensor([[0, 0, 1, 1], [1, 1, 1, 1]])
+        generate = generate_rollouts_batched
+        padding = {"prompt_attention_mask": mask}
+        if backend != "batched":
+            model.initialize_cache(4, next(model.parameters()).device, torch.float32)
+            generate = generate_rollouts_paged
+        if backend == "paged_lengths":
+            ids = torch.tensor([[4, 5, 0, 0], [3, 4, 5, 6]])
+            mask = torch.tensor([[1, 1, 0, 0], [1, 1, 1, 1]])
+            padding = {"prompt_lengths": mask.sum(-1)}
         temperature, top_p, top_k = sampling
         with torch.no_grad():
-            rollout = generate_rollouts_batched(
+            rollout = generate(
                 model,
                 ids,
                 1,
@@ -139,10 +161,10 @@ def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(sampling)
                 temperature=temperature,
                 top_p=top_p,
                 top_k=top_k,
-                prompt_attention_mask=mask,
+                **padding,
             )
             for row in range(2):
-                single = generate_rollouts_batched(
+                single = generate(
                     model,
                     ids[row][mask[row].bool()][None],
                     1,
@@ -172,6 +194,60 @@ def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(sampling)
                 .squeeze(-1)
             )
             torch.testing.assert_close(scored, rollout.old_token_log_probs, atol=1e-5, rtol=1e-5)
+        if backend == "paged":
+            cache = model.block_kv_cache_manager
+            free_before = len(cache.free_blocks)
+            original_forward = model.forward
+            calls = 0
+
+            def interrupted_forward(*args, **kwargs):
+                nonlocal calls
+                calls += 1
+                if calls == 3:
+                    raise RuntimeError("Interrupted after sharing prefixes")
+                return original_forward(*args, **kwargs)
+
+            model.train()
+            with monkeypatch.context() as patched:
+                patched.setattr(model, "forward", interrupted_forward)
+                with pytest.raises(RuntimeError, match="Interrupted after sharing"):
+                    generate_rollouts_paged(
+                        model,
+                        ids,
+                        1,
+                        [{}, {}],
+                        max_new_tokens=4,
+                        prompt_attention_mask=mask,
+                    )
+            assert model.training
+            assert len(cache.free_blocks) == free_before
+            assert not cache.ref_counts.any()
+            assert not cache.num_valid_blocks.any()
     finally:
         global_states_cleanup()
         parallel_states.destroy_model_parallel()
+
+
+@pytest.mark.parametrize(
+    "kwargs,message",
+    [
+        ({"prompt_lengths": torch.tensor([1.5, 2.0])}, "integer tensor"),
+        ({"prompt_lengths": torch.tensor([0, 2])}, "Prompt lengths"),
+        ({"prompt_lengths": torch.tensor([2, 3])}, "Prompt lengths"),
+        ({"prompt_attention_mask": torch.ones(2, 1)}, "must match"),
+        ({"prompt_attention_mask": torch.zeros(2, 2)}, "at least one valid"),
+        (
+            {"prompt_lengths": torch.tensor([1, 2]), "prompt_attention_mask": torch.ones(2, 2)},
+            "disagree",
+        ),
+    ],
+)
+def test_paged_rollout_rejects_invalid_prompt_metadata(
+    kwargs: dict[str, torch.Tensor], message: str
+) -> None:
+    from ironcore.alignment.rollout import generate_rollouts_paged
+
+    model = torch.nn.Identity().train()
+    with pytest.raises(ValueError, match=message):
+        generate_rollouts_paged(model, torch.ones(2, 2, dtype=torch.long), 1, [{}, {}], **kwargs)
+    assert model.training

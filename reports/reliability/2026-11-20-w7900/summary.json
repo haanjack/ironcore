@@ -1,0 +1,2106 @@
+{
+  "generated_at": "2026-11-20T10:27:06.026463+09:00",
+  "status": "failures_remaining",
+  "source": {
+    "head": "8e1b220a95e5f1d0d126a937c1dd9eb76f0b1f96",
+    "files_compared": 2856,
+    "changed_since_backup": []
+  },
+  "backup": ".local/backups/before-w7900-verification-20261120-100049+0900",
+  "raw_artifacts": ".local/verification/w7900-20261120-100049",
+  "cpu_environment": {
+    "python": "3.12.3",
+    "torch": "2.15.0a0+875d815502.nv26.10",
+    "cuda": "13.4",
+    "hip": null,
+    "packages": {
+      "transformers": "5.22.2",
+      "datasets": "4.7.0",
+      "pytest": "9.2.0",
+      "torchdata": "0.11.0",
+      "ruff": "0.15.17"
+    }
+  },
+  "rocm_environment": {
+    "python": "3.14.10",
+    "torch": "2.11.0+rocm7.2",
+    "cuda": null,
+    "hip": "7.2.26015",
+    "packages": {
+      "transformers": "5.22.2",
+      "datasets": "5.2.0",
+      "pytest": "9.2.0",
+      "torchdata": "0.11.0",
+      "ruff": "0.15.17"
+    }
+  },
+  "hardware": {
+    "device": "AMD Radeon Pro W7900",
+    "architecture": "gfx1100",
+    "visible_gpu_count": 1,
+    "render_node": "/dev/dri/renderD128",
+    "rocr_visible_devices": "GPU-9c494adf2ccf34b5",
+    "mem_info_vram_total": 48301604864,
+    "mem_info_vram_used": 28078080
+  },
+  "syntax": {
+    "files_checked": 419,
+    "errors": []
+  },
+  "lint_exit": 0,
+  "format_exit": 0,
+  "config_check_exit": 0,
+  "cpu": {
+    "passed": 1111,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 75
+  },
+  "w7900_file_count": 54,
+  "w7900_counts": {
+    "passed": 598,
+    "failed": 9,
+    "errors": 0,
+    "skipped": 32
+  },
+  "w7900_failed_files": [
+    {
+      "file": "tests/integration/optimizer/test_optimizer.py",
+      "status": "failed",
+      "exit_code": 1,
+      "seconds": 11.43,
+      "log": "/results/gpu-retries/002-tests_integration_optimizer_test_optimizer.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/optimizer/test_optimizer.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-retries/002-tests_integration_optimizer_test_optimizer.xml",
+        "--basetemp=/results/gpu-retries/002-tests_integration_optimizer_test_optimizer-tmp",
+        "-o",
+        "cache_dir=/results/gpu-retries/cache"
+      ],
+      "counts": {
+        "passed": 0,
+        "failed": 5,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": [
+        {
+          "name": "tests.integration.optimizer.test_optimizer.TestOptimizerTrainerIntegration::test_adamw_with_trainer",
+          "kind": "failure",
+          "message": "StopIteration"
+        },
+        {
+          "name": "tests.integration.optimizer.test_optimizer.TestOptimizerTrainerIntegration::test_muon_with_trainer",
+          "kind": "failure",
+          "message": "StopIteration"
+        },
+        {
+          "name": "tests.integration.optimizer.test_optimizer.TestOptimizerTrainerIntegration::test_muon_multi_step",
+          "kind": "failure",
+          "message": "StopIteration"
+        },
+        {
+          "name": "tests.integration.optimizer.test_optimizer.TestOptimizerTrainerIntegration::test_optimizer_state_dict_roundtrip",
+          "kind": "failure",
+          "message": "StopIteration"
+        },
+        {
+          "name": "tests.integration.optimizer.test_optimizer.TestOptimizerTPIntegration::test_muon_tp1_with_trainer",
+          "kind": "failure",
+          "message": "StopIteration"
+        }
+      ]
+    },
+    {
+      "file": "tests/integration/test_grpo_smoke.py",
+      "status": "failed",
+      "exit_code": 1,
+      "seconds": 45.75,
+      "log": "/results/gpu-retries/003-tests_integration_test_grpo_smoke.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/test_grpo_smoke.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-retries/003-tests_integration_test_grpo_smoke.xml",
+        "--basetemp=/results/gpu-retries/003-tests_integration_test_grpo_smoke-tmp",
+        "-o",
+        "cache_dir=/results/gpu-retries/cache"
+      ],
+      "counts": {
+        "passed": 1,
+        "failed": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": [
+        {
+          "name": "tests.integration.test_grpo_smoke.TestGRPOTrainingSingleGPU::test_grpo_paged_rollout_training_single_gpu",
+          "kind": "failure",
+          "message": "AssertionError: [paged-single-gpu] Training failed with exit code 1\n  STDOUT:\n  \n  STDERR:\n  6:03,386] Initialize torch distributed ... \n  [2026-11-20 01:26:08,913] Loading evaluation tasks\n  [2026-11-20 01:26:08,914] Set random seed to 42 for model initialization\n  [2026-11-20 01:26:09,152] Created Language Model\n  [2026-11-20 01:26:09,152] Trainable parameters: 19,940,736 / 19,940,736 (100.00%)\n  [2026-11-20 01:26:09,152] Created Optimizer\n[+56 more lines; full report in element text]"
+        }
+      ]
+    },
+    {
+      "file": "tests/unit/models/test_frozen_rmsnorm.py",
+      "status": "failed",
+      "exit_code": 1,
+      "seconds": 7.12,
+      "log": "/results/gpu-retries/004-tests_unit_models_test_frozen_rmsnorm.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/models/test_frozen_rmsnorm.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-retries/004-tests_unit_models_test_frozen_rmsnorm.xml",
+        "--basetemp=/results/gpu-retries/004-tests_unit_models_test_frozen_rmsnorm-tmp",
+        "-o",
+        "cache_dir=/results/gpu-retries/cache"
+      ],
+      "counts": {
+        "passed": 16,
+        "failed": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": [
+        {
+          "name": "tests.unit.models.test_frozen_rmsnorm::test_granite_reference_reduction_without_fp32_activation[1024-1024]",
+          "kind": "failure",
+          "message": "AssertionError: assert False\n[+4 more lines; full report in element text]"
+        }
+      ]
+    },
+    {
+      "file": "tests/unit/test_fable_regression.py",
+      "status": "failed",
+      "exit_code": 1,
+      "seconds": 4.17,
+      "log": "/results/gpu-retries/005-tests_unit_test_fable_regression.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/test_fable_regression.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-retries/005-tests_unit_test_fable_regression.xml",
+        "--basetemp=/results/gpu-retries/005-tests_unit_test_fable_regression-tmp",
+        "-o",
+        "cache_dir=/results/gpu-retries/cache"
+      ],
+      "counts": {
+        "passed": 26,
+        "failed": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": [
+        {
+          "name": "tests.unit.test_fable_regression.TestCheckpointLifecycle::test_save_twice_does_not_raise",
+          "kind": "failure",
+          "message": "AssertionError: global states should not be None"
+        },
+        {
+          "name": "tests.unit.test_fable_regression.TestCheckpointLifecycle::test_atomic_save_leaves_no_truncated_file_on_interrupt",
+          "kind": "failure",
+          "message": "AssertionError: global states should not be None"
+        }
+      ]
+    }
+  ],
+  "w7900_latest_results": [
+    {
+      "file": "tests/integration/alignment/test_dpo_integration.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 6.72,
+      "log": "/results/gpu-files/000-tests_integration_alignment_test_dpo_integration.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/alignment/test_dpo_integration.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/000-tests_integration_alignment_test_dpo_integration.xml",
+        "--basetemp=/results/gpu-files/000-tests_integration_alignment_test_dpo_integration-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 15,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/attention/test_attention_multi_gpu.py",
+      "status": "deselected",
+      "exit_code": 5,
+      "seconds": 3.47,
+      "log": "/results/gpu-files/001-tests_integration_attention_test_attention_multi_gpu.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/attention/test_attention_multi_gpu.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/001-tests_integration_attention_test_attention_multi_gpu.xml",
+        "--basetemp=/results/gpu-files/001-tests_integration_attention_test_attention_multi_gpu-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 0,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/attention/test_chunked_parallel.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 5.52,
+      "log": "/results/gpu-files/002-tests_integration_attention_test_chunked_parallel.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/attention/test_chunked_parallel.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/002-tests_integration_attention_test_chunked_parallel.xml",
+        "--basetemp=/results/gpu-files/002-tests_integration_attention_test_chunked_parallel-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 6
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/attention/test_flash_attention_cache.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 3.37,
+      "log": "/results/gpu-files/003-tests_integration_attention_test_flash_attention_cache.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/attention/test_flash_attention_cache.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/003-tests_integration_attention_test_flash_attention_cache.xml",
+        "--basetemp=/results/gpu-files/003-tests_integration_attention_test_flash_attention_cache-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 6
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/dataloader/test_fim_integration.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 2.97,
+      "log": "/results/gpu-files/004-tests_integration_dataloader_test_fim_integration.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/dataloader/test_fim_integration.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/004-tests_integration_dataloader_test_fim_integration.xml",
+        "--basetemp=/results/gpu-files/004-tests_integration_dataloader_test_fim_integration-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/eval/test_eval_integration.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 4.07,
+      "log": "/results/gpu-files/005-tests_integration_eval_test_eval_integration.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/eval/test_eval_integration.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/005-tests_integration_eval_test_eval_integration.xml",
+        "--basetemp=/results/gpu-files/005-tests_integration_eval_test_eval_integration-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/kvcache/test_kv_cache.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 4.92,
+      "log": "/results/gpu-files/006-tests_integration_kvcache_test_kv_cache.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/kvcache/test_kv_cache.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/006-tests_integration_kvcache_test_kv_cache.xml",
+        "--basetemp=/results/gpu-files/006-tests_integration_kvcache_test_kv_cache-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/kvcache/test_kv_cache_stateful.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 3.92,
+      "log": "/results/gpu-files/007-tests_integration_kvcache_test_kv_cache_stateful.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/kvcache/test_kv_cache_stateful.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/007-tests_integration_kvcache_test_kv_cache_stateful.xml",
+        "--basetemp=/results/gpu-files/007-tests_integration_kvcache_test_kv_cache_stateful-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/lora/test_lora_async.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 5.17,
+      "log": "/results/gpu-files/008-tests_integration_lora_test_lora_async.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/lora/test_lora_async.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/008-tests_integration_lora_test_lora_async.xml",
+        "--basetemp=/results/gpu-files/008-tests_integration_lora_test_lora_async-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/lora/test_lora_checkpoint.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 4.47,
+      "log": "/results/gpu-files/009-tests_integration_lora_test_lora_checkpoint.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/lora/test_lora_checkpoint.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/009-tests_integration_lora_test_lora_checkpoint.xml",
+        "--basetemp=/results/gpu-files/009-tests_integration_lora_test_lora_checkpoint-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/lora/test_lora_correctness.py",
+      "status": "deselected",
+      "exit_code": 5,
+      "seconds": 3.42,
+      "log": "/results/gpu-files/010-tests_integration_lora_test_lora_correctness.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/lora/test_lora_correctness.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/010-tests_integration_lora_test_lora_correctness.xml",
+        "--basetemp=/results/gpu-files/010-tests_integration_lora_test_lora_correctness-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 0,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/memory/test_memory_optimization.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 3.52,
+      "log": "/results/gpu-files/011-tests_integration_memory_test_memory_optimization.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/memory/test_memory_optimization.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/011-tests_integration_memory_test_memory_optimization.xml",
+        "--basetemp=/results/gpu-files/011-tests_integration_memory_test_memory_optimization-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 14,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/moe/test_grouped_experts.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 12.93,
+      "log": "/results/gpu-retries/000-tests_integration_moe_test_grouped_experts.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/moe/test_grouped_experts.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-retries/000-tests_integration_moe_test_grouped_experts.xml",
+        "--basetemp=/results/gpu-retries/000-tests_integration_moe_test_grouped_experts-tmp",
+        "-o",
+        "cache_dir=/results/gpu-retries/cache"
+      ],
+      "counts": {
+        "passed": 48,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/moe/test_moe_correctness.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 5.17,
+      "log": "/results/gpu-files/013-tests_integration_moe_test_moe_correctness.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/moe/test_moe_correctness.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/013-tests_integration_moe_test_moe_correctness.xml",
+        "--basetemp=/results/gpu-files/013-tests_integration_moe_test_moe_correctness-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/moe/test_moe_functional.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 3.87,
+      "log": "/results/gpu-files/014-tests_integration_moe_test_moe_functional.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/moe/test_moe_functional.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/014-tests_integration_moe_test_moe_functional.xml",
+        "--basetemp=/results/gpu-files/014-tests_integration_moe_test_moe_functional-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 13,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/moe/test_moe_layer.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 4.27,
+      "log": "/results/gpu-files/015-tests_integration_moe_test_moe_layer.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/moe/test_moe_layer.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/015-tests_integration_moe_test_moe_layer.xml",
+        "--basetemp=/results/gpu-files/015-tests_integration_moe_test_moe_layer-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 18,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/moe/test_triton_routing.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 6.07,
+      "log": "/results/gpu-retries/001-tests_integration_moe_test_triton_routing.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/moe/test_triton_routing.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-retries/001-tests_integration_moe_test_triton_routing.xml",
+        "--basetemp=/results/gpu-retries/001-tests_integration_moe_test_triton_routing-tmp",
+        "-o",
+        "cache_dir=/results/gpu-retries/cache"
+      ],
+      "counts": {
+        "passed": 11,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/offload/test_13b_offload_capability.py",
+      "status": "deselected",
+      "exit_code": 5,
+      "seconds": 4.32,
+      "log": "/results/gpu-files/017-tests_integration_offload_test_13b_offload_capability.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/offload/test_13b_offload_capability.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/017-tests_integration_offload_test_13b_offload_capability.xml",
+        "--basetemp=/results/gpu-files/017-tests_integration_offload_test_13b_offload_capability-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 0,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/offload/test_checkpoint_offload.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 20.75,
+      "log": "/results/gpu-files/018-tests_integration_offload_test_checkpoint_offload.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/offload/test_checkpoint_offload.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/018-tests_integration_offload_test_checkpoint_offload.xml",
+        "--basetemp=/results/gpu-files/018-tests_integration_offload_test_checkpoint_offload-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/offload/test_combinational_training.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 67.88,
+      "log": "/results/gpu-files/019-tests_integration_offload_test_combinational_training.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/offload/test_combinational_training.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/019-tests_integration_offload_test_combinational_training.xml",
+        "--basetemp=/results/gpu-files/019-tests_integration_offload_test_combinational_training-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 10,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/offload/test_gradient_accumulation_offload.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 14.95,
+      "log": "/results/gpu-files/020-tests_integration_offload_test_gradient_accumulation_offload.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/offload/test_gradient_accumulation_offload.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/020-tests_integration_offload_test_gradient_accumulation_offload.xml",
+        "--basetemp=/results/gpu-files/020-tests_integration_offload_test_gradient_accumulation_offload-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 3,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/offload/test_moe_offload_smoke.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 32.28,
+      "log": "/results/gpu-files/021-tests_integration_offload_test_moe_offload_smoke.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/offload/test_moe_offload_smoke.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/021-tests_integration_offload_test_moe_offload_smoke.xml",
+        "--basetemp=/results/gpu-files/021-tests_integration_offload_test_moe_offload_smoke-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/offload/test_training_loop_offload.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 15.35,
+      "log": "/results/gpu-files/022-tests_integration_offload_test_training_loop_offload.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/offload/test_training_loop_offload.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/022-tests_integration_offload_test_training_loop_offload.xml",
+        "--basetemp=/results/gpu-files/022-tests_integration_offload_test_training_loop_offload-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/offload/test_weight_streaming_dp.py",
+      "status": "deselected",
+      "exit_code": 5,
+      "seconds": 7.13,
+      "log": "/results/gpu-files/023-tests_integration_offload_test_weight_streaming_dp.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/offload/test_weight_streaming_dp.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/023-tests_integration_offload_test_weight_streaming_dp.xml",
+        "--basetemp=/results/gpu-files/023-tests_integration_offload_test_weight_streaming_dp-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 0,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/offload/test_weight_streaming_e2e.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 27.19,
+      "log": "/results/gpu-files/024-tests_integration_offload_test_weight_streaming_e2e.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/offload/test_weight_streaming_e2e.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/024-tests_integration_offload_test_weight_streaming_e2e.xml",
+        "--basetemp=/results/gpu-files/024-tests_integration_offload_test_weight_streaming_e2e-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 3,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/offload/test_weight_streaming_mp.py",
+      "status": "deselected",
+      "exit_code": 5,
+      "seconds": 6.68,
+      "log": "/results/gpu-files/025-tests_integration_offload_test_weight_streaming_mp.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/offload/test_weight_streaming_mp.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/025-tests_integration_offload_test_weight_streaming_mp.xml",
+        "--basetemp=/results/gpu-files/025-tests_integration_offload_test_weight_streaming_mp-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 0,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/integration/optimizer/test_optimizer.py",
+      "status": "failed",
+      "exit_code": 1,
+      "seconds": 11.43,
+      "log": "/results/gpu-retries/002-tests_integration_optimizer_test_optimizer.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/optimizer/test_optimizer.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-retries/002-tests_integration_optimizer_test_optimizer.xml",
+        "--basetemp=/results/gpu-retries/002-tests_integration_optimizer_test_optimizer-tmp",
+        "-o",
+        "cache_dir=/results/gpu-retries/cache"
+      ],
+      "counts": {
+        "passed": 0,
+        "failed": 5,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": [
+        {
+          "name": "tests.integration.optimizer.test_optimizer.TestOptimizerTrainerIntegration::test_adamw_with_trainer",
+          "kind": "failure",
+          "message": "StopIteration"
+        },
+        {
+          "name": "tests.integration.optimizer.test_optimizer.TestOptimizerTrainerIntegration::test_muon_with_trainer",
+          "kind": "failure",
+          "message": "StopIteration"
+        },
+        {
+          "name": "tests.integration.optimizer.test_optimizer.TestOptimizerTrainerIntegration::test_muon_multi_step",
+          "kind": "failure",
+          "message": "StopIteration"
+        },
+        {
+          "name": "tests.integration.optimizer.test_optimizer.TestOptimizerTrainerIntegration::test_optimizer_state_dict_roundtrip",
+          "kind": "failure",
+          "message": "StopIteration"
+        },
+        {
+          "name": "tests.integration.optimizer.test_optimizer.TestOptimizerTPIntegration::test_muon_tp1_with_trainer",
+          "kind": "failure",
+          "message": "StopIteration"
+        }
+      ]
+    },
+    {
+      "file": "tests/integration/test_grpo_smoke.py",
+      "status": "failed",
+      "exit_code": 1,
+      "seconds": 45.75,
+      "log": "/results/gpu-retries/003-tests_integration_test_grpo_smoke.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/test_grpo_smoke.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-retries/003-tests_integration_test_grpo_smoke.xml",
+        "--basetemp=/results/gpu-retries/003-tests_integration_test_grpo_smoke-tmp",
+        "-o",
+        "cache_dir=/results/gpu-retries/cache"
+      ],
+      "counts": {
+        "passed": 1,
+        "failed": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": [
+        {
+          "name": "tests.integration.test_grpo_smoke.TestGRPOTrainingSingleGPU::test_grpo_paged_rollout_training_single_gpu",
+          "kind": "failure",
+          "message": "AssertionError: [paged-single-gpu] Training failed with exit code 1\n  STDOUT:\n  \n  STDERR:\n  6:03,386] Initialize torch distributed ... \n  [2026-11-20 01:26:08,913] Loading evaluation tasks\n  [2026-11-20 01:26:08,914] Set random seed to 42 for model initialization\n  [2026-11-20 01:26:09,152] Created Language Model\n  [2026-11-20 01:26:09,152] Trainable parameters: 19,940,736 / 19,940,736 (100.00%)\n  [2026-11-20 01:26:09,152] Created Optimizer\n[+56 more lines; full report in element text]"
+        }
+      ]
+    },
+    {
+      "file": "tests/integration/test_integration.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 13.56,
+      "log": "/results/gpu-files/028-tests_integration_test_integration.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/integration/test_integration.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/028-tests_integration_test_integration.xml",
+        "--basetemp=/results/gpu-files/028-tests_integration_test_integration-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 16,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/alignment/test_grpo_math.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 6.78,
+      "log": "/results/gpu-files/029-tests_unit_alignment_test_grpo_math.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/alignment/test_grpo_math.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/029-tests_unit_alignment_test_grpo_math.xml",
+        "--basetemp=/results/gpu-files/029-tests_unit_alignment_test_grpo_math-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 20,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/alignment/test_rollout_sanity.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 5.38,
+      "log": "/results/gpu-files/030-tests_unit_alignment_test_rollout_sanity.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/alignment/test_rollout_sanity.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/030-tests_unit_alignment_test_rollout_sanity.xml",
+        "--basetemp=/results/gpu-files/030-tests_unit_alignment_test_rollout_sanity-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 12,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 1
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/attention/test_attention.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 6.23,
+      "log": "/results/gpu-files/031-tests_unit_attention_test_attention.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/attention/test_attention.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/031-tests_unit_attention_test_attention.xml",
+        "--basetemp=/results/gpu-files/031-tests_unit_attention_test_attention-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/kvcache/test_kv_cache_basic.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 5.17,
+      "log": "/results/gpu-files/032-tests_unit_kvcache_test_kv_cache_basic.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/kvcache/test_kv_cache_basic.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/032-tests_unit_kvcache_test_kv_cache_basic.xml",
+        "--basetemp=/results/gpu-files/032-tests_unit_kvcache_test_kv_cache_basic-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 10,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/models/test_frozen_rmsnorm.py",
+      "status": "failed",
+      "exit_code": 1,
+      "seconds": 7.12,
+      "log": "/results/gpu-retries/004-tests_unit_models_test_frozen_rmsnorm.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/models/test_frozen_rmsnorm.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-retries/004-tests_unit_models_test_frozen_rmsnorm.xml",
+        "--basetemp=/results/gpu-retries/004-tests_unit_models_test_frozen_rmsnorm-tmp",
+        "-o",
+        "cache_dir=/results/gpu-retries/cache"
+      ],
+      "counts": {
+        "passed": 16,
+        "failed": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": [
+        {
+          "name": "tests.unit.models.test_frozen_rmsnorm::test_granite_reference_reduction_without_fp32_activation[1024-1024]",
+          "kind": "failure",
+          "message": "AssertionError: assert False\n[+4 more lines; full report in element text]"
+        }
+      ]
+    },
+    {
+      "file": "tests/unit/models/test_gemma4_lora_oracle.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 3.62,
+      "log": "/results/gpu-files/034-tests_unit_models_test_gemma4_lora_oracle.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/models/test_gemma4_lora_oracle.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/034-tests_unit_models_test_gemma4_lora_oracle.xml",
+        "--basetemp=/results/gpu-files/034-tests_unit_models_test_gemma4_lora_oracle-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 0,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 12
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/models/test_granitemoe.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 4.82,
+      "log": "/results/gpu-files/035-tests_unit_models_test_granitemoe.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/models/test_granitemoe.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/035-tests_unit_models_test_granitemoe.xml",
+        "--basetemp=/results/gpu-files/035-tests_unit_models_test_granitemoe-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 7
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/models/test_llama_rmsnorm.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 4.67,
+      "log": "/results/gpu-files/036-tests_unit_models_test_llama_rmsnorm.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/models/test_llama_rmsnorm.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/036-tests_unit_models_test_llama_rmsnorm.xml",
+        "--basetemp=/results/gpu-files/036-tests_unit_models_test_llama_rmsnorm-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/models/test_recompute_interval.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 8.88,
+      "log": "/results/gpu-files/037-tests_unit_models_test_recompute_interval.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/models/test_recompute_interval.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/037-tests_unit_models_test_recompute_interval.xml",
+        "--basetemp=/results/gpu-files/037-tests_unit_models_test_recompute_interval-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 90,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/models/test_vocab_projection_geometry.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 3.77,
+      "log": "/results/gpu-files/038-tests_unit_models_test_vocab_projection_geometry.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/models/test_vocab_projection_geometry.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/038-tests_unit_models_test_vocab_projection_geometry.xml",
+        "--basetemp=/results/gpu-files/038-tests_unit_models_test_vocab_projection_geometry-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 7,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/moe/test_model_accumulation.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 5.72,
+      "log": "/results/gpu-files/039-tests_unit_moe_test_model_accumulation.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/moe/test_model_accumulation.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/039-tests_unit_moe_test_model_accumulation.xml",
+        "--basetemp=/results/gpu-files/039-tests_unit_moe_test_model_accumulation-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 9,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/offload/test_activation_offloading.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 4.17,
+      "log": "/results/gpu-files/040-tests_unit_offload_test_activation_offloading.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/offload/test_activation_offloading.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/040-tests_unit_offload_test_activation_offloading.xml",
+        "--basetemp=/results/gpu-files/040-tests_unit_offload_test_activation_offloading-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 16,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/offload/test_activation_spill_convergence.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 5.37,
+      "log": "/results/gpu-files/041-tests_unit_offload_test_activation_spill_convergence.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/offload/test_activation_spill_convergence.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/041-tests_unit_offload_test_activation_spill_convergence.xml",
+        "--basetemp=/results/gpu-files/041-tests_unit_offload_test_activation_spill_convergence-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/offload/test_bf16_dtype_bug.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 9.03,
+      "log": "/results/gpu-files/042-tests_unit_offload_test_bf16_dtype_bug.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/offload/test_bf16_dtype_bug.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/042-tests_unit_offload_test_bf16_dtype_bug.xml",
+        "--basetemp=/results/gpu-files/042-tests_unit_offload_test_bf16_dtype_bug-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 3,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/offload/test_checkpoint_offload.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 3.82,
+      "log": "/results/gpu-files/043-tests_unit_offload_test_checkpoint_offload.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/offload/test_checkpoint_offload.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/043-tests_unit_offload_test_checkpoint_offload.xml",
+        "--basetemp=/results/gpu-files/043-tests_unit_offload_test_checkpoint_offload-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/offload/test_config.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 3.42,
+      "log": "/results/gpu-files/044-tests_unit_offload_test_config.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/offload/test_config.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/044-tests_unit_offload_test_config.xml",
+        "--basetemp=/results/gpu-files/044-tests_unit_offload_test_config-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/offload/test_grad_accum_device.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 9.08,
+      "log": "/results/gpu-files/045-tests_unit_offload_test_grad_accum_device.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/offload/test_grad_accum_device.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/045-tests_unit_offload_test_grad_accum_device.xml",
+        "--basetemp=/results/gpu-files/045-tests_unit_offload_test_grad_accum_device-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/offload/test_optimizer_offload.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 4.47,
+      "log": "/results/gpu-files/046-tests_unit_offload_test_optimizer_offload.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/offload/test_optimizer_offload.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/046-tests_unit_offload_test_optimizer_offload.xml",
+        "--basetemp=/results/gpu-files/046-tests_unit_offload_test_optimizer_offload-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/offload/test_pairwise_optimizer_activation_spill.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 49.1,
+      "log": "/results/gpu-files/047-tests_unit_offload_test_pairwise_optimizer_activation_spill.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/offload/test_pairwise_optimizer_activation_spill.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/047-tests_unit_offload_test_pairwise_optimizer_activation_spill.xml",
+        "--basetemp=/results/gpu-files/047-tests_unit_offload_test_pairwise_optimizer_activation_spill-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/offload/test_pairwise_optimizer_weight_offload.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 88.22,
+      "log": "/results/gpu-files/048-tests_unit_offload_test_pairwise_optimizer_weight_offload.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/offload/test_pairwise_optimizer_weight_offload.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/048-tests_unit_offload_test_pairwise_optimizer_weight_offload.xml",
+        "--basetemp=/results/gpu-files/048-tests_unit_offload_test_pairwise_optimizer_weight_offload-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/offload/test_weight_streaming.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 4.77,
+      "log": "/results/gpu-files/049-tests_unit_offload_test_weight_streaming.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/offload/test_weight_streaming.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/049-tests_unit_offload_test_weight_streaming.xml",
+        "--basetemp=/results/gpu-files/049-tests_unit_offload_test_weight_streaming-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 55,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/optimizer/test_adamw_oracle.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 4.17,
+      "log": "/results/gpu-files/050-tests_unit_optimizer_test_adamw_oracle.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/optimizer/test_adamw_oracle.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/050-tests_unit_optimizer_test_adamw_oracle.xml",
+        "--basetemp=/results/gpu-files/050-tests_unit_optimizer_test_adamw_oracle-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 22,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/parallel/test_comm_grad_correctness.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 3.52,
+      "log": "/results/gpu-files/051-tests_unit_parallel_test_comm_grad_correctness.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/parallel/test_comm_grad_correctness.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/051-tests_unit_parallel_test_comm_grad_correctness.xml",
+        "--basetemp=/results/gpu-files/051-tests_unit_parallel_test_comm_grad_correctness-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 11,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    },
+    {
+      "file": "tests/unit/test_fable_regression.py",
+      "status": "failed",
+      "exit_code": 1,
+      "seconds": 4.17,
+      "log": "/results/gpu-retries/005-tests_unit_test_fable_regression.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/test_fable_regression.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-retries/005-tests_unit_test_fable_regression.xml",
+        "--basetemp=/results/gpu-retries/005-tests_unit_test_fable_regression-tmp",
+        "-o",
+        "cache_dir=/results/gpu-retries/cache"
+      ],
+      "counts": {
+        "passed": 26,
+        "failed": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": [
+        {
+          "name": "tests.unit.test_fable_regression.TestCheckpointLifecycle::test_save_twice_does_not_raise",
+          "kind": "failure",
+          "message": "AssertionError: global states should not be None"
+        },
+        {
+          "name": "tests.unit.test_fable_regression.TestCheckpointLifecycle::test_atomic_save_leaves_no_truncated_file_on_interrupt",
+          "kind": "failure",
+          "message": "AssertionError: global states should not be None"
+        }
+      ]
+    },
+    {
+      "file": "tests/unit/trainers/test_resume_state.py",
+      "status": "passed",
+      "exit_code": 0,
+      "seconds": 4.02,
+      "log": "/results/gpu-files/053-tests_unit_trainers_test_resume_state.log",
+      "command": [
+        "/usr/local/bin/python3",
+        "-m",
+        "pytest",
+        "tests/unit/trainers/test_resume_state.py",
+        "-m",
+        "not mp and not e2e and not hf_hub",
+        "-o",
+        "addopts=",
+        "--ignore=tests/unit/profiler",
+        "--ignore=tests/multi_gpu",
+        "-q",
+        "--tb=short",
+        "--timeout=60",
+        "--junitxml=/results/gpu-files/053-tests_unit_trainers_test_resume_state.xml",
+        "--basetemp=/results/gpu-files/053-tests_unit_trainers_test_resume_state-tmp",
+        "-o",
+        "cache_dir=/results/gpu-files/cache"
+      ],
+      "counts": {
+        "passed": 7,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "issues": []
+    }
+  ],
+  "trainers_status": "passed",
+  "trainers_check_count": 13,
+  "rmsnorm_diagnostic": {
+    "device": "AMD Radeon Pro W7900",
+    "shape": [
+      1024,
+      1024
+    ],
+    "dtype": "torch.bfloat16",
+    "outputs_exact": true,
+    "gradients_exact": false,
+    "gradient_differing_elements": 11,
+    "gradient_elements": 1048576,
+    "gradient_max_abs_error": 0.0009765625,
+    "gradient_relative_l2": 9.18883515745451e-06,
+    "gradients_finite": true
+  },
+  "limitations": [
+    "Single W7900; multi-GPU tests were excluded.",
+    "HF Hub marked tests and large opt-in e2e workloads were excluded.",
+    "FlashAttention extension and optional PEFT reference were unavailable; skips remain recorded.",
+    "Tiny controlled trainer fixtures validate execution and numerical contracts; reasoning quality on real tasks was not measured.",
+    "The available ROCm verification image uses Python 3.14 and PyTorch 2.11; the default repository ROCm base image was not rebuilt."
+  ]
+}

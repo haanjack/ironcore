@@ -27,9 +27,10 @@ QUICK_MODE=false
 GPU_ONLY=false
 RUN_E2E=false
 RUN_PROFILER=false
-NUM_GPUS=$(nvidia-smi -L 2>/dev/null | wc -l || echo 0)
 PYTHON="python"
 PYTEST="pytest"
+# PyTorch respects ROCm and visibility masks; nvidia-smi cannot count AMD GPUs.
+NUM_GPUS=$($PYTHON -c 'import torch; print(torch.cuda.device_count())' 2>/dev/null || echo 0)
 
 # Dynamic port allocation to avoid EADDRINUSE when tests run in parallel
 get_free_port() {

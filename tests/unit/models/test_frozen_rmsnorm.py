@@ -65,7 +65,10 @@ def test_frozen_cuda_norm_matches_hf_without_full_fp32_activation(family, width,
         assert error <= 2e-3 * b.float().norm(), (family, width, dtype, float(error))
 
 
-@pytest.mark.parametrize("width,rows", [(1024, 1024), (1024, 1), (576, 21), (2816, 21), (128, 7)])
+@pytest.mark.parametrize(
+    "width,rows",
+    [(1024, 1024), (1024, 1), (1024, 16), (1024, 32), (1024, 257), (576, 21), (2816, 21), (128, 7)],
+)
 def test_granite_reference_reduction_without_fp32_activation(width, rows):
     if not torch.cuda.is_available():
         pytest.skip("Frozen-scale fused RMSNorm requires CUDA")

@@ -1,0 +1,156 @@
+{
+  "baseline": {
+    "backup": "/home/hanjack/ironcore/ironcore/.local/backups/before-single-gpu-fixes-20261120-103327+0900",
+    "head": "8e1b220a95e5f1d0d126a937c1dd9eb76f0b1f96",
+    "files": 2860
+  },
+  "backup_files_verified": 2860,
+  "changes": {
+    "docs/guides/en/inference.md": {
+      "before_sha256": "30dd56d11914476db0d3114319751ff94c288bdbc8ad00d149d443ca5f60e5c1",
+      "after_sha256": "56403501b1d8f8774c99966c23a8c5e007a59e2db98be12bc4af3748c718c971"
+    },
+    "docs/guides/ko/inference.md": {
+      "before_sha256": "b3f91e7229aaa47fe10fe3ccddefe45433e0b8226ddab3f7d792178baf744556",
+      "after_sha256": "710e8423e8819ed312b1e867b5abe311db1025bc99d0034ce08be1d4f5384662"
+    },
+    "examples/evaluation.py": {
+      "before_sha256": "6f453432083d7a679e6836a7fceb0231853216184b4106ae41a6f2af9c5ea739",
+      "after_sha256": "27b6553b24755209d7aa8f6ea609887e365375d51f114059baf24a3ec7d0345f"
+    },
+    "examples/generate_text.py": {
+      "before_sha256": "5cd14d99b359da118d25b1f04eeb9a681e45aedace9e7a3341ca8d8e51e1322d",
+      "after_sha256": "704c1e758ff7fa6a4859fcff64840672aac634f391d513decca7e3e8b3a1014d"
+    },
+    "examples/post_training_course/01_overview.ipynb": {
+      "before_sha256": "7921271a83a784031a32e134d66cd3bb0c81e19a75216992ec553f1587e82a49",
+      "after_sha256": "5fdb9bb27371ebb596fe9565f17d3f0525629dd57ee989eb6e05e3cc64a4a98b"
+    },
+    "examples/train.py": {
+      "before_sha256": "6fc22df2cf1834a1f5640ffb53e2b7218a69b4a09ee16506003bd4dee6615261",
+      "after_sha256": "a0c472e5ea832a1506f317ef78a8cb2069c1b7459b8d1b5357d04d41104ea54d"
+    },
+    "examples/train_grpo.py": {
+      "before_sha256": "14ea500f324aa3cfa8913b609750ede961de9e1acbe6abb96ac66db289c5cdf0",
+      "after_sha256": "0ef628c27af785ea9dfadbdad3eeaf5b8b98a1a4f6bfae953c38cf4ae271f049"
+    },
+    "ironcore/_inference.py": {
+      "before_sha256": null,
+      "after_sha256": "e266216459a177f19b114bc68c90494230f73cfd6d382ab946d2560f62dc6ed7"
+    },
+    "ironcore/alignment/rollout.py": {
+      "before_sha256": "e776fd012f1770edf9700b581a184731e341cd77042dd978b3873984f2770bff",
+      "after_sha256": "535cba1863aa71beaa23a33932d2e9d61249b6aec0dbb9ffc7c9e897797ff7f2"
+    },
+    "ironcore/checkpointing/hf_interop.py": {
+      "before_sha256": "e6f1ad9c54e8f3ad484ee76d5f740e3fe47573f9e0d0379c6bd4af51af140b08",
+      "after_sha256": "5c873aa105d696ed57e00ee92caa56ab983b3a9de3741601d6266a5c96ce6ad3"
+    },
+    "ironcore/export.py": {
+      "before_sha256": "9f9280fe9b56b52936f8bf537f249edf139cd5b87b5829669adeca2abb47c57b",
+      "after_sha256": "06b7b98caced19cc2032f1deeba4c4116b263350915443d6c9dbdea842195ee4"
+    },
+    "ironcore/generate.py": {
+      "before_sha256": "8fd05ab4875de7266c41563556dde07ddf6adeae124c23bb86615c2c0fe2d4fd",
+      "after_sha256": "b8cabfb1591897a42bf0841eed393da8ada60d77cf0aae31ccd922451b66bdce"
+    },
+    "ironcore/layers/attention.py": {
+      "before_sha256": "2c1eeb5cbf46dcecc6b4dd33b4004b11bf499c8ecd4bdf6dd69c61884b198339",
+      "after_sha256": "39bd999f2f8d747de03743df32d34ff5d5e621a45d195b81fcf63b118ac96033"
+    },
+    "ironcore/layers/block_kv_cache.py": {
+      "before_sha256": "d16b79fa3f09bd6a91c176d21e2bde11f4ff3808de9db79041c6581d1aef08f4",
+      "after_sha256": "fce2a47efc6357d1c50d0a81fa2dc6c86b53065e5505cab2c56dcbf0705e9470"
+    },
+    "ironcore/layers/layernorm/rms_norm_kernel.py": {
+      "before_sha256": "5fa45ddde2d77e3e7a6f5ff9561c04c4464cad073fca660f1656c8ff79d0660e",
+      "after_sha256": "85c73a7db5a8bbd380a4d79921f5e8ef91cc6ebbd68dfe7f19391afc5ae34aae"
+    },
+    "ironcore/trainers/grpo_trainer.py": {
+      "before_sha256": "f1c4790d51df8bbd0ecb6fdf9a69f4a2f734560886b7cfc0fdb053afe7cd5393",
+      "after_sha256": "47053486fca6f4197b6c75364980fd01255c2b24c951bb87ec70cc4b6414c621"
+    },
+    "scripts/run_tests.sh": {
+      "before_sha256": "62aef097cf74f1ac4965403c5a091c23bf66cadb7115eee11925b304b8e0c642",
+      "after_sha256": "7f933a5568a1f07fe71b2f8ead51f01230eaa87e0ab1904abaaba2872ed00d50"
+    },
+    "scripts/validate_trainers.py": {
+      "before_sha256": "d7367b70f540e5ed6c731e442ca8fc2e394afb7f760b35658cb1e391b909b916",
+      "after_sha256": "d40e0a28483b33e1acc4921abd3ced6af6eadd663ff2d7478585735de1f487dc"
+    },
+    "tests/conftest.py": {
+      "before_sha256": "c9a3117fb456a6db28ac53eb0197d2add4476f7523a48f9add9f2cd98006c04e",
+      "after_sha256": "d3f9c4639589a6601b874a8ed53bc3c20649abd6a239c360a0362225150892ca"
+    },
+    "tests/integration/offload/test_13b_offload_capability.py": {
+      "before_sha256": "50bd29bf1cd96c4f74cd31155ea1a32439a8f0726df2a528f5246c597d609189",
+      "after_sha256": "a6f6135a3dabe32f76295075017dfac568ea1b383c7940f6e446560aca19d473"
+    },
+    "tests/integration/optimizer/test_optimizer.py": {
+      "before_sha256": "5eace70a48d6bec7864ded09e193bd94e3028a434f137316f4a1cdbab31645b6",
+      "after_sha256": "1843d1cb65977843168183f11af2829e5e95f8231ef106099057292988ca849a"
+    },
+    "tests/integration/test_inference_api.py": {
+      "before_sha256": null,
+      "after_sha256": "0c618305d3b79fd3a84449d974c1ab5061059c2f942c04a86ec6ddd54cd7cf5f"
+    },
+    "tests/unit/alignment/test_remediation_contract.py": {
+      "before_sha256": "fd22200967ae49877d4ecd7541eaf9494a6a9feea19852efdacd650201657622",
+      "after_sha256": "6adfdb96a6d3498f1c2a75990fac2246f13ea520dc03dff5f7b08a20a954bc3e"
+    },
+    "tests/unit/alignment/test_rollout_sanity.py": {
+      "before_sha256": "127fe57de046e836bcfedd0313fc19834d1a7905fdcba311541f17bda2432426",
+      "after_sha256": "5da24bcd71ed9ca5346e7ef9a2a927af0ac9f3bce23f5b56287eea43efb63fbe"
+    },
+    "tests/unit/attention/test_flash_autocast.py": {
+      "before_sha256": null,
+      "after_sha256": "2cf2fac68be1810c58f0af46dc7f9f07bf033f8f54347a1d0c6f84f1cc3569e5"
+    },
+    "tests/unit/attention/test_rotary.py": {
+      "before_sha256": "69e88d1a11c753050abc27810abd94d22ba5c167c52e1b3f2b69b4c1709a43c4",
+      "after_sha256": "457bb90bee0e37c5f72e45a521ba15c440554424d53d93cfb4514f4843a0f226"
+    },
+    "tests/unit/checkpointing/test_export_hf_config_unification.py": {
+      "before_sha256": "6892ba1fe3c46dcfeb2ae583a6fdd8a3d37220cb47c34f205091e23aece36ce0",
+      "after_sha256": "77dddc390e0f25d9654fbb59aa7d49dea6ba94c75f5500bcb2b5bb08a25be33d"
+    },
+    "tests/unit/dataloader/test_stateful_resume.py": {
+      "before_sha256": "fc0d2d7437343ebe9ed804825121719882810a7225776c213fcfced4328b28ed",
+      "after_sha256": "da9aefc7b3018bca299ab951581e88dc6835ab66da511135088f20691a38c408"
+    },
+    "tests/unit/kvcache/test_block_kv_cache.py": {
+      "before_sha256": "a3eca16751b2bada4e97ad9ed3d5d643085589f1d5f17bbfa6a9e3bf3d58703d",
+      "after_sha256": "2878a41b0b8163795763b2e7eb674e8f4e17caf155d2cd60f27c1aa1c1953b2e"
+    },
+    "tests/unit/models/test_frozen_rmsnorm.py": {
+      "before_sha256": "8f9b0c070c47eb322863b14e12a43ae98a2134a9ed706fc7d486dd7bad880126",
+      "after_sha256": "cf61db04eb0300523969472f2b888aa2eafd38f9019d17ae415cbd35c6036e04"
+    },
+    "tests/unit/models/test_gemma4.py": {
+      "before_sha256": "8692616731546b834369e26fc89dc9455a86482920fb88452cde784398722658",
+      "after_sha256": "c500eb1c5ad38ef0b922e5655968c1dc3d01f487f4ab00f7d2c25f4ad8d9f255"
+    },
+    "tests/unit/models/test_gemma4_lora_oracle.py": {
+      "before_sha256": "fbb8e59e0297659ad1c17434d8a05ab6311a0f7768bc3d4ed95db7bba07819a5",
+      "after_sha256": "ded0335c2055e5ae1fd9bd61dbe9da6f8ec6bd27da6eb0faf487ca2681935f5b"
+    },
+    "tests/unit/test_fable_regression.py": {
+      "before_sha256": "143bd61640daa6caffb9ff9bd847ecb0fabf5cdb832f0ad89e922108f3a5c9b9",
+      "after_sha256": "6c0133752639877ac67983387d656a789f3972b272143378f92daabf3c7422ce"
+    },
+    "tests/unit/test_inference_runtime.py": {
+      "before_sha256": null,
+      "after_sha256": "373b4aaf66914a438b1bf74be75534516e847eac24028bfaf5beb8329f40a868"
+    },
+    "tests/unit/test_trainer_validation_resources.py": {
+      "before_sha256": null,
+      "after_sha256": "d86553d70aea209b2945568742f73a337662dd8e8dea8d9fb35a0e9fd2f27be8"
+    },
+    "tests/unit/trainers/test_training_correctness.py": {
+      "before_sha256": "9a236d63617832571e220ef6980ad1bfe63f4ce03826e2089b5def6d4313f9b4",
+      "after_sha256": "1bd9468b025eb94d3376da92589efc87fb6a5cffb5c7013266f81651a2ea25f9"
+    }
+  },
+  "unexpected_changes": [],
+  "previously_absent_paths_preserved": 1185
+}

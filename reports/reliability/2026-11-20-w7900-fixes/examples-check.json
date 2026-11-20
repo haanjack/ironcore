@@ -1,0 +1,42 @@
+[
+  {
+    "path": "/workspace/examples/evaluation.py",
+    "exit": 0,
+    "output": "usage: evaluation.py [-h] --config CONFIG [--checkpoint CHECKPOINT] --task\n                     TASK [--num-samples NUM_SAMPLES] [--num-gpus NUM_GPUS]\n\nEvaluate a checkpoint using IronCore's supported evaluation entrypoint. python\nexamples/evaluation.py --config configs/example.yaml --checkpoint models/run\n--task hellaswag\n\noptions:\n  -h, --help            show this help message and exit\n  --config CONFIG\n  --checkpoint CHECKPOINT\n  --task TASK\n  --num-samples NUM_SAMPLES\n  --num-gpus NUM_GPUS\n"
+  },
+  {
+    "path": "/workspace/examples/gemma4_evaluate.py",
+    "exit": 0,
+    "output": "RE] [--top-p TOP_P]\n                          [--top-k TOP_K] [--phases PHASES]\n                          [--batch-size BATCH_SIZE]\n                          [--cpu-offload-gb CPU_OFFLOAD_GB]\n                          [--offload-mode {none,uva,prefetch}]\n                          [--quantization {bf16,fp8-moe}]\n                          [--offload-group-size OFFLOAD_GROUP_SIZE]\n                          [--max-batched-tokens MAX_BATCHED_TOKENS]\n\noptions:\n  -h, --help            show this help message and exit\n  --checkpoint CHECKPOINT\n  --adapter ADAPTER\n  --output OUTPUT\n  --prepare\n  --dataset-revision DATASET_REVISION\n  --per-category PER_CATEGORY\n  --limit LIMIT\n  --max-new-tokens MAX_NEW_TOKENS\n  --temperature TEMPERATURE\n  --top-p TOP_P\n  --top-k TOP_K\n  --phases PHASES\n  --batch-size BATCH_SIZE\n  --cpu-offload-gb CPU_OFFLOAD_GB\n  --offload-mode {none,uva,prefetch}\n  --quantization {bf16,fp8-moe}\n  --offload-group-size OFFLOAD_GROUP_SIZE\n  --max-batched-tokens MAX_BATCHED_TOKENS\n"
+  },
+  {
+    "path": "/workspace/examples/gemma4_generate.py",
+    "exit": 0,
+    "output": "usage: gemma4_generate.py [-h] --checkpoint CHECKPOINT [--device {cpu,cuda}]\n                          [--precision {float32,bfloat16}] [--prompt PROMPT]\n                          [--max-new-tokens MAX_NEW_TOKENS] [--output OUTPUT]\n                          [--logits-output LOGITS_OUTPUT]\n\nRun a local pretrained Gemma 4 dense text decoder with TP=1 or TP=2. python\nexamples/gemma4_generate.py --checkpoint .local/models/gemma-4-E2B-it torchrun\n--standalone --nproc_per_node=2 examples/gemma4_generate.py --checkpoint\n.local/models/gemma-4-E2B-it\n\noptions:\n  -h, --help            show this help message and exit\n  --checkpoint CHECKPOINT\n  --device {cpu,cuda}\n  --precision {float32,bfloat16}\n  --prompt PROMPT\n  --max-new-tokens MAX_NEW_TOKENS\n  --output OUTPUT       Save timing and generated token IDs as JSON\n  --logits-output LOGITS_OUTPUT\n                        Save prompt logits on rank 0 for TP comparisons\n"
+  },
+  {
+    "path": "/workspace/examples/gemma4_sft.py",
+    "exit": 0,
+    "output": "STEPS\n  --tp TP\n  --tiny\n  --no-offload\n  --recompute-interval RECOMPUTE_INTERVAL\n  --recompute-skip-count RECOMPUTE_SKIP_COUNT\n                        Omit this many layer input boundaries; evenly\n                        distributed; interval must be 1\n  --attention-chunk ATTENTION_CHUNK\n  --mlp-chunk MLP_CHUNK\n  --grouped-budget GROUPED_BUDGET\n  --adapter-path ADAPTER_PATH\n  --attention-only      Omit shared and routed MLP adapters\n  --verify-generation\n  --training-data TRAINING_DATA\n  --enable-thinking     Train structured assistant reasoning fields; plain-\n                        answer SFT defaults to non-thinking\n  --validation-data VALIDATION_DATA\n  --test-data TEST_DATA\n  --train-probe-data TRAIN_PROBE_DATA\n  --retention-data RETENTION_DATA\n                        An earlier task's held-out data\n  --generation-prompts GENERATION_PROMPTS\n  --gradient-accumulation GRADIENT_ACCUMULATION\n  --learning-rate LEARNING_RATE\n  --warmup-steps WARMUP_STEPS\n  --eval-interval EVAL_INTERVAL\n"
+  },
+  {
+    "path": "/workspace/examples/gemma4_sft_data.py",
+    "exit": 0,
+    "output": " gemma4_sft_data.py [-h] --kind {short,long} --output OUTPUT\n                          [--tokenizer TOKENIZER]\n                          [--train-samples TRAIN_SAMPLES]\n                          [--eval-samples EVAL_SAMPLES]\n                          [--test-samples TEST_SAMPLES]\n                          [--min-tokens MIN_TOKENS] [--max-tokens MAX_TOKENS]\n                          [--seed SEED]\n\nPrepare fixed, disjoint public-data subsets for Gemma 4 learning validation.\nShort: FineTome shuffled across its entire training split. Long: random\nDataset Viewer pages of LongAlign, remeasured with the actual Gemma tokenizer.\nNeither conversation nor assistant answer is truncated to fit the requested\nwindow.\n\noptions:\n  -h, --help            show this help message and exit\n  --kind {short,long}\n  --output OUTPUT\n  --tokenizer TOKENIZER\n  --train-samples TRAIN_SAMPLES\n  --eval-samples EVAL_SAMPLES\n  --test-samples TEST_SAMPLES\n  --min-tokens MIN_TOKENS\n  --max-tokens MAX_TOKENS\n  --seed SEED\n"
+  },
+  {
+    "path": "/workspace/examples/generate_text.py",
+    "exit": 0,
+    "output": "usage: generate_text.py [-h] --config CONFIG [--checkpoint CHECKPOINT]\n                        [--prompt PROMPT] [--max-length MAX_NEW_TOKENS]\n                        [--temperature TEMPERATURE] [--top-k TOP_K]\n                        [--no-sample]\n\nGenerate from native or HF weights through IronCore's single-rank API. python\nexamples/generate_text.py --config configs/example.yaml --checkpoint\nmodels/run --prompt \"Hello\"\n\noptions:\n  -h, --help            show this help message and exit\n  --config CONFIG\n  --checkpoint CHECKPOINT\n  --prompt PROMPT\n  --max-length MAX_NEW_TOKENS, --max-new-tokens MAX_NEW_TOKENS\n  --temperature TEMPERATURE\n  --top-k TOP_K\n  --no-sample\n"
+  },
+  {
+    "path": "/workspace/examples/train.py",
+    "exit": 0,
+    "output": "usage: train.py [-h] --config CONFIG\n\nLaunch pretraining or SFT through IronCore's standard trainer selection.\npython examples/train.py --config configs/example.yaml torchrun --standalone\n--nproc_per_node=2 examples/train.py --config configs/example.yaml The\ndata.task_type field selects pretrain or sft and its objective.\n\noptions:\n  -h, --help       show this help message and exit\n  --config CONFIG\n"
+  },
+  {
+    "path": "/workspace/examples/train_grpo.py",
+    "exit": 0,
+    "output": "usage: train_grpo.py [-h] --config CONFIG\n\nLaunch GRPO, including paged rollout, through the standard training API.\npython examples/train_grpo.py --config path/to/single_gpu_grpo.yaml\n\noptions:\n  -h, --help       show this help message and exit\n  --config CONFIG\n"
+  }
+]

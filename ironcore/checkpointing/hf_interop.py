@@ -599,8 +599,14 @@ def export_to_huggingface(
             if name in hf_state_dict:
                 hf_state_dict[name] = hf_state_dict[name][:vocab].contiguous()
 
-    # Move all tensors to CPU for saving
-    hf_state_dict = {k: v.cpu() for k, v in hf_state_dict.items()}
+    # Mappers return transpose/split views, and tied weights may share storage.
+    # Safetensors requires contiguous, independent storage for every saved key.
+    hf_state_dict = {
+        k: v.detach().to(device="cpu", copy=True, memory_format=torch.contiguous_format)
+        if use_safetensors
+        else v.cpu()
+        for k, v in hf_state_dict.items()
+    }
 
     # Save weights
     saved_files = []

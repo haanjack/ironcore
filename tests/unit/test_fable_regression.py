@@ -19,10 +19,14 @@ are unavailable (e.g., missing flash_attn in CI).
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    from ironcore.config import MainConfig
 
 REPO_ROOT = Path(__file__).parents[2]
 CONFIGS_DIR = REPO_ROOT / "configs"
@@ -295,23 +299,39 @@ class TestCheckpointLifecycle:
     """Checkpoint lifecycle test that saves twice, resumes, and checks
     consistency. (Fable issue #80 item 3, regression for #58/#64.)
 
-    The LoRA ``KeyError`` only appeared on the second save; the existing test
-    saved once. Atomic-save regression coverage also needs two saves through
-    the same code path. These tests are heavy (need torch + model) so they
-    skip when CUDA is unavailable.
+    Repeated saves and interrupted writes use the real checkpoint API with
+    initialized runtime state and a small CPU model.
     """
 
     @pytest.fixture(autouse=True)
-    def _require_torch_cuda(self) -> None:
-        try:
-            import torch
+    def checkpoint_config(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> Iterator[MainConfig]:
+        from tests.fixtures.config_fixtures import create_small_test_config
+        from tests.fixtures.mocks import MockTokenizer
+        from tests.fixtures.utils import single_gpu_env
 
-            if not torch.cuda.is_available():
-                pytest.skip("CUDA not available for checkpoint lifecycle test")
-        except ImportError:
-            pytest.skip("torch not importable")
+        from ironcore.global_vars import global_states_cleanup, set_global_states
+        from ironcore.parallel import parallel_states
 
-    def test_save_twice_does_not_raise(self, tmp_path: Path) -> None:
+        config = create_small_test_config()
+        config.operation.no_save = False
+        config.operation.save_dist_ckpt = False
+        config.trainer.model_path = str(tmp_path)
+        tokenizer = MockTokenizer()
+        tokenizer.padded_vocab_size = 1024
+        monkeypatch.setattr("ironcore.global_vars.build_tokenizer", lambda config: tokenizer)
+        with single_gpu_env():
+            global_states_cleanup()
+            set_global_states(config)
+            parallel_states.initialize_model_parallel(1, 2)
+            try:
+                yield config
+            finally:
+                global_states_cleanup()
+                parallel_states.destroy_model_parallel()
+
+    def test_save_twice_does_not_raise(self, tmp_path: Path, checkpoint_config) -> None:
         """Save the same model+optimizer twice in one process.
 
         Regression for #64: with LoRA active, the second save raised
@@ -332,35 +352,18 @@ class TestCheckpointLifecycle:
         model = _StubModel()
         optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
 
-        class _Cfg:
-            class operation:  # noqa: N801 - matches MainConfig.operation attribute name
-                no_save = False
-                save_dist_ckpt = False
-                save_full_model = False
-
-            class trainer:  # noqa: N801 - matches MainConfig.trainer attribute name
-                model_path = str(tmp_path)
-                tensor_model_parallel_size = 1
-
-            class model:  # noqa: N801 - matches MainConfig.model attribute name
-                hf_model_type = None
-                hf_architecture = None
-
         import torch.optim.lr_scheduler as lrs
 
         scheduler = lrs.ConstantLR(optimizer)
-        # Stubs are intentionally minimal; cast to Any for save_checkpoint's
-        # typed signature so we don't have to import the full MainConfig /
-        # LanguageModel stack (which would force torch+transformers+CUDA).
-        save_checkpoint(cast(Any, _Cfg), cast(Any, model), optimizer, scheduler, step=1)
-        save_checkpoint(cast(Any, _Cfg), cast(Any, model), optimizer, scheduler, step=2)
+        save_checkpoint(checkpoint_config, cast(Any, model), optimizer, scheduler, step=1)
+        save_checkpoint(checkpoint_config, cast(Any, model), optimizer, scheduler, step=2)
         for step in (1, 2):
             ckpt_file = tmp_path / f"step_{step}" / "pytorch_model.bin"
             assert ckpt_file.exists(), f"checkpoint for step {step} missing"
             assert ckpt_file.stat().st_size > 0
 
     def test_atomic_save_leaves_no_truncated_file_on_interrupt(
-        self, tmp_path: Path, monkeypatch
+        self, tmp_path: Path, monkeypatch, checkpoint_config
     ) -> None:
         """If torch.save raises mid-write, the previous checkpoint must still
         be loadable. Regression for #58: atomic save writes to .tmp then
@@ -379,25 +382,11 @@ class TestCheckpointLifecycle:
         model = _StubModel()
         optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
 
-        class _Cfg:
-            class operation:  # noqa: N801 - matches MainConfig.operation attribute name
-                no_save = False
-                save_dist_ckpt = False
-                save_full_model = False
-
-            class trainer:  # noqa: N801 - matches MainConfig.trainer attribute name
-                model_path = str(tmp_path)
-                tensor_model_parallel_size = 1
-
-            class model:  # noqa: N801 - matches MainConfig.model attribute name
-                hf_model_type = None
-                hf_architecture = None
-
         import torch.optim.lr_scheduler as lrs
 
         scheduler = lrs.ConstantLR(optimizer)
 
-        save_checkpoint(cast(Any, _Cfg), cast(Any, model), optimizer, scheduler, step=1)
+        save_checkpoint(checkpoint_config, cast(Any, model), optimizer, scheduler, step=1)
         ckpt_file = tmp_path / "step_1" / "pytorch_model.bin"
         original_size = ckpt_file.stat().st_size
 
@@ -406,7 +395,7 @@ class TestCheckpointLifecycle:
 
         monkeypatch.setattr(torch, "save", _boom)
         with pytest.raises(RuntimeError, match="simulated interrupt"):
-            save_checkpoint(cast(Any, _Cfg), cast(Any, model), optimizer, scheduler, step=2)
+            save_checkpoint(checkpoint_config, cast(Any, model), optimizer, scheduler, step=2)
 
         monkeypatch.undo()
         assert ckpt_file.stat().st_size == original_size, (
