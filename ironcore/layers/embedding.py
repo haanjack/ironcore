@@ -7,6 +7,7 @@ from torch import nn
 from ironcore import get_tokenizer
 from ironcore.config import MainConfig
 from ironcore.layers.module import BaseModule
+from ironcore.layers.vision import VisionPatchProjection
 from ironcore.parallel.random import tensor_parallel_rng_fork
 from ironcore.parallel.tensor_parallel import VocabParallelEmbedding
 
@@ -33,8 +34,13 @@ class LanguageModelEmbedding(BaseModule):
                 config.model.d_model,
             )
         self.embedding_dropout = nn.Dropout(config.model.dropout_embd)
+        self.vision = (
+            VisionPatchProjection(config.model.vision, config.model.d_model)
+            if config.model.vision.enabled
+            else None
+        )
 
-    def forward(self, input_ids, position_ids):
+    def forward(self, input_ids, position_ids, pixel_values=None):
         # Embeddings.
         output = self.word_embeddings(input_ids)
         if self.config.model.is_granitemoe:
@@ -47,6 +53,19 @@ class LanguageModelEmbedding(BaseModule):
                 dtype=output.dtype,
             )
             output = output * scale
+
+        if pixel_values is not None:
+            if self.vision is None:
+                raise ValueError("pixel_values require model.vision.enabled")
+            num_tokens = self.vision.config.num_tokens
+            if (
+                pixel_values.ndim != 4
+                or pixel_values.size(0) != input_ids.size(0)
+                or input_ids.size(1) <= num_tokens
+            ):
+                raise ValueError("Each image needs its reserved prefix and a nonempty text prompt")
+            visual = self.vision(pixel_values).to(dtype=output.dtype)
+            output = torch.cat((visual, output[:, num_tokens:]), dim=1)
 
         # apply position embedding
         if self.add_position_embedding:
