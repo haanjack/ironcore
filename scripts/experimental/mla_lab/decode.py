@@ -57,7 +57,7 @@ def eager(query: Tensor, memory: Tensor, mask: Tensor) -> Tensor:
     return (weights.softmax(-1) @ key[..., :VALUE_DIM]).transpose(1, 2)
 
 
-def sdpa(query: Tensor, memory: Tensor, mask: Tensor) -> Tensor:
+def sdpa(query: Tensor, memory: Tensor, mask: Tensor | None) -> Tensor:
     key = memory.transpose(1, 2).expand(-1, HEADS, -1, -1)
     result = F.scaled_dot_product_attention(
         query.transpose(1, 2), key, key[..., :VALUE_DIM], attn_mask=mask, scale=SCALE
@@ -107,6 +107,7 @@ def flashmla_status(requested: bool) -> dict:
 def compare(inputs: Inputs, samples: int, flash_status: dict) -> dict:
     contiguous = inputs.gather()
     ref = eager(inputs.query, contiguous, inputs.mask)
+    mask = None if inputs.query.shape[:2] == (1, 1) else inputs.mask
     results = {
         "pytorch_fp32_eager": evaluate(
             lambda: eager(inputs.query, contiguous, inputs.mask), ref, samples
@@ -114,7 +115,7 @@ def compare(inputs: Inputs, samples: int, flash_status: dict) -> dict:
     }
 
     def run_sdpa() -> Tensor:
-        return sdpa(inputs.query, contiguous, inputs.mask)
+        return sdpa(inputs.query, contiguous, mask)
 
     for backend in BACKENDS:
         with sdpa_kernel(backend):
@@ -130,7 +131,7 @@ def compare(inputs: Inputs, samples: int, flash_status: dict) -> dict:
 
     with sdpa_kernel(SDPBackend.MATH):
         results["sdpa_math_with_page_gather"] = evaluate(
-            lambda: sdpa(inputs.query, inputs.gather(), inputs.mask), ref, samples
+            lambda: sdpa(inputs.query, inputs.gather(), mask), ref, samples
         )
 
     if flash_status["status"] == "enabled":
