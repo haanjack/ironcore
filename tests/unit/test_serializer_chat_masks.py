@@ -23,10 +23,8 @@ def test_sft_streaming_memmap_can_be_collated_without_mutating_source(tmp_path):
     tokens = np.memmap(path, dtype=np.uint32, mode="r")
     sample = {"token_ids": tokens, "metadata": {"mask_ranges": [[0, 3]]}}
     batch = UniversalCollator("sft", 8, return_full_attention_mask=True)([sample])
-    torch.testing.assert_close(batch["input_ids"][0, :4], torch.tensor([2, 10, 11, 12]))
-    torch.testing.assert_close(
-        batch["labels"][0], torch.tensor([-100, -100, 12, 13, -100, -100, -100, -100])
-    )
+    torch.testing.assert_close(batch["input_ids"][0], torch.tensor([2, 10, 11, 12]))
+    torch.testing.assert_close(batch["labels"][0], torch.tensor([-100, -100, 12, 13]))
     assert path.read_bytes() == np.array([2, 10, 11, 12, 13], dtype=np.uint32).tobytes()
 
 
