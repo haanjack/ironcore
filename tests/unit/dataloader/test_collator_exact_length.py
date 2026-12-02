@@ -42,14 +42,30 @@ def test_packed_rows_pad_to_longest_bin():
     torch.testing.assert_close(batch["attention_mask"], expected_mask)
 
 
-@pytest.mark.parametrize("tokens", [[10, 11, 12], [10, 11, 12, 13, 14]])
-def test_unpacked_row_uses_only_written_pairs(tokens):
+def test_oversized_packed_sample_crops_to_written_pairs():
+    collator = UniversalCollator("sft", max_seq_len=4)
+
+    batch = collator([_sample([10, 11, 12, 13, 14])])
+
+    torch.testing.assert_close(batch["input_ids"], torch.tensor([[10, 11, 12]]))
+    torch.testing.assert_close(batch["labels"], torch.tensor([[11, 12, 13]]))
+    assert batch["cu_seqlens"][0].tolist() == [0, 3]
+
+
+@pytest.mark.parametrize(
+    ("tokens", "expected_ids", "expected_labels"),
+    [
+        ([10, 11, 12], [10, 11, 0, 0], [11, 12, -100, -100]),
+        ([10, 11, 12, 13, 14], [10, 11, 12, 13], [11, 12, 13, 14]),
+    ],
+)
+def test_unpacked_row_keeps_configured_width(tokens, expected_ids, expected_labels):
     collator = UniversalCollator(
         "sft", max_seq_len=4, pack_sequences=False, use_flash_attention=False
     )
 
     batch = collator([_sample(tokens)])
 
-    torch.testing.assert_close(batch["input_ids"], torch.tensor([tokens[:-1]]))
-    torch.testing.assert_close(batch["labels"], torch.tensor([tokens[1:]]))
+    torch.testing.assert_close(batch["input_ids"], torch.tensor([expected_ids]))
+    torch.testing.assert_close(batch["labels"], torch.tensor([expected_labels]))
     assert "loss_sample_ids" not in batch
