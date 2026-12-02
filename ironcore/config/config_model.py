@@ -8,6 +8,7 @@ from .config import BaseConfig
 from .config_gemma4 import Gemma4Config
 from .config_granitemoe import GraniteMoeConfig
 from .config_moe import MoEConfig
+from .config_vision import VisionPatchConfig
 
 
 @dataclass
@@ -133,6 +134,7 @@ class ModelConfig(BaseConfig):
     )
 
     kv_cache: KVCacheConfig = field(default_factory=KVCacheConfig)
+    vision: VisionPatchConfig = field(default_factory=VisionPatchConfig)
 
     add_pooler: bool = field(default=True, metadata={"help": "add pooler"})
     untie_embed: bool = field(default=False, metadata={"help": "untie lm head"})

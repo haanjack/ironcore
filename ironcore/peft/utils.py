@@ -70,6 +70,9 @@ def freeze_base_model(model, peft_method: str):
         # Freeze all parameters except PEFT adapters
         if not any(keyword in name for keyword in ["lora_", "adapter_", "prefix_"]):
             param.requires_grad = False
+    vision = getattr(getattr(model, "embedding", None), "vision", None)
+    if vision is not None:
+        vision.requires_grad_(True)
 
 
 def count_lora_parameters(model) -> tuple[int, int, int]:

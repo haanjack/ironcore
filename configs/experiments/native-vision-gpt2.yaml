@@ -1,0 +1,75 @@
+model:
+  num_attention_heads: 12
+  num_attention_groups: 12
+  head_dim: 64
+  max_seq_len: 1024
+  num_layers: 12
+  d_model: 768
+  d_ffn: 3072
+  untie_embed: false
+  reset_position_ids: false
+  reset_attention_mask: false
+  eod_mask_loss: false
+  precision: float32
+  vocab_name_or_path: openai-community/gpt2
+  tokenizer_type: bbpe
+  hf_model_type: gpt2
+  hf_architecture: GPT2LMHeadModel
+  activation_type: gelu_new
+  dropout_attn: 0.0
+  dropout_mlp: 0.0
+  dropout_embd: 0.0
+  kv_cache:
+    enabled: false
+  vision:
+    enabled: true
+    image_size: 16
+    patch_size: 2
+    pool_size: 1
+    projector: linear
+trainer:
+  model_path: checkpoints/native-vision-gpt2
+  load_from_hf: openai-community/gpt2
+  use_flash_attn: false
+  vocab_padding_unit: 1
+  micro_batch_size: 16
+  train_batch_size: 16
+  gradient_accumulation_steps: 1
+  eval_batch_size: 16
+  do_eval: true
+  log_interval: 20
+  save_checkpoint_steps: 240
+  num_workers: 0
+parallel:
+  dist_backend: nccl
+  timeout_minute: 2
+data:
+  task_type: sft
+  vocab_name_or_path: openai-community/gpt2
+  tokenizer_type: bbpe
+  vision_sft_dir: data/prepared/native-vision-sft-v1
+  sft_packing: false
+  seq_length: 96
+operation:
+  train_steps: 240
+  eval_interval: 60
+  eval_samples: 320
+init:
+  seed: 42
+  init_std: 0.02
+peft:
+  method: lora
+  lora:
+    r: 4
+    alpha: 8.0
+    dropout: 0.0
+    target_modules: [q_proj, v_proj]
+optim:
+  optimizer: adamw
+  lr_scheduler: cosine
+  max_lr: 0.002
+  min_lr: 0.0003
+  warmup_steps: 12
+  clip_grad: 1.0
+utils:
+  report_memory_usage: true

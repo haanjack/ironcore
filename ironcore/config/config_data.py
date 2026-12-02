@@ -146,6 +146,9 @@ class DataConfig(BaseConfig):
         metadata={"help": "Output directory for preprocessed data"},
     )
     cache_dir: Path = field(default=Path("./data/cache"), metadata={"help": "Cache directory"})
+    vision_sft_dir: str | None = field(
+        default=None, metadata={"help": "Directory containing prepared image-text NPZ splits"}
+    )
     num_workers: int = field(default=4, metadata={"help": "Number of preprocessing workers"})
     preprocessing: dict = field(
         default_factory=dict, metadata={"help": "Preprocessing-specific settings"}
@@ -241,6 +244,7 @@ class DataConfig(BaseConfig):
             sft_packing=d.get("sft_packing", True),
             preprocessed_dir=Path(d.get("preprocessed_dir", "./data/preprocessed")),
             cache_dir=Path(d.get("cache_dir", "./data/cache")),
+            vision_sft_dir=d.get("vision_sft_dir"),
             num_workers=d.get("num_workers", 4),
             preprocessing=d.get("preprocessing", {}),
             fim_rate=d.get("fim_rate", 0.0),

@@ -100,17 +100,18 @@ class UniversalCollator:
         2. Pack into bins (sequences) using first-fit
         3. Generate attention masks and position IDs
         """
-        # Extract token_ids and metadata
-        samples = [(sample["token_ids"], sample["metadata"]) for sample in batch]
-
         # Sort by length (descending) for better packing
-        samples.sort(key=lambda x: len(x[0]), reverse=True)
+        samples = sorted(batch, key=lambda sample: len(sample["token_ids"]), reverse=True)
+        has_images = any("pixel_values" in sample for sample in samples)
+        if has_images and (self.pack_sequences or not all("pixel_values" in s for s in samples)):
+            raise ValueError("Vision SFT batches require one image per unpacked sample")
 
         # Bin-packing: First-Fit Decreasing
         bins = []  # Each bin: [(token_ids, metadata), ...]
         bin_lengths = []  # Current length of each bin
 
-        for token_ids, metadata in samples:
+        for sample in samples:
+            token_ids, metadata = sample["token_ids"], sample["metadata"]
             sample_len = len(token_ids)
 
             # Find first bin with enough space
@@ -237,6 +238,8 @@ class UniversalCollator:
             "labels": labels,
             "position_ids": position_ids,
         }
+        if has_images:
+            output["pixel_values"] = torch.stack([sample["pixel_values"] for sample in samples])
         if self.pack_sequences:
             output["loss_sample_ids"] = loss_sample_ids
 

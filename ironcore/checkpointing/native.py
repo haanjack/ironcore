@@ -242,8 +242,10 @@ def load_checkpoint(  # noqa: PLR0911
     optimizer: Optimizer | None = None,
     lr_scheduler: LRScheduler | None = None,
     step: int = -1,
+    *,
+    restore_rng: bool = True,
 ) -> int:
-    """Load a checkpoint and restore the model and optimizer states."""
+    """Load model weights and optionally restore training state."""
 
     logger = get_logger()
     timer = get_timer()
@@ -479,7 +481,7 @@ def load_checkpoint(  # noqa: PLR0911
     # Restore RNG state so a resumed run continues the original trajectory
     # instead of diverging. Old checkpoints (pre-fix) don't have this key.
     # (Fable issue #61.)
-    rng_state = checkpoint.get("rng_state")
+    rng_state = checkpoint.get("rng_state") if restore_rng else None
     if rng_state is not None:
         try:
             # These load onto the model's device because of map_location, but the
@@ -656,9 +658,14 @@ def save_checkpoint(
     # so including them bloats the file ~100x and prevents the artifact from
     # being distributed as a standalone adapter. An explicit
     # operation.save_full_model opt-in restores the previous behaviour.
+    # Vision modules are trained alongside LoRA and require the full state.
     # (Fable issue #65.)
     is_peft_active = any("lora_" in name for name, _ in save_model.named_parameters())
-    if is_peft_active and not getattr(config.operation, "save_full_model", False):
+    if (
+        is_peft_active
+        and not getattr(config.operation, "save_full_model", False)
+        and not config.model.vision.enabled
+    ):
         adapter_only = {name: t for name, t in model_state_dict.items() if "lora_" in name}
         if adapter_only:
             model_state_dict = adapter_only

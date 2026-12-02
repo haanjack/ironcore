@@ -107,7 +107,9 @@ class LanguageModelTrainer(BaseTrainer):
         """
         input_ids = batch["input_ids"]
         model_kwargs = {
-            key: batch[key] for key in ("position_ids", "attention_mask") if key in batch
+            key: batch[key]
+            for key in ("position_ids", "attention_mask", "pixel_values")
+            if key in batch
         }
         with torch.no_grad(), self.context["autocast"]:
             logits, _ = self.model(input_ids, labels=None, **model_kwargs)
