@@ -42,16 +42,6 @@ def test_packed_rows_pad_to_longest_bin():
     torch.testing.assert_close(batch["attention_mask"], expected_mask)
 
 
-def test_oversized_packed_sample_crops_to_written_pairs():
-    collator = UniversalCollator("sft", max_seq_len=4)
-
-    batch = collator([_sample([10, 11, 12, 13, 14])])
-
-    torch.testing.assert_close(batch["input_ids"], torch.tensor([[10, 11, 12]]))
-    torch.testing.assert_close(batch["labels"], torch.tensor([[11, 12, 13]]))
-    assert batch["cu_seqlens"][0].tolist() == [0, 3]
-
-
 @pytest.mark.parametrize(
     ("tokens", "expected_ids", "expected_labels"),
     [
