@@ -282,7 +282,9 @@ class TestConfigValidation:
         from ironcore.trainers.grpo_trainer import GRPOTrainer
 
         config = AlignmentConfig(grpo_update_micro_batch_size=size)
-        with pytest.raises(ValueError, match="grpo_update_micro_batch_size must be a positive integer"):
+        with pytest.raises(
+            ValueError, match="grpo_update_micro_batch_size must be a positive integer"
+        ):
             GRPOTrainer(SimpleNamespace(alignment=config), None, None)
 
 
