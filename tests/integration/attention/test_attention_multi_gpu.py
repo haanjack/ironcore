@@ -36,18 +36,26 @@ def tp2_env():
     device = torch.device(f"cuda:{local_rank}")
     torch.cuda.set_device(device)
 
-    if not dist.is_initialized():
-        dist.init_process_group(backend="nccl")
+    owns_process_group = not dist.is_initialized()
+    owns_model_parallel = not parallel_states.is_model_parallel_initialized()
+    try:
+        if owns_process_group:
+            dist.init_process_group(backend="nccl", device_id=device)
+        if owns_model_parallel:
+            parallel_states.initialize_model_parallel(
+                tensor_model_parallel_size=2, timeout_in_minutes=10.0
+            )
 
-    if not parallel_states.is_model_parallel_initialized():
-        parallel_states.initialize_model_parallel(
-            tensor_model_parallel_size=2, timeout_in_minutes=10.0
-        )
-
-    config = create_test_config(tensor_model_parallel_size=2)
-    yield config, device
-
-    parallel_states.destroy_model_parallel()
+        yield create_test_config(tensor_model_parallel_size=2), device
+    finally:
+        try:
+            if owns_process_group and dist.is_initialized():
+                torch.cuda.synchronize(device)
+        finally:
+            if owns_model_parallel and parallel_states.is_model_parallel_initialized():
+                parallel_states.destroy_model_parallel()
+            if owns_process_group and dist.is_initialized():
+                dist.destroy_process_group()
 
 
 def _make_qkv(batch_size, seq_len, num_heads, head_dim, device):
