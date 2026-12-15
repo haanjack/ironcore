@@ -1,0 +1,723 @@
+{
+  "status": "complete",
+  "stage": "10_optimizer_updates",
+  "context": 32768,
+  "initial_trained_digest": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+  "shared_starting_adapter": "Native short51232-step FP32 adapter; exact canonical digest verified",
+  "data_order": [
+    11,
+    2,
+    4,
+    15,
+    1,
+    3,
+    14,
+    0,
+    12,
+    9,
+    6,
+    7,
+    13,
+    8,
+    10,
+    5
+  ],
+  "input_sha256": "c0d62eb811e854d90fde419343bfce6e6e59bddaf62fd3f57de01e1e1ecd6892",
+  "steps": [
+    {
+      "step": 1,
+      "sample_index": 11,
+      "loss": 1.6642823219299316,
+      "sample_indices_local": [
+        11
+      ],
+      "global_batch": 1,
+      "grad_norm": 95.80213165283203,
+      "lr": 5e-06,
+      "seconds": 75.92312231089454,
+      "peak_allocated_bytes": 16232449536,
+      "peak_allocated_bytes_by_gpu": {
+        "0": 16232449536
+      }
+    },
+    {
+      "step": 2,
+      "sample_index": 2,
+      "loss": 1.5607538223266602,
+      "sample_indices_local": [
+        2
+      ],
+      "global_batch": 1,
+      "grad_norm": 3.1253106594085693,
+      "lr": 1e-05,
+      "seconds": 62.827307380968705,
+      "peak_allocated_bytes": 16232449536,
+      "peak_allocated_bytes_by_gpu": {
+        "0": 16232449536
+      }
+    },
+    {
+      "step": 3,
+      "sample_index": 4,
+      "loss": 2.0961227416992188,
+      "sample_indices_local": [
+        4
+      ],
+      "global_batch": 1,
+      "grad_norm": 3.544133186340332,
+      "lr": 1e-05,
+      "seconds": 63.16651086404454,
+      "peak_allocated_bytes": 16232449536,
+      "peak_allocated_bytes_by_gpu": {
+        "0": 16232449536
+      }
+    },
+    {
+      "step": 4,
+      "sample_index": 15,
+      "loss": 1.987597942352295,
+      "sample_indices_local": [
+        15
+      ],
+      "global_batch": 1,
+      "grad_norm": 2.447805166244507,
+      "lr": 1e-05,
+      "seconds": 63.367389070102945,
+      "peak_allocated_bytes": 16232449536,
+      "peak_allocated_bytes_by_gpu": {
+        "0": 16232449536
+      }
+    },
+    {
+      "step": 5,
+      "sample_index": 1,
+      "loss": 1.150109887123108,
+      "sample_indices_local": [
+        1
+      ],
+      "global_batch": 1,
+      "grad_norm": 4.035040378570557,
+      "lr": 1e-05,
+      "seconds": 64.10468849400058,
+      "peak_allocated_bytes": 16232449536,
+      "peak_allocated_bytes_by_gpu": {
+        "0": 16232449536
+      }
+    },
+    {
+      "step": 6,
+      "sample_index": 3,
+      "loss": 1.8283169269561768,
+      "sample_indices_local": [
+        3
+      ],
+      "global_batch": 1,
+      "grad_norm": 9.91723918914795,
+      "lr": 1e-05,
+      "seconds": 64.1408581379801,
+      "peak_allocated_bytes": 16232449536,
+      "peak_allocated_bytes_by_gpu": {
+        "0": 16232449536
+      }
+    },
+    {
+      "step": 7,
+      "sample_index": 14,
+      "loss": 1.2918672561645508,
+      "sample_indices_local": [
+        14
+      ],
+      "global_batch": 1,
+      "grad_norm": 9.150386810302734,
+      "lr": 1e-05,
+      "seconds": 63.37226231000386,
+      "peak_allocated_bytes": 16232449536,
+      "peak_allocated_bytes_by_gpu": {
+        "0": 16232449536
+      }
+    },
+    {
+      "step": 8,
+      "sample_index": 0,
+      "loss": 2.5513832569122314,
+      "sample_indices_local": [
+        0
+      ],
+      "global_batch": 1,
+      "grad_norm": 5.1096320152282715,
+      "lr": 1e-05,
+      "seconds": 63.222907681018114,
+      "peak_allocated_bytes": 16232449536,
+      "peak_allocated_bytes_by_gpu": {
+        "0": 16232449536
+      }
+    },
+    {
+      "step": 9,
+      "sample_index": 12,
+      "loss": 1.8004611730575562,
+      "sample_indices_local": [
+        12
+      ],
+      "global_batch": 1,
+      "grad_norm": 4.1345133781433105,
+      "lr": 1e-05,
+      "seconds": 63.9366205080878,
+      "peak_allocated_bytes": 16232449536,
+      "peak_allocated_bytes_by_gpu": {
+        "0": 16232449536
+      }
+    },
+    {
+      "step": 10,
+      "sample_index": 9,
+      "loss": 1.5174033641815186,
+      "sample_indices_local": [
+        9
+      ],
+      "global_batch": 1,
+      "grad_norm": 3.356900930404663,
+      "lr": 1e-05,
+      "seconds": 63.4105142490007,
+      "peak_allocated_bytes": 16232449536,
+      "peak_allocated_bytes_by_gpu": {
+        "0": 16232449536
+      }
+    }
+  ],
+  "evaluations": [],
+  "backend": "Official HF DTensor TP2+PEFT dense TP + independent grouped expert LoRA; installed official HF Flex Attention; resource-compatible kernel tiles; CPU base/optimizer and layer checkpointing; target-only logits",
+  "recipe": {
+    "attention": "official HF flex; d256 tile32, d512 tile16/32 with stage1",
+    "saved_tensors": "selective",
+    "pin_budget_gib_per_recomputed_layer": 1,
+    "gpus": 2,
+    "parallel": "Official HF DTensor TP2, DP1, CP1; CPU local shards and optimizer",
+    "global_batch": 1,
+    "accumulation": 1,
+    "vocab_tp": true,
+    "shared_mlp_chunk": 0
+  },
+  "official_Trainer": false,
+  "process_after_model_load": {
+    "VmHWM_bytes": 1222320128,
+    "VmRSS_bytes": 1222320128,
+    "RssAnon_bytes": 664924160,
+    "RssFile_bytes": 549003264,
+    "RssShmem_bytes": 8392704
+  },
+  "optimizer": "fresh FP32 AdamW on GPU or CPU according to placement; first LR5e-6 then1e-5; betas(.9,.95),eps1e-4,wd0,clip1 with FP32 norm (Native production default)",
+  "policy": "10 optimizer updates; first update excluded from throughput mean. Fixed16-example order repeats for20-example batch2 workload. Performance/memory only; no heldout/generation evaluation or adapter export.",
+  "benchmark_only": true,
+  "requested_steps": 10,
+  "placement": "base-gpu",
+  "activation_memory": "gpu",
+  "resident_layers": 0,
+  "checkpoint_input_memory": "cpu",
+  "expert_combine_chunk": 4096,
+  "placement_metadata": {
+    "status": "gpu_weights_placed",
+    "placement": "base-gpu",
+    "activation_memory": "gpu",
+    "context": 32768,
+    "resident_layers": 0,
+    "initial_adapter_sha256": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+    "local_frozen_bytes": 25244655616,
+    "local_trainable_bytes": 1195673600,
+    "cpu_offload": true,
+    "allocated_gib": 0.6875228881835938
+  },
+  "current_step": 10,
+  "loss": 1.5174033641815186,
+  "optimizer_updates": 10,
+  "final_adapter_sha256": "21a6a5bb633f8c145d27dd1f540bc0a94805d51cdb07a987ef368485c4c725fd",
+  "replicated_final_adapter_sha256": "bc0f4277322b6533118cf3a5ddaa12ab5046308c115e759719339cf6920a9e78",
+  "elapsed_seconds": 648.8163669310743,
+  "gpu_peak_allocated_gib": 15.11764669418335,
+  "gpu_peak_allocated_gib_by_gpu": {
+    "0": 15.11764669418335,
+    "1": 15.11764669418335
+  },
+  "ranks": [
+    {
+      "status": "complete",
+      "stage": "10_optimizer_updates",
+      "context": 32768,
+      "initial_trained_digest": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+      "shared_starting_adapter": "Native short51232-step FP32 adapter; exact canonical digest verified",
+      "data_order": [
+        11,
+        2,
+        4,
+        15,
+        1,
+        3,
+        14,
+        0,
+        12,
+        9,
+        6,
+        7,
+        13,
+        8,
+        10,
+        5
+      ],
+      "input_sha256": "c0d62eb811e854d90fde419343bfce6e6e59bddaf62fd3f57de01e1e1ecd6892",
+      "steps": [
+        {
+          "step": 1,
+          "sample_index": 11,
+          "loss": 1.6642823219299316,
+          "sample_indices_local": [
+            11
+          ],
+          "global_batch": 1,
+          "grad_norm": 95.80213165283203,
+          "lr": 5e-06,
+          "seconds": 75.89308386098128,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "0": 16232449536
+          }
+        },
+        {
+          "step": 2,
+          "sample_index": 2,
+          "loss": 1.5607538223266602,
+          "sample_indices_local": [
+            2
+          ],
+          "global_batch": 1,
+          "grad_norm": 3.1253106594085693,
+          "lr": 1e-05,
+          "seconds": 62.823142966022715,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "0": 16232449536
+          }
+        },
+        {
+          "step": 3,
+          "sample_index": 4,
+          "loss": 2.0961227416992188,
+          "sample_indices_local": [
+            4
+          ],
+          "global_batch": 1,
+          "grad_norm": 3.544133186340332,
+          "lr": 1e-05,
+          "seconds": 63.15250013698824,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "0": 16232449536
+          }
+        },
+        {
+          "step": 4,
+          "sample_index": 15,
+          "loss": 1.987597942352295,
+          "sample_indices_local": [
+            15
+          ],
+          "global_batch": 1,
+          "grad_norm": 2.447805166244507,
+          "lr": 1e-05,
+          "seconds": 63.367389070102945,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "0": 16232449536
+          }
+        },
+        {
+          "step": 5,
+          "sample_index": 1,
+          "loss": 1.150109887123108,
+          "sample_indices_local": [
+            1
+          ],
+          "global_batch": 1,
+          "grad_norm": 4.035040378570557,
+          "lr": 1e-05,
+          "seconds": 64.08976423204876,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "0": 16232449536
+          }
+        },
+        {
+          "step": 6,
+          "sample_index": 3,
+          "loss": 1.8283169269561768,
+          "sample_indices_local": [
+            3
+          ],
+          "global_batch": 1,
+          "grad_norm": 9.91723918914795,
+          "lr": 1e-05,
+          "seconds": 64.13428438594565,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "0": 16232449536
+          }
+        },
+        {
+          "step": 7,
+          "sample_index": 14,
+          "loss": 1.2918672561645508,
+          "sample_indices_local": [
+            14
+          ],
+          "global_batch": 1,
+          "grad_norm": 9.150386810302734,
+          "lr": 1e-05,
+          "seconds": 63.37226231000386,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "0": 16232449536
+          }
+        },
+        {
+          "step": 8,
+          "sample_index": 0,
+          "loss": 2.5513832569122314,
+          "sample_indices_local": [
+            0
+          ],
+          "global_batch": 1,
+          "grad_norm": 5.1096320152282715,
+          "lr": 1e-05,
+          "seconds": 63.222907681018114,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "0": 16232449536
+          }
+        },
+        {
+          "step": 9,
+          "sample_index": 12,
+          "loss": 1.8004611730575562,
+          "sample_indices_local": [
+            12
+          ],
+          "global_batch": 1,
+          "grad_norm": 4.1345133781433105,
+          "lr": 1e-05,
+          "seconds": 63.936260118032806,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "0": 16232449536
+          }
+        },
+        {
+          "step": 10,
+          "sample_index": 9,
+          "loss": 1.5174033641815186,
+          "sample_indices_local": [
+            9
+          ],
+          "global_batch": 1,
+          "grad_norm": 3.356900930404663,
+          "lr": 1e-05,
+          "seconds": 63.40927802701481,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "0": 16232449536
+          }
+        }
+      ],
+      "evaluations": [],
+      "backend": "Official HF DTensor TP2+PEFT dense TP + independent grouped expert LoRA; installed official HF Flex Attention; resource-compatible kernel tiles; CPU base/optimizer and layer checkpointing; target-only logits",
+      "recipe": {
+        "attention": "official HF flex; d256 tile32, d512 tile16/32 with stage1",
+        "saved_tensors": "selective",
+        "pin_budget_gib_per_recomputed_layer": 1,
+        "gpus": 2,
+        "parallel": "Official HF DTensor TP2, DP1, CP1; CPU local shards and optimizer",
+        "global_batch": 1,
+        "accumulation": 1,
+        "vocab_tp": true,
+        "shared_mlp_chunk": 0
+      },
+      "official_Trainer": false,
+      "process_after_model_load": {
+        "VmHWM_bytes": 1222320128,
+        "VmRSS_bytes": 1222320128,
+        "RssAnon_bytes": 664924160,
+        "RssFile_bytes": 549003264,
+        "RssShmem_bytes": 8392704
+      },
+      "optimizer": "fresh FP32 AdamW on GPU or CPU according to placement; first LR5e-6 then1e-5; betas(.9,.95),eps1e-4,wd0,clip1 with FP32 norm (Native production default)",
+      "policy": "10 optimizer updates; first update excluded from throughput mean. Fixed16-example order repeats for20-example batch2 workload. Performance/memory only; no heldout/generation evaluation or adapter export.",
+      "benchmark_only": true,
+      "requested_steps": 10,
+      "placement": "base-gpu",
+      "activation_memory": "gpu",
+      "resident_layers": 0,
+      "checkpoint_input_memory": "cpu",
+      "expert_combine_chunk": 4096,
+      "placement_metadata": {
+        "status": "gpu_weights_placed",
+        "placement": "base-gpu",
+        "activation_memory": "gpu",
+        "context": 32768,
+        "resident_layers": 0,
+        "initial_adapter_sha256": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+        "local_frozen_bytes": 25244655616,
+        "local_trainable_bytes": 1195673600,
+        "cpu_offload": true,
+        "allocated_gib": 0.6875228881835938
+      },
+      "current_step": 10,
+      "loss": 1.5174033641815186,
+      "optimizer_updates": 10,
+      "final_adapter_sha256": "21a6a5bb633f8c145d27dd1f540bc0a94805d51cdb07a987ef368485c4c725fd",
+      "replicated_final_adapter_sha256": "bc0f4277322b6533118cf3a5ddaa12ab5046308c115e759719339cf6920a9e78",
+      "elapsed_seconds": 648.8163669310743,
+      "gpu_peak_allocated_gib": 15.11764669418335,
+      "gpu_peak_allocated_gib_by_gpu": {
+        "0": 15.11764669418335
+      }
+    },
+    {
+      "status": "complete",
+      "stage": "10_optimizer_updates",
+      "context": 32768,
+      "initial_trained_digest": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+      "shared_starting_adapter": "Native short51232-step FP32 adapter; exact canonical digest verified",
+      "data_order": [
+        11,
+        2,
+        4,
+        15,
+        1,
+        3,
+        14,
+        0,
+        12,
+        9,
+        6,
+        7,
+        13,
+        8,
+        10,
+        5
+      ],
+      "input_sha256": "c0d62eb811e854d90fde419343bfce6e6e59bddaf62fd3f57de01e1e1ecd6892",
+      "steps": [
+        {
+          "step": 1,
+          "sample_index": 11,
+          "loss": 1.6642823219299316,
+          "sample_indices_local": [
+            11
+          ],
+          "global_batch": 1,
+          "grad_norm": 95.80213165283203,
+          "lr": 5e-06,
+          "seconds": 75.92312231089454,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "1": 16232449536
+          }
+        },
+        {
+          "step": 2,
+          "sample_index": 2,
+          "loss": 1.5607538223266602,
+          "sample_indices_local": [
+            2
+          ],
+          "global_batch": 1,
+          "grad_norm": 3.1253106594085693,
+          "lr": 1e-05,
+          "seconds": 62.827307380968705,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "1": 16232449536
+          }
+        },
+        {
+          "step": 3,
+          "sample_index": 4,
+          "loss": 2.0961227416992188,
+          "sample_indices_local": [
+            4
+          ],
+          "global_batch": 1,
+          "grad_norm": 3.544133186340332,
+          "lr": 1e-05,
+          "seconds": 63.16651086404454,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "1": 16232449536
+          }
+        },
+        {
+          "step": 4,
+          "sample_index": 15,
+          "loss": 1.987597942352295,
+          "sample_indices_local": [
+            15
+          ],
+          "global_batch": 1,
+          "grad_norm": 2.447805166244507,
+          "lr": 1e-05,
+          "seconds": 63.34886966005433,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "1": 16232449536
+          }
+        },
+        {
+          "step": 5,
+          "sample_index": 1,
+          "loss": 1.150109887123108,
+          "sample_indices_local": [
+            1
+          ],
+          "global_batch": 1,
+          "grad_norm": 4.035040378570557,
+          "lr": 1e-05,
+          "seconds": 64.10468849400058,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "1": 16232449536
+          }
+        },
+        {
+          "step": 6,
+          "sample_index": 3,
+          "loss": 1.8283169269561768,
+          "sample_indices_local": [
+            3
+          ],
+          "global_batch": 1,
+          "grad_norm": 9.91723918914795,
+          "lr": 1e-05,
+          "seconds": 64.1408581379801,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "1": 16232449536
+          }
+        },
+        {
+          "step": 7,
+          "sample_index": 14,
+          "loss": 1.2918672561645508,
+          "sample_indices_local": [
+            14
+          ],
+          "global_batch": 1,
+          "grad_norm": 9.150386810302734,
+          "lr": 1e-05,
+          "seconds": 63.35631200298667,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "1": 16232449536
+          }
+        },
+        {
+          "step": 8,
+          "sample_index": 0,
+          "loss": 2.5513832569122314,
+          "sample_indices_local": [
+            0
+          ],
+          "global_batch": 1,
+          "grad_norm": 5.1096320152282715,
+          "lr": 1e-05,
+          "seconds": 63.22273890301585,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "1": 16232449536
+          }
+        },
+        {
+          "step": 9,
+          "sample_index": 12,
+          "loss": 1.8004611730575562,
+          "sample_indices_local": [
+            12
+          ],
+          "global_batch": 1,
+          "grad_norm": 4.1345133781433105,
+          "lr": 1e-05,
+          "seconds": 63.9366205080878,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "1": 16232449536
+          }
+        },
+        {
+          "step": 10,
+          "sample_index": 9,
+          "loss": 1.5174033641815186,
+          "sample_indices_local": [
+            9
+          ],
+          "global_batch": 1,
+          "grad_norm": 3.356900930404663,
+          "lr": 1e-05,
+          "seconds": 63.4105142490007,
+          "peak_allocated_bytes": 16232449536,
+          "peak_allocated_bytes_by_gpu": {
+            "1": 16232449536
+          }
+        }
+      ],
+      "evaluations": [],
+      "backend": "Official HF DTensor TP2+PEFT dense TP + independent grouped expert LoRA; installed official HF Flex Attention; resource-compatible kernel tiles; CPU base/optimizer and layer checkpointing; target-only logits",
+      "recipe": {
+        "attention": "official HF flex; d256 tile32, d512 tile16/32 with stage1",
+        "saved_tensors": "selective",
+        "pin_budget_gib_per_recomputed_layer": 1,
+        "gpus": 2,
+        "parallel": "Official HF DTensor TP2, DP1, CP1; CPU local shards and optimizer",
+        "global_batch": 1,
+        "accumulation": 1,
+        "vocab_tp": true,
+        "shared_mlp_chunk": 0
+      },
+      "official_Trainer": false,
+      "process_after_model_load": {
+        "VmHWM_bytes": 1223168000,
+        "VmRSS_bytes": 1223168000,
+        "RssAnon_bytes": 664621056,
+        "RssFile_bytes": 550154240,
+        "RssShmem_bytes": 8392704
+      },
+      "optimizer": "fresh FP32 AdamW on GPU or CPU according to placement; first LR5e-6 then1e-5; betas(.9,.95),eps1e-4,wd0,clip1 with FP32 norm (Native production default)",
+      "policy": "10 optimizer updates; first update excluded from throughput mean. Fixed16-example order repeats for20-example batch2 workload. Performance/memory only; no heldout/generation evaluation or adapter export.",
+      "benchmark_only": true,
+      "requested_steps": 10,
+      "placement": "base-gpu",
+      "activation_memory": "gpu",
+      "resident_layers": 0,
+      "checkpoint_input_memory": "cpu",
+      "expert_combine_chunk": 4096,
+      "placement_metadata": {
+        "status": "gpu_weights_placed",
+        "placement": "base-gpu",
+        "activation_memory": "gpu",
+        "context": 32768,
+        "resident_layers": 0,
+        "initial_adapter_sha256": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+        "local_frozen_bytes": 25244655616,
+        "local_trainable_bytes": 1195673600,
+        "cpu_offload": true,
+        "allocated_gib": 0.6875228881835938
+      },
+      "current_step": 10,
+      "loss": 1.5174033641815186,
+      "optimizer_updates": 10,
+      "final_adapter_sha256": "66b84af2f626c17d091330f58f6a44b7564a71e523ecf3e559ebfc3dd3a10321",
+      "replicated_final_adapter_sha256": "bc0f4277322b6533118cf3a5ddaa12ab5046308c115e759719339cf6920a9e78",
+      "elapsed_seconds": 648.8535368469311,
+      "gpu_peak_allocated_gib": 15.11764669418335,
+      "gpu_peak_allocated_gib_by_gpu": {
+        "1": 15.11764669418335
+      }
+    }
+  ]
+}

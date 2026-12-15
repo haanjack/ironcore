@@ -1,0 +1,580 @@
+{
+  "schema_version": 1,
+  "snapshot_date": "2026-10-12",
+  "matched_32k": {
+    "hardware": "2xRTX3090 (24GiB/GPU),96GiB cgroup RAM limit",
+    "model": "Gemma4 26B-A4B",
+    "context": 32768,
+    "parallel": "TP2,CP1,DP1",
+    "global_batch": 1,
+    "microbatch": 1,
+    "steps": 10,
+    "timed_steps": 9,
+    "attention": "same tuned HF Flex function and kernel options",
+    "precision": "BF16 frozen base,FP32 all-projection LoRA r8/alpha16,FP32 AdamW",
+    "input_sha256": "c0d62eb811e854d90fde419343bfce6e6e59bddaf62fd3f57de01e1e1ecd6892",
+    "initial_adapter_sha256": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+    "hf_seconds": 63.50545096613415,
+    "native_seconds": 62.54433821912648,
+    "hf_gib": 15.11764669418335,
+    "native_gib": 6.880890369415283,
+    "hf_selection": "Among complete10-update32K TP2 candidates within1% of the fastest warm mean, use the lowest allocated GPU memory; tie-break by speed. This explicit practical-equivalence rule does not claim statistical equivalence.",
+    "hf_completed_candidates": [
+      {
+        "id": "hf-official-tp2-dedup",
+        "seconds": 219.83785878531893,
+        "peak_gib": 13.150124073028564
+      },
+      {
+        "id": "hf-official-tp2-capacity-s32768-pin0-n10",
+        "seconds": 233.7901665853052,
+        "peak_gib": 13.150124073028564
+      },
+      {
+        "id": "hf-official-tp2-capacity-s32768-pin0-mlp512-n10",
+        "seconds": 239.53419593255967,
+        "peak_gib": 13.150124073028564
+      },
+      {
+        "id": "hf-official-tp2-resident-partial10-s32768-n10",
+        "seconds": 219.77995042242887,
+        "peak_gib": 21.436492443084717
+      },
+      {
+        "id": "hf-official-tp2-reinforce-s32768-batch1-resident0-activation-gpu-checkpoint-cpu-n10",
+        "seconds": 65.51764833268761,
+        "peak_gib": 21.78166627883911
+      },
+      {
+        "id": "hf-official-tp2-reinforce-s32768-batch1-resident0-activation-gpu-checkpoint-cpu-combine4096-n10",
+        "seconds": 63.50545096613415,
+        "peak_gib": 15.11764669418335
+      }
+    ],
+    "timing_details": {
+      "hf": {
+        "all_update_seconds": [
+          75.92312231089454,
+          62.827307380968705,
+          63.16651086404454,
+          63.367389070102945,
+          64.10468849400058,
+          64.1408581379801,
+          63.37226231000386,
+          63.222907681018114,
+          63.9366205080878,
+          63.4105142490007
+        ],
+        "warm_update_stdev_seconds": 0.4540289323287378,
+        "warm_min_seconds": 62.827307380968705,
+        "warm_max_seconds": 64.1408581379801,
+        "scope": "One10-update trial;within-run variability,not a confidence interval across independent runs",
+        "records": [
+          {
+            "step": 1,
+            "seconds": 75.92312231089454,
+            "loss": 1.6642823219299316,
+            "grad_norm": 95.80213165283203,
+            "peak_allocated_bytes": 16232449536
+          },
+          {
+            "step": 2,
+            "seconds": 62.827307380968705,
+            "loss": 1.5607538223266602,
+            "grad_norm": 3.1253106594085693,
+            "peak_allocated_bytes": 16232449536
+          },
+          {
+            "step": 3,
+            "seconds": 63.16651086404454,
+            "loss": 2.0961227416992188,
+            "grad_norm": 3.544133186340332,
+            "peak_allocated_bytes": 16232449536
+          },
+          {
+            "step": 4,
+            "seconds": 63.367389070102945,
+            "loss": 1.987597942352295,
+            "grad_norm": 2.447805166244507,
+            "peak_allocated_bytes": 16232449536
+          },
+          {
+            "step": 5,
+            "seconds": 64.10468849400058,
+            "loss": 1.150109887123108,
+            "grad_norm": 4.035040378570557,
+            "peak_allocated_bytes": 16232449536
+          },
+          {
+            "step": 6,
+            "seconds": 64.1408581379801,
+            "loss": 1.8283169269561768,
+            "grad_norm": 9.91723918914795,
+            "peak_allocated_bytes": 16232449536
+          },
+          {
+            "step": 7,
+            "seconds": 63.37226231000386,
+            "loss": 1.2918672561645508,
+            "grad_norm": 9.150386810302734,
+            "peak_allocated_bytes": 16232449536
+          },
+          {
+            "step": 8,
+            "seconds": 63.222907681018114,
+            "loss": 2.5513832569122314,
+            "grad_norm": 5.1096320152282715,
+            "peak_allocated_bytes": 16232449536
+          },
+          {
+            "step": 9,
+            "seconds": 63.9366205080878,
+            "loss": 1.8004611730575562,
+            "grad_norm": 4.1345133781433105,
+            "peak_allocated_bytes": 16232449536
+          },
+          {
+            "step": 10,
+            "seconds": 63.4105142490007,
+            "loss": 1.5174033641815186,
+            "grad_norm": 3.356900930404663,
+            "peak_allocated_bytes": 16232449536
+          }
+        ]
+      },
+      "ironcore": {
+        "all_update_seconds": [
+          85.59134899801575,
+          62.50927424407564,
+          62.30296374799218,
+          62.62054281809833,
+          62.44177680101711,
+          62.71696567500476,
+          62.929806155036204,
+          62.197025717934594,
+          62.45093869196717,
+          62.72975012101233
+        ],
+        "warm_update_stdev_seconds": 0.22856341836210867,
+        "warm_min_seconds": 62.197025717934594,
+        "warm_max_seconds": 62.929806155036204,
+        "scope": "One10-update trial;within-run variability,not a confidence interval across independent runs",
+        "records": [
+          {
+            "step": 1,
+            "seconds": 85.59134899801575,
+            "loss": 1.6733909845352173,
+            "grad_norm": 3.6947407722473145,
+            "peak_allocated_bytes": 7325429760
+          },
+          {
+            "step": 2,
+            "seconds": 62.50927424407564,
+            "loss": 1.558762788772583,
+            "grad_norm": 14.397208213806152,
+            "peak_allocated_bytes": 7349996544
+          },
+          {
+            "step": 3,
+            "seconds": 62.30296374799218,
+            "loss": 2.082672119140625,
+            "grad_norm": 3.4009313583374023,
+            "peak_allocated_bytes": 7349996544
+          },
+          {
+            "step": 4,
+            "seconds": 62.62054281809833,
+            "loss": 1.9819458723068237,
+            "grad_norm": 4.338803768157959,
+            "peak_allocated_bytes": 7388299776
+          },
+          {
+            "step": 5,
+            "seconds": 62.44177680101711,
+            "loss": 1.1495752334594727,
+            "grad_norm": 7.793278694152832,
+            "peak_allocated_bytes": 7388299776
+          },
+          {
+            "step": 6,
+            "seconds": 62.71696567500476,
+            "loss": 1.8279780149459839,
+            "grad_norm": 5.524352073669434,
+            "peak_allocated_bytes": 7388299776
+          },
+          {
+            "step": 7,
+            "seconds": 62.929806155036204,
+            "loss": 1.2897770404815674,
+            "grad_norm": 46.799644470214844,
+            "peak_allocated_bytes": 7388299776
+          },
+          {
+            "step": 8,
+            "seconds": 62.197025717934594,
+            "loss": 2.553009510040283,
+            "grad_norm": 5.13868522644043,
+            "peak_allocated_bytes": 7388299776
+          },
+          {
+            "step": 9,
+            "seconds": 62.45093869196717,
+            "loss": 1.8335760831832886,
+            "grad_norm": 6.015530109405518,
+            "peak_allocated_bytes": 7388299776
+          },
+          {
+            "step": 10,
+            "seconds": 62.72975012101233,
+            "loss": 1.5120761394500732,
+            "grad_norm": 2.8472464084625244,
+            "peak_allocated_bytes": 7388299776
+          }
+        ]
+      }
+    },
+    "recipes": {
+      "hf": {
+        "base": "Transformers + PEFT + official DTensor TP plan + custom CPU streaming loop",
+        "resident_layers": 0,
+        "internal_activations": "GPU during layer replay",
+        "checkpoint_inputs": "CPU",
+        "expert_output_combine_chunk": 4096
+      },
+      "ironcore": {
+        "weight_offload": true,
+        "optimizer_offload": true,
+        "optimizer_state_precision": "fp32",
+        "activation_spill": true,
+        "activation_spill_granularity": "full_layer",
+        "recompute_interval": 1,
+        "mlp_chunk_size": 512,
+        "expert_backend": "grouped",
+        "blockwise_backend": "triton",
+        "grouped_token_budget": 4096
+      }
+    }
+  },
+  "model_workloads_8k": [
+    {
+      "model": "135M",
+      "context": 8192,
+      "global_batch": 2,
+      "gpus": 2,
+      "hf": {
+        "seconds": 0.5770543643480374,
+        "gib": 0.9727034568786621,
+        "input": "ddf372cc2b488aecfdad7c98f2fc6bd20b26e6553f596443ed494df9203d8046",
+        "initial": "2ba04007b56bbe0a683d543e34c8b08dbd3bcdcfe9653f8f5577ed1ad324eedb",
+        "parallel": "DP2"
+      },
+      "native": {
+        "seconds": 0.5795380556438532,
+        "gib": 0.9122438430786133,
+        "input": "ddf372cc2b488aecfdad7c98f2fc6bd20b26e6553f596443ed494df9203d8046",
+        "initial": "2ba04007b56bbe0a683d543e34c8b08dbd3bcdcfe9653f8f5577ed1ad324eedb",
+        "parallel": "DP2"
+      }
+    },
+    {
+      "model": "1.7B",
+      "context": 8192,
+      "global_batch": 2,
+      "gpus": 2,
+      "hf": {
+        "seconds": 3.479877708777268,
+        "gib": 3.4663195610046387,
+        "input": "ddf372cc2b488aecfdad7c98f2fc6bd20b26e6553f596443ed494df9203d8046",
+        "initial": "4cbf0ef71a9df938f3342818eb10f97e0e9747406dc0f80383989057cf00b317",
+        "parallel": "TP2 (HF official DTensor/PEFT)"
+      },
+      "native": {
+        "seconds": 3.0607986734507397,
+        "gib": 3.344977855682373,
+        "input": "ddf372cc2b488aecfdad7c98f2fc6bd20b26e6553f596443ed494df9203d8046",
+        "initial": "4cbf0ef71a9df938f3342818eb10f97e0e9747406dc0f80383989057cf00b317",
+        "parallel": "TP2"
+      }
+    },
+    {
+      "model": "E2B (4.63B text)",
+      "context": 8192,
+      "global_batch": 2,
+      "gpus": 2,
+      "hf": {
+        "seconds": 5.142097050919094,
+        "gib": 12.235419750213623,
+        "input": "042105f89b9493a041de04b7897b6b64cf7cbc726f2e243284701b12beeffbca",
+        "initial": "be87ddbf66b9b07395c00df69f5bbef21fa163f9e50f7261a73e4c13240cf872",
+        "parallel": "DP2"
+      },
+      "native": {
+        "seconds": 5.023131027326195,
+        "gib": 11.547450065612793,
+        "input": "042105f89b9493a041de04b7897b6b64cf7cbc726f2e243284701b12beeffbca",
+        "initial": "be87ddbf66b9b07395c00df69f5bbef21fa163f9e50f7261a73e4c13240cf872",
+        "parallel": "DP2"
+      }
+    },
+    {
+      "model": "26B MoE",
+      "context": 8192,
+      "global_batch": 2,
+      "gpus": 2,
+      "hf": {
+        "seconds": 37.15174719142831,
+        "gib": 21.82578134536743,
+        "parallel": "TP2",
+        "source": "hf-official-tp2-reinforce-s8192-batch2-resident18-activation-gpu-n10",
+        "input": "2a720674067e4ad5f3399e8c438575334ad2444a68b516772b65cf391751e916",
+        "initial": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c"
+      },
+      "native": {
+        "seconds": 32.15141586914089,
+        "gib": 5.602387428283691,
+        "parallel": "TP2",
+        "input": "2a720674067e4ad5f3399e8c438575334ad2444a68b516772b65cf391751e916",
+        "initial": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+        "source": "26b-native-tp2-capacity-s8192-batch2-n10"
+      },
+      "hf_streaming_baseline": {
+        "seconds": 106.88961256555437,
+        "gib": 4.428623199462891,
+        "parallel": "TP2"
+      },
+      "hf_selection": "Within1% of fastest completed HF8K warm mean, lowest GPU memory; OOM/configuration failures preserved separately."
+    }
+  ],
+  "block_ablation_32k": [
+    {
+      "label": "MLP on / MoE on",
+      "id": "26b-native-tp2-matched-flex-batch1",
+      "seconds": 62.54433821912648,
+      "gib": 6.880890369415283,
+      "tokens_s": 523.9163277289155
+    },
+    {
+      "label": "MLP off / MoE on",
+      "id": "26b-native-tp2-capacity-s32768-mlp-off-n10",
+      "seconds": 56.61768935932519,
+      "gib": 7.141389846801758,
+      "tokens_s": 578.7590481136963
+    },
+    {
+      "label": "MLP on / MoE off",
+      "id": "26b-native-tp2-capacity-s32768-moe-off-n10",
+      "seconds": 57.905480104886614,
+      "gib": 15.74598741531372,
+      "tokens_s": 565.8877180647834
+    },
+    {
+      "label": "MLP off / MoE off",
+      "id": "26b-native-tp2-capacity-s32768-mlp-off-moe-off-n10",
+      "seconds": 53.88078554431235,
+      "gib": 16.001829147338867,
+      "tokens_s": 608.1574288305636
+    }
+  ],
+  "source_files": [
+    {
+      "case": "hf-official-tp2-reinforce-s32768-batch1-resident0-activation-gpu-checkpoint-cpu-combine4096-n10",
+      "file": "result.json",
+      "sha256": "74dfc604227c51fbe46344cdc054201bad4ddd177a7064bbbfa5a00a6141e342"
+    },
+    {
+      "case": "26b-native-tp2-matched-flex-batch1",
+      "file": "results.json",
+      "sha256": "f93a35da57de3442ba24d65c60a6d70707040a7503d2b0e3eec30391f802c4b6"
+    },
+    {
+      "case": "26b-native-tp2-capacity-s65536-n10",
+      "file": "results.json",
+      "sha256": "a41ddae7e415b5a85baf8d855e5e4558950b7616e35c19387e64d54000fb3fe5"
+    },
+    {
+      "case": "recompute-26b-tp2-s131072-i2-cpu-n10-v4",
+      "file": "results.json",
+      "sha256": "8c376247c43a74f1ce3f127ef1d66964ae3f8bcf8c742b72a0c5797eb9388f7f"
+    },
+    {
+      "case": "hf-official-tp2-reinforce-s8192-batch2-resident18-activation-gpu-n10",
+      "file": "result.json",
+      "sha256": "ab81c6867b202707f6d1288e058134fb5c9e345500454908fd7ff7b43ed5be00"
+    },
+    {
+      "case": "26b-native-tp2-capacity-s8192-batch2-n10",
+      "file": "results.json",
+      "sha256": "14626dd45b5554d3d9df2252b4bda5d3ad1f0c31d42b13deef94d0c5a7e00a85"
+    }
+  ],
+  "context_capacity": [
+    {
+      "context": 32768,
+      "hf": {
+        "status": "complete",
+        "updates": 10
+      },
+      "ironcore": {
+        "status": "complete",
+        "updates": 10,
+        "recompute_interval": 1,
+        "seconds": 62.54433821912648,
+        "gib": 6.880890369415283
+      }
+    },
+    {
+      "context": 65536,
+      "hf": {
+        "status": "oom",
+        "updates": 0,
+        "attempts": [
+          {
+            "id": "hf-official-tp2-capacity-s65536-n1",
+            "input_sha256": "b7d3e34abde1df2a47f056a35084f0a5733424aa5c4872f93d6e42ff9f4a3261",
+            "initial_adapter_sha256": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+            "stage": "backward",
+            "oom_events": {
+              "low": 0,
+              "high": 0,
+              "max": 20982,
+              "oom": 2,
+              "oom_kill": 1,
+              "oom_group_kill": 0
+            }
+          },
+          {
+            "id": "hf-official-tp2-capacity-s65536-pin0-n1",
+            "input_sha256": "b7d3e34abde1df2a47f056a35084f0a5733424aa5c4872f93d6e42ff9f4a3261",
+            "initial_adapter_sha256": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+            "stage": "backward",
+            "oom_events": {
+              "low": 0,
+              "high": 0,
+              "max": 18635,
+              "oom": 1,
+              "oom_kill": 1,
+              "oom_group_kill": 0
+            }
+          },
+          {
+            "id": "hf-official-tp2-capacity-s65536-pin0-mlp512-n1",
+            "input_sha256": "b7d3e34abde1df2a47f056a35084f0a5733424aa5c4872f93d6e42ff9f4a3261",
+            "initial_adapter_sha256": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+            "stage": "backward",
+            "oom_events": {
+              "low": 0,
+              "high": 0,
+              "max": 18501,
+              "oom": 1,
+              "oom_kill": 1,
+              "oom_group_kill": 0
+            }
+          },
+          {
+            "id": "hf-official-tp2-reinforce-s65536-batch1-resident0-activation-gpu-checkpoint-cpu-n10",
+            "status": "cuda_oom",
+            "input_sha256": "68c75b189c7c15956567c5bb783b39e0e7937b9d4387c249b24180ab4e2366f9",
+            "initial_adapter_sha256": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+            "stage": "forward",
+            "requested_updates": 10,
+            "checkpoint_input_memory": "cpu"
+          },
+          {
+            "id": "hf-official-tp2-reinforce-s65536-batch1-resident0-activation-gpu-checkpoint-cpu-combine4096-n10",
+            "status": "cuda_oom",
+            "input_sha256": "68c75b189c7c15956567c5bb783b39e0e7937b9d4387c249b24180ab4e2366f9",
+            "initial_adapter_sha256": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+            "stage": "backward",
+            "requested_updates": 10,
+            "checkpoint_input_memory": "cpu"
+          }
+        ]
+      },
+      "ironcore": {
+        "status": "complete",
+        "updates": 10,
+        "recompute_interval": 1,
+        "seconds": 158.99813972021607,
+        "gib": 10.236438751220703,
+        "input_sha256": "68c75b189c7c15956567c5bb783b39e0e7937b9d4387c249b24180ab4e2366f9",
+        "initial_adapter_sha256": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+        "all_update_seconds": [
+          174.06745611608494,
+          158.72808654606342,
+          158.03891044401098,
+          159.77370801300276,
+          159.16768323606811,
+          158.929307415965,
+          159.13878886797465,
+          158.66913426597603,
+          159.18419865390752,
+          159.35344003897626
+        ]
+      }
+    },
+    {
+      "context": 131072,
+      "hf": {
+        "status": "not_tested"
+      },
+      "ironcore": {
+        "id": "recompute-26b-tp2-s131072-i2-cpu-n10-v4",
+        "status": "complete",
+        "recompute_interval": 2,
+        "optimizer_updates": 10,
+        "all_update_seconds": [
+          585.9331548709888,
+          563.9776528669754,
+          563.2828336800449,
+          565.1273667690111,
+          563.4498489239486,
+          564.0581463910639,
+          562.5634265809786,
+          563.9032831769437,
+          562.3008145759813,
+          564.3909695029724
+        ],
+        "all_losses": [
+          1.7773363590240479,
+          1.6679092645645142,
+          2.098736524581909,
+          2.113156318664551,
+          1.1884106397628784,
+          1.934301495552063,
+          1.3213257789611816,
+          2.730339288711548,
+          1.9208152294158936,
+          1.5831520557403564
+        ],
+        "all_grad_norms": [
+          3.0237228870391846,
+          5.690874099731445,
+          7.1102986335754395,
+          3.187544822692871,
+          10.861892700195312,
+          3.435988426208496,
+          2.7745461463928223,
+          5.663465976715088,
+          9.023240089416504,
+          3.5606071949005127
+        ],
+        "peak_gpu_allocated_gib_per_gpu": 18.44418239593506,
+        "mean_warm_update_seconds": 563.6727047186578,
+        "input_sha256": "1d199779abe497ed1147c5c40c27ce5ab368e67bad573fe0d4b184d4fc175579",
+        "initial_adapter_sha256": "2ed9b092440ba8d342565953f8be0c70bbcbe57dbbbee3a57c386fb5d4a9e41c",
+        "updates": 10,
+        "seconds": 563.6727047186578,
+        "gib": 18.44418239593506
+      },
+      "scope": "Capacity trial with a loss-masked prefix extension; no new long-context quality evaluation."
+    }
+  ],
+  "notes": [
+    "Peak PyTorch allocated bytes, maximum over ranks; not total NVML device usage.",
+    "Warm update time averages updates 2-10 within a single trial, not independent repeat trials.",
+    "All 8K rows use two GPUs and global batch two; 32K and larger rows use global batch one.",
+    "HF 8K 26B selection uses resident18 layers; 32K uses resident0.",
+    "Historical interval1 128K host OOM is superseded by the successful interval2 trial.",
+    "Performance measurements do not establish time-to-convergence or task quality."
+  ]
+}

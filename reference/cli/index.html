@@ -1,0 +1,4028 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A from-scratch LLM training framework — pretraining, SFT, alignment (DPO/GRPO), parallelism, and offload.">
+      
+      
+      
+        <link rel="canonical" href="https://haanjack.github.io/ironcore/reference/cli/">
+      
+      
+        <link rel="prev" href="../">
+      
+      
+        <link rel="next" href="../parallelism/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>CLI - IronCore</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Sans+KR:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Noto Sans KR";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/portfolio.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#cli-guide" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="IronCore" class="md-header__button md-logo" aria-label="IronCore" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            IronCore
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              CLI
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/haanjack/ironcore" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ironcore
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="IronCore" class="md-nav__button md-logo" aria-label="IronCore" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    IronCore
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/haanjack/ironcore" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ironcore
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    포트폴리오
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실험 노트
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    실험 노트
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/gemma4-26b-32k/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 26B · 32K LoRA 비교
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/tinystories-training/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TinyStories 학습 검증
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../en/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    English
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    English
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../en/blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research notes
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Research notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../en/blog/gemma4-26b-32k/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 26B · 32K LoRA comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../en/blog/tinystories-training/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TinyStories training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guides/en/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    English
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    English
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/en/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/en/train/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prepare data and train
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/en/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Control memory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/en/multi-dataset-sft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-dataset SFT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/en/checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Save and resume
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/en/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/en/inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/en/rocm-wsl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ROCm on WSL2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guides/ko/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    한국어
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    한국어
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/ko/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    설치와 첫 실행
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/ko/train/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 준비와 학습
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/ko/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    메모리 조절
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/ko/multi-dataset-sft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    다중 데이터셋 SFT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/ko/checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    저장과 재개
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/ko/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    평가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/ko/inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    생성
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#core-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Core Commands
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Core Commands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#train-run-training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        train — Run Training
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#preprocess-preprocess-inspect-datasets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preprocess — Preprocess &amp; Inspect Datasets
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#config-data-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Config &amp; Data Tools
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Config &amp; Data Tools">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#config-check-validate-and-inspect-configs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        config-check — Validate and Inspect Configs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tokenize-tokenize-input-and-show-statistics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tokenize — Tokenize Input and Show Statistics
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checkpoint Tools
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Checkpoint Tools">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inspect-checkpoint-checkpoint-introspection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inspect-checkpoint — Checkpoint Introspection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#export-convert-to-huggingface-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        export — Convert to HuggingFace Format
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#generate-text-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        generate — Text Generation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#experiment-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experiment Tools
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Experiment Tools">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#track-configure-logging-backends" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        track — Configure Logging Backends
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#evaluate-run-evaluation-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evaluate — Run Evaluation Benchmarks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify-step-single-step-loss-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        verify-step — Single Step Loss Verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify-parity-parallelism-correctness-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        verify-parity — Parallelism Correctness Verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profile-profile-training-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        profile — Profile Training Runs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profile-mfu-mfu-profiling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        profile-mfu — MFU Profiling
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#analyze-scaling-scaling-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        analyze-scaling — Scaling Analysis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gen-report-generate-experiment-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        gen-report — Generate Experiment Reports
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mini-model-configs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mini Model Configs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#experiment-configs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experiment Configs
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../lora/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LoRA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../offload/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offload
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../alignment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alignment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rewards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rewards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../models/gemma4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 text
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../developer/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/trainers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trainers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/optimizer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimizer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../developer/design/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/design/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/design/alignment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alignment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/design/kv-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KV cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/design/optimizer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimizer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/design/models-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models and layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/design/checkpointing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Checkpointing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/design/offload/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offload
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/ci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI/CD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../validation/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Validation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resource comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation/learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SFT learning quality
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#core-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Core Commands
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Core Commands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#train-run-training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        train — Run Training
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#preprocess-preprocess-inspect-datasets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preprocess — Preprocess &amp; Inspect Datasets
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#config-data-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Config &amp; Data Tools
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Config &amp; Data Tools">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#config-check-validate-and-inspect-configs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        config-check — Validate and Inspect Configs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tokenize-tokenize-input-and-show-statistics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tokenize — Tokenize Input and Show Statistics
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checkpoint Tools
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Checkpoint Tools">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inspect-checkpoint-checkpoint-introspection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inspect-checkpoint — Checkpoint Introspection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#export-convert-to-huggingface-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        export — Convert to HuggingFace Format
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#generate-text-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        generate — Text Generation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#experiment-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experiment Tools
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Experiment Tools">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#track-configure-logging-backends" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        track — Configure Logging Backends
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#evaluate-run-evaluation-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evaluate — Run Evaluation Benchmarks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify-step-single-step-loss-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        verify-step — Single Step Loss Verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify-parity-parallelism-correctness-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        verify-parity — Parallelism Correctness Verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profile-profile-training-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        profile — Profile Training Runs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profile-mfu-mfu-profiling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        profile-mfu — MFU Profiling
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#analyze-scaling-scaling-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        analyze-scaling — Scaling Analysis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gen-report-generate-experiment-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        gen-report — Generate Experiment Reports
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mini-model-configs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mini Model Configs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#experiment-configs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experiment Configs
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="cli-guide">CLI Guide<a class="headerlink" href="#cli-guide" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p><strong>Reference.</strong> This page defines settings and supported behavior. The <a href="../../guides/en/">user guide</a> explains the task workflow.</p>
+</blockquote>
+<p>IronCore provides 15 subcommands. Run <code>ironcore --help</code> for the full list.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ironcore &lt;command&gt; [options]
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#train-run-training"><code>train</code></a></td>
+<td>Run training (pretrain, SFT, FIM, DPO, GRPO)</td>
+</tr>
+<tr>
+<td><a href="#preprocess-preprocess-inspect-datasets"><code>preprocess</code></a></td>
+<td>Tokenize and serialize datasets; inspect integrity</td>
+</tr>
+<tr>
+<td><a href="#config-check-validate-and-inspect-configs"><code>config-check</code></a></td>
+<td>Validate configs, diff two configs, show resolved YAML</td>
+</tr>
+<tr>
+<td><a href="#tokenize-tokenize-input-and-show-statistics"><code>tokenize</code></a></td>
+<td>Tokenize input text or files, show statistics</td>
+</tr>
+<tr>
+<td><a href="#inspect-checkpoint-checkpoint-introspection"><code>inspect-checkpoint</code></a></td>
+<td>Inspect checkpoint contents, compare two checkpoints</td>
+</tr>
+<tr>
+<td><a href="#export-convert-to-huggingface-format"><code>export</code></a></td>
+<td>Convert IronCore checkpoints to HuggingFace format</td>
+</tr>
+<tr>
+<td><a href="#generate-text-generation"><code>generate</code></a></td>
+<td>Interactive REPL or one-shot text generation</td>
+</tr>
+<tr>
+<td><a href="#track-configure-logging-backends"><code>track</code></a></td>
+<td>Patch YAML config with logging backend settings</td>
+</tr>
+<tr>
+<td><a href="#evaluate-run-evaluation-benchmarks"><code>evaluate</code></a></td>
+<td>Run eval benchmarks against a checkpoint</td>
+</tr>
+<tr>
+<td><a href="#verify-step-single-step-loss-verification"><code>verify-step</code></a></td>
+<td>Run 1 training step, report loss</td>
+</tr>
+<tr>
+<td><a href="#verify-parity-parallelism-correctness-verification"><code>verify-parity</code></a></td>
+<td>Compare loss curves across TP/DP/FSDP configs</td>
+</tr>
+<tr>
+<td><a href="#profile-profile-training-runs"><code>profile</code></a></td>
+<td>Profile training with mode presets</td>
+</tr>
+<tr>
+<td><a href="#profile-mfu-mfu-profiling"><code>profile-mfu</code></a></td>
+<td>Measure Model FLOP Utilization</td>
+</tr>
+<tr>
+<td><a href="#analyze-scaling-scaling-analysis"><code>analyze-scaling</code></a></td>
+<td>Run multi-scale training, fit scaling laws</td>
+</tr>
+<tr>
+<td><a href="#gen-report-generate-experiment-reports"><code>gen-report</code></a></td>
+<td>Generate markdown experiment reports</td>
+</tr>
+</tbody>
+</table>
+<h2 id="core-commands">Core Commands<a class="headerlink" href="#core-commands" title="Permanent link">&para;</a></h2>
+<h3 id="train-run-training"><code>train</code> — Run Training<a class="headerlink" href="#train-run-training" title="Permanent link">&para;</a></h3>
+<p>Starts a training run from a YAML config. Supports pretraining, SFT, FIM, DPO, and GRPO.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Single GPU</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ironcore<span class="w"> </span>train<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Tensor Parallel (2 GPUs)</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>torchrun<span class="w"> </span>--nproc_per_node<span class="w"> </span><span class="m">2</span><span class="w"> </span>-m<span class="w"> </span>ironcore<span class="w"> </span>train<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># Multi-node</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>torchrun<span class="w"> </span>--nproc_per_node<span class="w"> </span><span class="m">8</span><span class="w"> </span>--nnodes<span class="w"> </span><span class="m">2</span><span class="w"> </span>--node_rank<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span>--master_addr<span class="w"> </span>&lt;IP&gt;<span class="w"> </span>--master_port<span class="w"> </span><span class="m">29500</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span>-m<span class="w"> </span>ironcore<span class="w"> </span>train<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Path to training config YAML</td>
+</tr>
+</tbody>
+</table>
+<h3 id="preprocess-preprocess-inspect-datasets"><code>preprocess</code> — Preprocess &amp; Inspect Datasets<a class="headerlink" href="#preprocess-preprocess-inspect-datasets" title="Permanent link">&para;</a></h3>
+<p>Tokenizes and serializes datasets for training. Optional inspection mode checks integrity and prints statistics.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Preprocess only</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ironcore<span class="w"> </span>preprocess<span class="w"> </span>--config<span class="w"> </span>configs/data/pretrain_example.yaml
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Preprocess then inspect</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>ironcore<span class="w"> </span>preprocess<span class="w"> </span>--config<span class="w"> </span>configs/data/pretrain_example.yaml<span class="w"> </span>--inspect
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># Inspect existing preprocessed files</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>ironcore<span class="w"> </span>preprocess<span class="w"> </span>--config<span class="w"> </span>configs/data/pretrain_example.yaml<span class="w"> </span>--only-inspect
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="c1"># Inspect with sample preview</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>ironcore<span class="w"> </span>preprocess<span class="w"> </span>--config<span class="w"> </span>configs/data/pretrain_example.yaml<span class="w"> </span>--only-inspect<span class="w"> </span>--preview<span class="w"> </span><span class="m">5</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Path to data config YAML</td>
+</tr>
+<tr>
+<td><code>--inspect</code></td>
+<td>No</td>
+<td>Run inspection after preprocessing</td>
+</tr>
+<tr>
+<td><code>--only-inspect</code></td>
+<td>No</td>
+<td>Skip preprocessing, inspect only</td>
+</tr>
+<tr>
+<td><code>--preview</code></td>
+<td>No</td>
+<td>Number of samples to preview (implies <code>--inspect</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="config-data-tools">Config &amp; Data Tools<a class="headerlink" href="#config-data-tools" title="Permanent link">&para;</a></h2>
+<h3 id="config-check-validate-and-inspect-configs"><code>config-check</code> — Validate and Inspect Configs<a class="headerlink" href="#config-check-validate-and-inspect-configs" title="Permanent link">&para;</a></h3>
+<p>Validates a training config, showing pass/fail for each check. Supports diffing two configs and printing the fully resolved YAML.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Validate a config</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ironcore<span class="w"> </span>config-check<span class="w"> </span>--config<span class="w"> </span>configs/pretrain_micro.yaml
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Show resolved config as YAML</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>ironcore<span class="w"> </span>config-check<span class="w"> </span>--config<span class="w"> </span>configs/pretrain_micro.yaml<span class="w"> </span>--show
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Diff two configs</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>ironcore<span class="w"> </span>config-check<span class="w"> </span>--config<span class="w"> </span>configs/pretrain_micro.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span>--diff<span class="w"> </span>configs/pretrain_tiny.yaml
+</code></pre></div>
+<p>Validation checks: <code>train_steps &gt; 0</code>, world size vs TP size, batch size consistency, TP head divisibility, positional embedding type, optimizer/FSDP compatibility.</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Path to training config YAML</td>
+</tr>
+<tr>
+<td><code>--diff</code></td>
+<td>No</td>
+<td>Second config path to compare against</td>
+</tr>
+<tr>
+<td><code>--show</code></td>
+<td>No</td>
+<td>Print full resolved config as YAML</td>
+</tr>
+<tr>
+<td><code>--validate-only</code></td>
+<td>No</td>
+<td>Only validate, suppress output</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tokenize-tokenize-input-and-show-statistics"><code>tokenize</code> — Tokenize Input and Show Statistics<a class="headerlink" href="#tokenize-tokenize-input-and-show-statistics" title="Permanent link">&para;</a></h3>
+<p>Tokenizes input text or a file and reports token statistics. Useful for data prep and debugging tokenizer config.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Tokenize a string</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ironcore<span class="w"> </span>tokenize<span class="w"> </span>--config<span class="w"> </span>configs/pretrain_micro.yaml<span class="w"> </span>--input<span class="w"> </span><span class="s2">"Hello world"</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Tokenize a file</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>ironcore<span class="w"> </span>tokenize<span class="w"> </span>--config<span class="w"> </span>configs/pretrain_micro.yaml<span class="w"> </span>--input<span class="w"> </span>data/sample.txt
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># Show per-token breakdown</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>ironcore<span class="w"> </span>tokenize<span class="w"> </span>--config<span class="w"> </span>configs/pretrain_micro.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span>--input<span class="w"> </span><span class="s2">"Hello world"</span><span class="w"> </span>--show-tokens
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="c1"># Show sequence length histogram</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>ironcore<span class="w"> </span>tokenize<span class="w"> </span>--config<span class="w"> </span>configs/pretrain_micro.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">    </span>--input<span class="w"> </span>data/sample.txt<span class="w"> </span>--histogram
+</code></pre></div>
+<p>Output includes: vocab size, padded vocab size, total tokens, unique tokens, tokens/line (avg/min/max/median), compression ratio (bytes/token).</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Path to training config YAML</td>
+</tr>
+<tr>
+<td><code>--input</code></td>
+<td>Yes</td>
+<td>Text file path or literal string</td>
+</tr>
+<tr>
+<td><code>--show-tokens</code></td>
+<td>No</td>
+<td>Display per-token breakdown</td>
+</tr>
+<tr>
+<td><code>--histogram</code></td>
+<td>No</td>
+<td>Show sequence length histogram</td>
+</tr>
+</tbody>
+</table>
+<h2 id="checkpoint-tools">Checkpoint Tools<a class="headerlink" href="#checkpoint-tools" title="Permanent link">&para;</a></h2>
+<h3 id="inspect-checkpoint-checkpoint-introspection"><code>inspect-checkpoint</code> — Checkpoint Introspection<a class="headerlink" href="#inspect-checkpoint-checkpoint-introspection" title="Permanent link">&para;</a></h3>
+<p>Inspects checkpoint contents: format, parameter count, dtypes, training step, architecture. Supports comparing two checkpoints with per-tensor weight diffs.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Basic inspection</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ironcore<span class="w"> </span>inspect-checkpoint<span class="w"> </span>--path<span class="w"> </span>models/my_run
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># Verbose: show per-layer stats</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>ironcore<span class="w"> </span>inspect-checkpoint<span class="w"> </span>--path<span class="w"> </span>models/my_run<span class="w"> </span>--verbose
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="c1"># Compare two checkpoints</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>ironcore<span class="w"> </span>inspect-checkpoint<span class="w"> </span>--path<span class="w"> </span>models/run_a<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span>--compare<span class="w"> </span>models/run_b
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="c1"># Machine-readable output</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>ironcore<span class="w"> </span>inspect-checkpoint<span class="w"> </span>--path<span class="w"> </span>models/my_run<span class="w"> </span>--json
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--path</code></td>
+<td>Yes</td>
+<td>Path to checkpoint directory</td>
+</tr>
+<tr>
+<td><code>--compare</code></td>
+<td>No</td>
+<td>Second checkpoint for weight diff comparison</td>
+</tr>
+<tr>
+<td><code>--verbose</code></td>
+<td>No</td>
+<td>Show per-layer weight stats</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>No</td>
+<td>Machine-readable JSON output</td>
+</tr>
+</tbody>
+</table>
+<h3 id="export-convert-to-huggingface-format"><code>export</code> — Convert to HuggingFace Format<a class="headerlink" href="#export-convert-to-huggingface-format" title="Permanent link">&para;</a></h3>
+<p>Exports an IronCore checkpoint to HuggingFace format (safetensors or pytorch). Generates <code>config.json</code> and weight files compatible with <code>transformers</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Export to safetensors (default)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>ironcore<span class="w"> </span><span class="nb">export</span><span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span>--checkpoint<span class="w"> </span>models/my_run<span class="w"> </span>--output-dir<span class="w"> </span>exported_model
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1"># Export as pytorch format</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>ironcore<span class="w"> </span><span class="nb">export</span><span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">    </span>--checkpoint<span class="w"> </span>models/my_run<span class="w"> </span>--output-dir<span class="w"> </span>exported_model<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span>--format<span class="w"> </span>pytorch
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="c1"># With sharding (256 MB per shard)</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>ironcore<span class="w"> </span><span class="nb">export</span><span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">    </span>--checkpoint<span class="w"> </span>models/my_run<span class="w"> </span>--output-dir<span class="w"> </span>exported_model<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">    </span>--shard-size<span class="w"> </span><span class="m">256</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="c1"># Specify target architecture</span>
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>ironcore<span class="w"> </span><span class="nb">export</span><span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="w">    </span>--checkpoint<span class="w"> </span>models/my_run<span class="w"> </span>--output-dir<span class="w"> </span>exported_model<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="w">    </span>--architecture<span class="w"> </span>qwen2
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Path to training config YAML</td>
+</tr>
+<tr>
+<td><code>--checkpoint</code></td>
+<td>No</td>
+<td>Checkpoint path (overrides <code>trainer.model_path</code>)</td>
+</tr>
+<tr>
+<td><code>--output-dir</code></td>
+<td>Yes</td>
+<td>Output directory for HuggingFace checkpoint</td>
+</tr>
+<tr>
+<td><code>--format</code></td>
+<td>No</td>
+<td><code>safetensors</code> (default) or <code>pytorch</code></td>
+</tr>
+<tr>
+<td><code>--shard-size</code></td>
+<td>No</td>
+<td>Shard size in MB (no sharding if omitted)</td>
+</tr>
+<tr>
+<td><code>--architecture</code></td>
+<td>No</td>
+<td>Target architecture (auto-detect if omitted)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="generate-text-generation"><code>generate</code> — Text Generation<a class="headerlink" href="#generate-text-generation" title="Permanent link">&para;</a></h3>
+<p>Loads a checkpoint and generates text. Supports one-shot mode (<code>--prompt</code>) or interactive REPL. Chat template mode for instruction-tuned models.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># One-shot generation</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>ironcore<span class="w"> </span>generate<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span>--checkpoint<span class="w"> </span>models/my_run<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span>--prompt<span class="w"> </span><span class="s2">"The meaning of life is"</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="c1"># Interactive REPL (no --prompt)</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>ironcore<span class="w"> </span>generate<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span>--checkpoint<span class="w"> </span>models/my_run
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="c1"># Chat template mode</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>ironcore<span class="w"> </span>generate<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="w">    </span>--checkpoint<span class="w"> </span>models/my_run<span class="w"> </span>--chat<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="w">    </span>--system-prompt<span class="w"> </span><span class="s2">"You are a helpful assistant."</span>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="c1"># Sampling controls</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>ironcore<span class="w"> </span>generate<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="w">    </span>--checkpoint<span class="w"> </span>models/my_run<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="w">    </span>--prompt<span class="w"> </span><span class="s2">"Once upon a time"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="w">    </span>--temperature<span class="w"> </span><span class="m">0</span>.8<span class="w"> </span>--top-p<span class="w"> </span><span class="m">0</span>.95<span class="w"> </span>--top-k<span class="w"> </span><span class="m">50</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a><span class="w">    </span>--max-new-tokens<span class="w"> </span><span class="m">256</span>
+</code></pre></div>
+<p>REPL controls: type <code>quit</code>, <code>exit</code>, or <code>q</code> to exit. Ctrl-C also exits.</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Path to training config YAML</td>
+</tr>
+<tr>
+<td><code>--checkpoint</code></td>
+<td>No</td>
+<td>Checkpoint path (overrides <code>trainer.model_path</code>)</td>
+</tr>
+<tr>
+<td><code>--prompt</code></td>
+<td>No</td>
+<td>Prompt text (omit for interactive REPL)</td>
+</tr>
+<tr>
+<td><code>--max-new-tokens</code></td>
+<td>No</td>
+<td>Max tokens to generate (default: <code>128</code>)</td>
+</tr>
+<tr>
+<td><code>--temperature</code></td>
+<td>No</td>
+<td>Sampling temperature (default: <code>1.0</code>)</td>
+</tr>
+<tr>
+<td><code>--top-p</code></td>
+<td>No</td>
+<td>Top-p (nucleus) sampling (default: <code>1.0</code>)</td>
+</tr>
+<tr>
+<td><code>--top-k</code></td>
+<td>No</td>
+<td>Top-k sampling (default: <code>0</code>, disabled)</td>
+</tr>
+<tr>
+<td><code>--no-sample</code></td>
+<td>No</td>
+<td>Use greedy decoding</td>
+</tr>
+<tr>
+<td><code>--system-prompt</code></td>
+<td>No</td>
+<td>System prompt for chat mode</td>
+</tr>
+<tr>
+<td><code>--chat</code></td>
+<td>No</td>
+<td>Enable chat template mode</td>
+</tr>
+</tbody>
+</table>
+<h2 id="experiment-tools">Experiment Tools<a class="headerlink" href="#experiment-tools" title="Permanent link">&para;</a></h2>
+<h3 id="track-configure-logging-backends"><code>track</code> — Configure Logging Backends<a class="headerlink" href="#track-configure-logging-backends" title="Permanent link">&para;</a></h3>
+<p>Patches a training config YAML with logging backend settings. Supports TensorBoard, MLflow, and WandB. This only modifies the config file; the actual backend initialization happens when training starts.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Interactive mode (prompts for each backend)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>ironcore<span class="w"> </span>track<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># Non-interactive: enable specific backends</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>ironcore<span class="w"> </span>track<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span>--backends<span class="w"> </span>wandb,tensorboard
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="c1"># With backend-specific options</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>ironcore<span class="w"> </span>track<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">    </span>--backends<span class="w"> </span>wandb<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">    </span>--wandb-project<span class="w"> </span>my-project<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">    </span>--wandb-entity<span class="w"> </span>my-team
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="c1"># Write patched config to file</span>
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>ironcore<span class="w"> </span>track<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="w">    </span>--backends<span class="w"> </span>wandb<span class="w"> </span>--wandb-project<span class="w"> </span>my-project<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="w">    </span>--output<span class="w"> </span>configs/example_tracked.yaml
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Path to training config YAML</td>
+</tr>
+<tr>
+<td><code>--backends</code></td>
+<td>No</td>
+<td>Comma-separated: <code>tensorboard</code>, <code>mlflow</code>, <code>wandb</code>. Interactive if omitted</td>
+</tr>
+<tr>
+<td><code>--wandb-project</code></td>
+<td>No</td>
+<td>WandB project name</td>
+</tr>
+<tr>
+<td><code>--wandb-entity</code></td>
+<td>No</td>
+<td>WandB entity/username</td>
+</tr>
+<tr>
+<td><code>--wandb-name</code></td>
+<td>No</td>
+<td>WandB run name</td>
+</tr>
+<tr>
+<td><code>--mlflow-uri</code></td>
+<td>No</td>
+<td>MLflow tracking URI</td>
+</tr>
+<tr>
+<td><code>--mlflow-experiment</code></td>
+<td>No</td>
+<td>MLflow experiment name</td>
+</tr>
+<tr>
+<td><code>--tensorboard-dir</code></td>
+<td>No</td>
+<td>TensorBoard log directory</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td>No</td>
+<td>Write patched config to file (default: print snippet to stdout)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="evaluate-run-evaluation-benchmarks"><code>evaluate</code> — Run Evaluation Benchmarks<a class="headerlink" href="#evaluate-run-evaluation-benchmarks" title="Permanent link">&para;</a></h3>
+<p>Runs evaluation tasks against a trained checkpoint. Launches a training subprocess with <code>train_steps=0</code> and eval enabled.</p>
+<p>HellaSwag reports Accuracy as a percentage, with the number of correct answers and evaluated questions. Each question is scored by choosing the ending with the lowest average token loss, including EOS.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Default: HellaSwag</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>ironcore<span class="w"> </span>evaluate<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span>--checkpoint<span class="w"> </span>models/my_run
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># Custom task and sample count</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>ironcore<span class="w"> </span>evaluate<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span>--task<span class="w"> </span>hellaswag<span class="w"> </span>--num-samples<span class="w"> </span><span class="m">500</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="c1"># Save results to JSON</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>ironcore<span class="w"> </span>evaluate<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">    </span>--checkpoint<span class="w"> </span>models/my_run<span class="w"> </span>--output<span class="w"> </span>eval_results.json
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Path to training config YAML</td>
+</tr>
+<tr>
+<td><code>--checkpoint</code></td>
+<td>No</td>
+<td>Checkpoint path (overrides <code>trainer.model_path</code>)</td>
+</tr>
+<tr>
+<td><code>--task</code></td>
+<td>No</td>
+<td>Eval task name (default: <code>hellaswag</code>)</td>
+</tr>
+<tr>
+<td><code>--num-samples</code></td>
+<td>No</td>
+<td>Number of evaluation samples</td>
+</tr>
+<tr>
+<td><code>--batch-size</code></td>
+<td>No</td>
+<td>Evaluation batch size</td>
+</tr>
+<tr>
+<td><code>--dataset-arrow</code></td>
+<td>No</td>
+<td>Local Arrow file for the benchmark's validation split</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td>No</td>
+<td>Output file for results JSON</td>
+</tr>
+</tbody>
+</table>
+<h3 id="verify-step-single-step-loss-verification"><code>verify-step</code> — Single Step Loss Verification<a class="headerlink" href="#verify-step-single-step-loss-verification" title="Permanent link">&para;</a></h3>
+<p>Runs exactly 1 training step and reports loss, grad norm, and timing. Useful for debugging and regression testing.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Basic 1-step verification</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>ironcore<span class="w"> </span>verify-step<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="c1"># With reference loss comparison</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>ironcore<span class="w"> </span>verify-step<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span>--reference-loss<span class="w"> </span><span class="m">10</span>.5432<span class="w"> </span>--tolerance<span class="w"> </span><span class="m">0</span>.01
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="c1"># Verbose output (timing, memory, throughput)</span>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>ironcore<span class="w"> </span>verify-step<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span>--verbose
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="c1"># Save results to JSON</span>
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>ironcore<span class="w"> </span>verify-step<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="w">    </span>--verbose<span class="w"> </span>--output<span class="w"> </span>step_result.json
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Path to training config YAML</td>
+</tr>
+<tr>
+<td><code>--reference-loss</code></td>
+<td>No</td>
+<td>Expected loss for comparison</td>
+</tr>
+<tr>
+<td><code>--tolerance</code></td>
+<td>No</td>
+<td>Acceptable difference (default: <code>0.01</code>)</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td>No</td>
+<td>Output file for results JSON</td>
+</tr>
+<tr>
+<td><code>--verbose</code></td>
+<td>No</td>
+<td>Print grad norm, timing, throughput</td>
+</tr>
+</tbody>
+</table>
+<h3 id="verify-parity-parallelism-correctness-verification"><code>verify-parity</code> — Parallelism Correctness Verification<a class="headerlink" href="#verify-parity-parallelism-correctness-verification" title="Permanent link">&para;</a></h3>
+<p>Compares loss curves across different parallelism configurations using the same seed. Verifies that TP, DP, and FSDP produce numerically equivalent results.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Verify TP=1 matches TP=2 (default)</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>ironcore<span class="w"> </span>verify-parity<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span>--num-steps<span class="w"> </span><span class="m">10</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># Verify FSDP on vs off</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>ironcore<span class="w"> </span>verify-parity<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span>--mode<span class="w"> </span>fsdp
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="c1"># Custom TP sizes and tolerance</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>ironcore<span class="w"> </span>verify-parity<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">    </span>--mode<span class="w"> </span>tp<span class="w"> </span>--tp-sizes<span class="w"> </span><span class="m">1</span>,2<span class="w"> </span>--tolerance<span class="w"> </span>1e-5<span class="w"> </span>--num-steps<span class="w"> </span><span class="m">20</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="c1"># Save results</span>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>ironcore<span class="w"> </span>verify-parity<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span>--output<span class="w"> </span>parity_results.json
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Base training config YAML</td>
+</tr>
+<tr>
+<td><code>--mode</code></td>
+<td>No</td>
+<td><code>tp</code>, <code>dp</code>, or <code>fsdp</code> (default: <code>tp</code>)</td>
+</tr>
+<tr>
+<td><code>--tp-sizes</code></td>
+<td>No</td>
+<td>Comma-separated TP sizes for <code>tp</code> mode (default: <code>1,2</code>)</td>
+</tr>
+<tr>
+<td><code>--num-steps</code></td>
+<td>No</td>
+<td>Steps per run (default: <code>10</code>)</td>
+</tr>
+<tr>
+<td><code>--tolerance</code></td>
+<td>No</td>
+<td>Max acceptable loss difference (default: <code>1e-5</code>)</td>
+</tr>
+<tr>
+<td><code>--seed</code></td>
+<td>No</td>
+<td>Random seed (default: <code>42</code>)</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td>No</td>
+<td>Output file for results JSON</td>
+</tr>
+</tbody>
+</table>
+<h3 id="profile-profile-training-runs"><code>profile</code> — Profile Training Runs<a class="headerlink" href="#profile-profile-training-runs" title="Permanent link">&para;</a></h3>
+<p>Wrapper around IronCore's built-in profiler with four mode presets.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Quick: layer timing only</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>ironcore<span class="w"> </span>profile<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span>--mode<span class="w"> </span>quick
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="c1"># Full: all profilers + traces</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>ironcore<span class="w"> </span>profile<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span>--mode<span class="w"> </span>full
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="c1"># Communication profiling only</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>ironcore<span class="w"> </span>profile<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span>--mode<span class="w"> </span>comm
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="c1"># Memory profiling</span>
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>ironcore<span class="w"> </span>profile<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span>--mode<span class="w"> </span>memory
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="c1"># Custom window</span>
+<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>ironcore<span class="w"> </span>profile<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a><span class="w">    </span>--start-step<span class="w"> </span><span class="m">10</span><span class="w"> </span>--end-step<span class="w"> </span><span class="m">20</span><span class="w"> </span>--mode<span class="w"> </span>full
+</code></pre></div>
+<p>Mode presets:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Features Enabled</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>quick</code></td>
+<td>Layer timing</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>Layer timing, torch profiler, GPU profiler, comm profiler, memory snapshot, Chrome trace, CSV export</td>
+</tr>
+<tr>
+<td><code>comm</code></td>
+<td>Communication profiler only</td>
+</tr>
+<tr>
+<td><code>memory</code></td>
+<td>Memory snapshot + OOM monitor</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Path to training config YAML</td>
+</tr>
+<tr>
+<td><code>--mode</code></td>
+<td>No</td>
+<td><code>quick</code>, <code>full</code>, <code>comm</code>, <code>memory</code> (default: <code>quick</code>)</td>
+</tr>
+<tr>
+<td><code>--start-step</code></td>
+<td>No</td>
+<td>Step to start profiling (default: <code>5</code>)</td>
+</tr>
+<tr>
+<td><code>--end-step</code></td>
+<td>No</td>
+<td>Step to end profiling (default: <code>7</code>)</td>
+</tr>
+<tr>
+<td><code>--output-dir</code></td>
+<td>No</td>
+<td>Output directory (default: <code>./logs/profile/</code>)</td>
+</tr>
+<tr>
+<td><code>--ranks</code></td>
+<td>No</td>
+<td>Comma-separated ranks to profile (default: <code>0</code>)</td>
+</tr>
+<tr>
+<td><code>--train-steps</code></td>
+<td>No</td>
+<td>Override total training steps (default: <code>end_step + 2</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="profile-mfu-mfu-profiling"><code>profile-mfu</code> — MFU Profiling<a class="headerlink" href="#profile-mfu-mfu-profiling" title="Permanent link">&para;</a></h3>
+<p>Measures Model FLOP Utilization: achieved TFLOPS/s divided by hardware peak. Runs a warmup window followed by a measurement window.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># Default: 3 warmup + 5 measure steps</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>ironcore<span class="w"> </span>profile-mfu<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="c1"># Custom windows and hardware peak</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>ironcore<span class="w"> </span>profile-mfu<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">    </span>--warmup-steps<span class="w"> </span><span class="m">5</span><span class="w"> </span>--measure-steps<span class="w"> </span><span class="m">10</span><span class="w"> </span>--hardware-peak<span class="w"> </span><span class="m">35</span>.6
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="c1"># Compare against previous run</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>ironcore<span class="w"> </span>profile-mfu<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="w">    </span>--compare<span class="w"> </span>previous_mfu.json<span class="w"> </span>--output<span class="w"> </span>current_mfu.json
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Path to training config YAML</td>
+</tr>
+<tr>
+<td><code>--warmup-steps</code></td>
+<td>No</td>
+<td>Warmup steps before measurement (default: <code>3</code>)</td>
+</tr>
+<tr>
+<td><code>--measure-steps</code></td>
+<td>No</td>
+<td>Steps to measure (default: <code>5</code>)</td>
+</tr>
+<tr>
+<td><code>--hardware-peak</code></td>
+<td>No</td>
+<td>Hardware peak TFLOPS/s (default: <code>35.6</code> for RTX 3090 bf16)</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td>No</td>
+<td>Output file for MFU results JSON</td>
+</tr>
+<tr>
+<td><code>--compare</code></td>
+<td>No</td>
+<td>Previous MFU results JSON for comparison</td>
+</tr>
+</tbody>
+</table>
+<p>Output example:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>MFU Profile Results
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>=======================================================
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>  Model:          gpt2-small (~124,438,272 params)
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>  Config:         TP=1, batch=128, seq=1024
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>  Hardware Peak:  35.6 TFLOPS/s
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>  Avg step time:  0.2340s (5 steps)
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>  Tokens/step:    131,072
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>  Throughput:     560,000 tokens/s
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>  Achieved:       18.50 TFLOPS/s/GPU
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>  MFU:            52.0%
+</code></pre></div></p>
+<h3 id="analyze-scaling-scaling-analysis"><code>analyze-scaling</code> — Scaling Analysis<a class="headerlink" href="#analyze-scaling-scaling-analysis" title="Permanent link">&para;</a></h3>
+<p>Runs training at multiple model or batch sizes, collects final losses, and fits a Chinchilla-style power law. Optional matplotlib plots.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="c1"># Model scaling across mini configs</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>ironcore<span class="w"> </span>analyze-scaling<span class="w"> </span>--config<span class="w"> </span>configs/pretrain_micro.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">    </span>--scale-dimension<span class="w"> </span>model<span class="w"> </span>--model-sizes<span class="w"> </span>gpt2-micro,gpt2-tiny,gpt2-small-test<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">    </span>--num-steps<span class="w"> </span><span class="m">100</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="c1"># Batch scaling</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>ironcore<span class="w"> </span>analyze-scaling<span class="w"> </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="w">    </span>--scale-dimension<span class="w"> </span>batch<span class="w"> </span>--batch-sizes<span class="w"> </span><span class="m">32</span>,64,128,256<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a><span class="w">    </span>--num-steps<span class="w"> </span><span class="m">50</span>
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>
+<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a><span class="c1"># With scaling law fit and plot</span>
+<a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>ironcore<span class="w"> </span>analyze-scaling<span class="w"> </span>--config<span class="w"> </span>configs/pretrain_micro.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a><span class="w">    </span>--model-sizes<span class="w"> </span>gpt2-micro,gpt2-tiny,gpt2-small-test<span class="w"> </span>--num-steps<span class="w"> </span><span class="m">100</span><span class="w"> </span>--fit-law<span class="w"> </span>--plot
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>Yes</td>
+<td>Base training config YAML</td>
+</tr>
+<tr>
+<td><code>--scale-dimension</code></td>
+<td>No</td>
+<td><code>model</code>, <code>batch</code>, or <code>compute</code> (default: <code>model</code>)</td>
+</tr>
+<tr>
+<td><code>--model-sizes</code></td>
+<td>No</td>
+<td>Comma-separated model names for model scaling</td>
+</tr>
+<tr>
+<td><code>--batch-sizes</code></td>
+<td>No</td>
+<td>Comma-separated batch sizes for batch scaling</td>
+</tr>
+<tr>
+<td><code>--num-steps</code></td>
+<td>No</td>
+<td>Steps per scale point (default: <code>100</code>)</td>
+</tr>
+<tr>
+<td><code>--output-dir</code></td>
+<td>No</td>
+<td>Output directory (default: <code>experiments/scaling/</code>)</td>
+</tr>
+<tr>
+<td><code>--fit-law</code></td>
+<td>No</td>
+<td>Fit power law <code>L(N) = aN^b + c</code> (default: true)</td>
+</tr>
+<tr>
+<td><code>--plot</code></td>
+<td>No</td>
+<td>Generate scaling plot (requires matplotlib)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="gen-report-generate-experiment-reports"><code>gen-report</code> — Generate Experiment Reports<a class="headerlink" href="#gen-report-generate-experiment-reports" title="Permanent link">&para;</a></h3>
+<p>Generates a markdown report in <code>experiments/&lt;category&gt;/</code> from a template. Auto-fills metadata (git hash, date, config info).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># Basic report</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>ironcore<span class="w"> </span>gen-report<span class="w"> </span>--name<span class="w"> </span><span class="s2">"pretrain_convergence"</span><span class="w"> </span>--category<span class="w"> </span>pretrain<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">    </span>--config<span class="w"> </span>configs/pretrain_micro.yaml
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="c1"># With analysis and conclusion</span>
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>ironcore<span class="w"> </span>gen-report<span class="w"> </span>--name<span class="w"> </span><span class="s2">"tp_parity"</span><span class="w"> </span>--category<span class="w"> </span>parallelism<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="w">    </span>--config<span class="w"> </span>configs/example.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="w">    </span>--objective<span class="w"> </span><span class="s2">"Verify TP=2 matches TP=1"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a><span class="w">    </span>--status<span class="w"> </span>PASS
+<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>
+<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a><span class="c1"># Interactive mode (prompts for fields)</span>
+<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>ironcore<span class="w"> </span>gen-report<span class="w"> </span>--name<span class="w"> </span><span class="s2">"sft_eval"</span><span class="w"> </span>--category<span class="w"> </span>sft<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a><span class="w">    </span>--config<span class="w"> </span>configs/sft_small.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a><span class="w">    </span>--interactive
+</code></pre></div>
+<p>Categories: <code>pretrain</code>, <code>sft</code>, <code>dpo</code>, <code>grpo</code>, <code>scaling</code>, <code>parallelism</code>, <code>mfu</code>, <code>profile</code></p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--name</code></td>
+<td>Yes</td>
+<td>Experiment name</td>
+</tr>
+<tr>
+<td><code>--category</code></td>
+<td>Yes</td>
+<td>Experiment category</td>
+</tr>
+<tr>
+<td><code>--config</code></td>
+<td>No</td>
+<td>Training config for metadata extraction</td>
+</tr>
+<tr>
+<td><code>--checkpoint-dir</code></td>
+<td>No</td>
+<td>Checkpoint directory path</td>
+</tr>
+<tr>
+<td><code>--log-dir</code></td>
+<td>No</td>
+<td>Log directory path</td>
+</tr>
+<tr>
+<td><code>--output-dir</code></td>
+<td>No</td>
+<td>Output directory (default: <code>experiments/</code>)</td>
+</tr>
+<tr>
+<td><code>--status</code></td>
+<td>No</td>
+<td><code>PASS</code>, <code>FAIL</code>, <code>PARTIAL</code>, <code>PENDING</code> (default: <code>PENDING</code>)</td>
+</tr>
+<tr>
+<td><code>--objective</code></td>
+<td>No</td>
+<td>Experiment objective</td>
+</tr>
+<tr>
+<td><code>--analysis</code></td>
+<td>No</td>
+<td>Analysis text</td>
+</tr>
+<tr>
+<td><code>--conclusion</code></td>
+<td>No</td>
+<td>Conclusion text</td>
+</tr>
+<tr>
+<td><code>--interactive</code></td>
+<td>No</td>
+<td>Prompt for all fields</td>
+</tr>
+</tbody>
+</table>
+<p>Report template:</p>
+<p>Reports are written to <code>experiments/&lt;category&gt;/&lt;name&gt;.md</code> and include:</p>
+<ul>
+<li>Metadata (category, date, git commit, config path)</li>
+<li>Objective</li>
+<li>Methodology (model, hardware, software, parallelism, hyperparameters)</li>
+<li>Results (training curves, key metrics, comparisons)</li>
+<li>Analysis</li>
+<li>Conclusion (status, criteria, next steps)</li>
+<li>Artifacts (paths to configs, checkpoints, logs, profiles)</li>
+</ul>
+<h2 id="mini-model-configs">Mini Model Configs<a class="headerlink" href="#mini-model-configs" title="Permanent link">&para;</a></h2>
+<p>Three small model configs for quick iteration:</p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>Layers</th>
+<th>d_model</th>
+<th>d_ffn</th>
+<th>Heads</th>
+<th>~Params</th>
+<th>Use Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gpt2-micro</code></td>
+<td>2</td>
+<td>256</td>
+<td>1024</td>
+<td>4</td>
+<td>~2M</td>
+<td>Debugging, 1-step verification</td>
+</tr>
+<tr>
+<td><code>gpt2-tiny</code></td>
+<td>4</td>
+<td>512</td>
+<td>2048</td>
+<td>8</td>
+<td>~10M</td>
+<td>Quick validation runs</td>
+</tr>
+<tr>
+<td><code>gpt2-small-test</code></td>
+<td>8</td>
+<td>768</td>
+<td>3072</td>
+<td>12</td>
+<td>~40M</td>
+<td>Short training experiments</td>
+</tr>
+</tbody>
+</table>
+<p>Usage: set <code>model: gpt2-micro</code> (or <code>gpt2-tiny</code>, <code>gpt2-small-test</code>) in your training config.</p>
+<h2 id="experiment-configs">Experiment Configs<a class="headerlink" href="#experiment-configs" title="Permanent link">&para;</a></h2>
+<p>Ready-to-use configs in <code>configs/</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>Task</th>
+<th>Model</th>
+<th>Dataset</th>
+<th>Steps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pretrain_micro.yaml</code></td>
+<td>Pretrain</td>
+<td>gpt2-micro</td>
+<td>OpenWebText 10K</td>
+<td>1000</td>
+</tr>
+<tr>
+<td><code>pretrain_tiny.yaml</code></td>
+<td>Pretrain</td>
+<td>gpt2-tiny</td>
+<td>OpenWebText 10K</td>
+<td>2000</td>
+</tr>
+<tr>
+<td><code>pretrain_small.yaml</code></td>
+<td>Pretrain</td>
+<td>gpt2-small-test</td>
+<td>OpenWebText 10K</td>
+<td>3000</td>
+</tr>
+<tr>
+<td><code>sft_small.yaml</code></td>
+<td>SFT</td>
+<td>gpt2-small-test</td>
+<td>UltraChat 5K</td>
+<td>1000</td>
+</tr>
+<tr>
+<td><code>dpo_small.yaml</code></td>
+<td>DPO</td>
+<td>gpt2-small-test</td>
+<td>HH-RLHF 5K</td>
+<td>500</td>
+</tr>
+<tr>
+<td><code>grpo_small.yaml</code></td>
+<td>GRPO</td>
+<td>gpt2-small-test</td>
+<td>GSM8K 1K</td>
+<td>200</td>
+</tr>
+<tr>
+<td><code>lora_sft_small.yaml</code></td>
+<td>SFT + LoRA</td>
+<td>gpt2-small-test</td>
+<td>UltraChat 5K</td>
+<td>1000</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.indexes", "navigation.top", "navigation.tracking", "content.code.copy", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,4476 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A from-scratch LLM training framework — pretraining, SFT, alignment (DPO/GRPO), parallelism, and offload.">
+      
+      
+      
+        <link rel="canonical" href="https://haanjack.github.io/ironcore/developer/design/offload/">
+      
+      
+        <link rel="prev" href="../checkpointing/">
+      
+      
+        <link rel="next" href="../../ci/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Offload - IronCore</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Sans+KR:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Noto Sans KR";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/portfolio.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#offload-system-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="IronCore" class="md-header__button md-logo" aria-label="IronCore" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            IronCore
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Offload
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/haanjack/ironcore" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ironcore
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="IronCore" class="md-nav__button md-logo" aria-label="IronCore" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    IronCore
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/haanjack/ironcore" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ironcore
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    포트폴리오
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실험 노트
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    실험 노트
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/gemma4-26b-32k/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 26B · 32K LoRA 비교
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/tinystories-training/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TinyStories 학습 검증
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../en/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    English
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    English
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../en/blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research notes
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Research notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/blog/gemma4-26b-32k/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 26B · 32K LoRA comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/blog/tinystories-training/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TinyStories training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../guides/en/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    English
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    English
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/train/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prepare data and train
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Control memory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/multi-dataset-sft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-dataset SFT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Save and resume
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/rocm-wsl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ROCm on WSL2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../guides/ko/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    한국어
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    한국어
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    설치와 첫 실행
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/train/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 준비와 학습
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    메모리 조절
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/multi-dataset-sft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    다중 데이터셋 SFT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    저장과 재개
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    평가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    생성
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/lora/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LoRA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/offload/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offload
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/alignment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alignment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/rewards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rewards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/models/gemma4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 text
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../trainers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trainers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../optimizer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimizer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../alignment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alignment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kv-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KV cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../optimizer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimizer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../models-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models and layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../checkpointing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Checkpointing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offload
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offload
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#target-hardware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target Hardware
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#executionscheduler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ExecutionScheduler
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pinnedmemorypool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PinnedMemoryPool
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gpustagingpool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GPUStagingPool
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#memorytransferengine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MemoryTransferEngine
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tilemanager" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TileManager
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#activationspillmanager" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ActivationSpillManager
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#optimizer-state-offload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optimizer State Offload
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Optimizer State Offload">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#data-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data flow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implementation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#config" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Config
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vram-savings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VRAM savings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#measured-performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured performance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#weight-streaming" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weight Streaming
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Weight Streaming">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#data-flow_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data flow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implementation_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#config_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Config
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vram-savings_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VRAM savings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#measured-performance_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured performance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#activation-spilling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Activation Spilling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Activation Spilling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#data-flow_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data flow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implementation_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#config_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Config
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vram-savings_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VRAM savings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#effect-on-context-length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Effect on context length
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#component-interactions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component Interactions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Component Interactions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#optimizer-offload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        optimizer offload
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#optimizer-weight-offload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        optimizer + weight offload
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#full-offload-optimizer-weight-activation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        full offload (optimizer + weight + activation)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trainer-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trainer Integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#multi-gpu-compatibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-GPU Compatibility
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#offload-vs-fsdp-and-distributed-training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offload vs FSDP and Distributed Training
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Offload vs FSDP and Distributed Training">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#capability-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capability matrix
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#memory-formulas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Memory formulas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choosing-a-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing a configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#distributedoptimizer-optimizer-offload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DistributedOptimizer + optimizer offload
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#loss-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loss Parity
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Loss Parity">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#multi-gpu-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-GPU parity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#known-bottleneck" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Known Bottleneck
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Known Bottleneck">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mitigation-gradient-accumulation-amortizes-cpu-optimizer-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mitigation: gradient accumulation amortizes CPU optimizer cost
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cpu-thread-scaling-is-not-the-bottleneck" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CPU thread scaling is not the bottleneck
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conclusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conclusion
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Index
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI/CD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../validation/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Validation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../validation/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resource comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../validation/learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SFT learning quality
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#target-hardware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target Hardware
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#executionscheduler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ExecutionScheduler
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pinnedmemorypool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PinnedMemoryPool
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gpustagingpool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GPUStagingPool
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#memorytransferengine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MemoryTransferEngine
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tilemanager" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TileManager
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#activationspillmanager" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ActivationSpillManager
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#optimizer-state-offload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optimizer State Offload
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Optimizer State Offload">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#data-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data flow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implementation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#config" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Config
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vram-savings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VRAM savings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#measured-performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured performance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#weight-streaming" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weight Streaming
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Weight Streaming">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#data-flow_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data flow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implementation_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#config_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Config
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vram-savings_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VRAM savings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#measured-performance_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured performance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#activation-spilling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Activation Spilling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Activation Spilling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#data-flow_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data flow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implementation_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#config_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Config
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vram-savings_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VRAM savings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#effect-on-context-length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Effect on context length
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#component-interactions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component Interactions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Component Interactions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#optimizer-offload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        optimizer offload
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#optimizer-weight-offload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        optimizer + weight offload
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#full-offload-optimizer-weight-activation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        full offload (optimizer + weight + activation)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trainer-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trainer Integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#multi-gpu-compatibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-GPU Compatibility
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#offload-vs-fsdp-and-distributed-training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offload vs FSDP and Distributed Training
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Offload vs FSDP and Distributed Training">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#capability-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capability matrix
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#memory-formulas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Memory formulas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choosing-a-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing a configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#distributedoptimizer-optimizer-offload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DistributedOptimizer + optimizer offload
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#loss-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loss Parity
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Loss Parity">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#multi-gpu-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-GPU parity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#known-bottleneck" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Known Bottleneck
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Known Bottleneck">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mitigation-gradient-accumulation-amortizes-cpu-optimizer-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mitigation: gradient accumulation amortizes CPU optimizer cost
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cpu-thread-scaling-is-not-the-bottleneck" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CPU thread scaling is not the bottleneck
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conclusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conclusion
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Index
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="offload-system-design">Offload System Design<a class="headerlink" href="#offload-system-design" title="Permanent link">&para;</a></h1>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<p>The offload subsystem enables training models that exceed GPU VRAM by moving optimizer states, model weights, and activations between GPU and host RAM. Three independent mechanisms — optimizer offload, weight streaming, activation spilling — can be combined orthogonally.</p>
+<h2 id="target-hardware">Target Hardware<a class="headerlink" href="#target-hardware" title="Permanent link">&para;</a></h2>
+<p>Consumer desktop with single GPU (8–24 GB VRAM), 32–128 GB host RAM. Single-node only. No cross-node communication.</p>
+<h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
+<p><img alt="Offload subsystem architecture: ExecutionScheduler coordinating PinnedMemoryPool, GPUStagingPool, MemoryTransferEngine, TileManager, and ActivationSpillManager" src="../assets/offload-architecture.png" /></p>
+<h3 id="executionscheduler">ExecutionScheduler<a class="headerlink" href="#executionscheduler" title="Permanent link">&para;</a></h3>
+<p>Created via <code>ExecutionScheduler.from_model(model, config, device)</code>. Owns all sub-components and orchestrates data movement across the training loop. The trainer calls hooks at each phase:</p>
+<pre class="mermaid"><code>flowchart TD
+    S["on_training_step_start()&lt;br/&gt;prefetch first N layers"] --&gt; FS["on_microbatch_forward_start(i)&lt;br/&gt;begin tracking activations"]
+    FS --&gt; FWD["forward pass — per-layer hooks"]
+    FWD --&gt; FE["on_microbatch_forward_end(i)"]
+    FE --&gt; BS["on_microbatch_backward_start(i)"]
+    BS --&gt; BWD["backward pass — per-layer hooks"]
+    BWD --&gt; BE["on_microbatch_backward_end(i)"]
+    BE --&gt;|next micro-batch| FS
+    BE --&gt;|all micro-batches done| BPE["on_backward_pass_end()&lt;br/&gt;grads → CPU, evict weights"]
+    BPE --&gt; OPT["optimizer step — CPU"]
+    OPT --&gt; SE["on_training_step_end()&lt;br/&gt;snapshot updated params to host"]</code></pre>
+<h3 id="pinnedmemorypool">PinnedMemoryPool<a class="headerlink" href="#pinnedmemorypool" title="Permanent link">&para;</a></h3>
+<p>Host-side allocator using <code>cudaMallocHost</code> (page-locked memory for async DMA). Fixed-size chunks with free-list coalescing. Shared by weight tiles and spilled activations. Budget enforced — allocation fails hard if exceeded. Thread-safe via <code>threading.Lock</code>.</p>
+<h3 id="gpustagingpool">GPUStagingPool<a class="headerlink" href="#gpustagingpool" title="Permanent link">&para;</a></h3>
+<p>GPU-side mirror of PinnedMemoryPool. Auto-sizes to hold <code>prefetch_layers + 1</code> consecutive layer weights using a sliding-window max over layer sizes. Staging buffers are borrowed by TileManager, used as temporary <code>param.data</code>, then returned.</p>
+<h3 id="memorytransferengine">MemoryTransferEngine<a class="headerlink" href="#memorytransferengine" title="Permanent link">&para;</a></h3>
+<p>Manages async DMA transfers on dedicated CUDA streams. Each transfer creates a <code>TransferHandle</code> with a <code>torch.cuda.Event</code> for synchronization. Stream barriers ensure DMA does not race with compute on the default stream.</p>
+<h3 id="tilemanager">TileManager<a class="headerlink" href="#tilemanager" title="Permanent link">&para;</a></h3>
+<p>Manages per-layer <code>WeightGroup</code> objects. Each parameter in a layer becomes one <code>WeightTile</code>. Allocates pinned host buffers in <code>weight_storage_precision</code> (e.g., bf16) and copies initial weights with precision conversion. During forward/backward, borrows GPU staging buffers and swaps <code>param.data</code> to GPU views while preserving <code>nn.Parameter</code> identity.</p>
+<h3 id="activationspillmanager">ActivationSpillManager<a class="headerlink" href="#activationspillmanager" title="Permanent link">&para;</a></h3>
+<p>Tracks spilled activations keyed by <code>(microbatch_idx, layer_idx, sub_layer)</code>. Forward: allocates pinned buffer, submits async D2H. Backward: waits for D2H, submits H2D to restore, frees buffer immediately (free-after-consume). Peak host memory bounded because activations are freed as backward consumes them.</p>
+<hr />
+<h2 id="optimizer-state-offload">Optimizer State Offload<a class="headerlink" href="#optimizer-state-offload" title="Permanent link">&para;</a></h2>
+<p>Moves optimizer states (momentum, variance) to CPU RAM. Parameters remain on GPU.</p>
+<h3 id="data-flow">Data flow<a class="headerlink" href="#data-flow" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>flowchart LR
+    subgraph GPU
+      P["params + grad"]
+    end
+    subgraph CPU["CPU (pinned)"]
+      C["AdamW compute (SIMD/AVX-512)"]
+      A["exp_avg (bf16)"]
+      V["exp_avg_sq (bf16)"]
+    end
+    P -- "grad D2H" --&gt; C
+    C --- A
+    C --- V
+    C -- "delta H2D" --&gt; P</code></pre>
+<h3 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h3>
+<p>File: <code>ironcore/offload/optimizer_helpers.py</code></p>
+<p>Two compute paths in <code>_adamw_offloaded_step()</code>:</p>
+<ol>
+<li>
+<p><strong>GPU params (optimizer offload only):</strong> Grad transferred GPU→CPU, AdamW math on CPU (SIMD/AVX-512), delta transferred CPU→GPU. States never leave CPU.</p>
+</li>
+<li>
+<p><strong>CPU params (optimizer + weight offload combined mode):</strong> Both params and states on CPU. <code>.to()</code> is a no-op. Math runs natively on CPU. After update, states written back to host in <code>state_dtype</code>.</p>
+</li>
+</ol>
+<p>Shared by both <code>AdamWOptimizer.step()</code> and <code>MuonOptimizer._step_adamw()</code>.</p>
+<h3 id="config">Config<a class="headerlink" href="#config" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>optimizer_offload</code></td>
+<td><code>false</code></td>
+<td>Enable optimizer offload</td>
+</tr>
+<tr>
+<td><code>optimizer_state_precision</code></td>
+<td><code>"fp32"</code></td>
+<td>Storage dtype: <code>"fp32"</code> | <code>"bf16"</code> | <code>"fp16"</code></td>
+</tr>
+<tr>
+<td><code>optimizer_min_param_elements</code></td>
+<td><code>65536</code></td>
+<td>Skip offload for params smaller than this</td>
+</tr>
+</tbody>
+</table>
+<h3 id="vram-savings">VRAM savings<a class="headerlink" href="#vram-savings" title="Permanent link">&para;</a></h3>
+<p>Removes optimizer states from GPU. For <code>P</code> parameters: fp32 states = <code>2 × P × 4</code> bytes = 2× the fp32 model size; bf16 states = <code>2 × P × 2</code> bytes = 1× the fp32 model size (= 2× the bf16 model size).</p>
+<h3 id="measured-performance">Measured performance<a class="headerlink" href="#measured-performance" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Mode</th>
+<th>Step Time</th>
+<th>Throughput</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3B</td>
+<td>optimizer offload</td>
+<td>11.2s</td>
+<td>5.4/min</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="weight-streaming">Weight Streaming<a class="headerlink" href="#weight-streaming" title="Permanent link">&para;</a></h2>
+<p>Streams model weights to GPU layer-by-layer during forward/backward, keeping them on CPU between uses. Only the current layer + prefetch window reside on GPU simultaneously.</p>
+<h3 id="data-flow_1">Data flow<a class="headerlink" href="#data-flow_1" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>flowchart LR
+    subgraph CPU["CPU (pinned) — all layers"]
+      direction TB
+      C1["L(i)"]
+      C2["L(i+1)"]
+      C3["L(i+2)"]
+    end
+    subgraph GPU["GPU staging — prefetch window (prefetch_layers + 1)"]
+      direction TB
+      G1["L(i) — executing"]
+      G2["L(i+1) — prefetching"]
+      G3["L(i+2) — prefetching"]
+    end
+    C1 -- H2D --&gt; G1
+    C2 -- H2D --&gt; G2
+    C3 -- H2D --&gt; G3</code></pre>
+<p>After layer <code>i</code> completes: <code>L(i)</code> is evicted from GPU (buffer returned to the staging pool) and
+<code>L(i+3)</code> is prefetched from CPU — the window slides forward by one layer.</p>
+<h3 id="implementation_1">Implementation<a class="headerlink" href="#implementation_1" title="Permanent link">&para;</a></h3>
+<p>Files: <code>scheduler.py</code>, <code>tile_manager.py</code>, <code>gpu_staging_pool.py</code></p>
+<ol>
+<li>
+<p><strong>Init:</strong> Model stays on CPU. TileManager registers all layers, allocates pinned host buffers in <code>weight_storage_precision</code>, copies initial weights.</p>
+</li>
+<li>
+<p><strong>Forward:</strong> <code>on_layer_start(i)</code> waits for prefetch transfer, swaps <code>param.data</code> to GPU staging buffer view, prefetches next N layers. <code>on_layer_end(i)</code> optionally evicts weights.</p>
+</li>
+<li>
+<p><strong>Backward:</strong> Layers traversed in reverse. <code>on_backward_layer_start(i)</code> reloads weights. <code>on_backward_layer_end(i)</code> evicts and prefetches previous layers.</p>
+</li>
+<li>
+<p><strong>Step end:</strong> <code>snapshot_params_to_host()</code> copies updated params back to host tiles.</p>
+</li>
+</ol>
+<p><strong>TP rank independence.</strong> Each TP rank holds its own parameter shard (a column- or
+row-parallel slice of each weight matrix). <code>TileManager</code> is instantiated per rank and streams
+only that rank's shard — there is no cross-rank coordination during streaming. The GPU staging
+pool is sized to the local shard dimensions, not the full-weight dimensions, so VRAM overhead
+scales as <code>(prefetch_layers + 1) × local_layer_bytes</code> independent of TP degree.</p>
+<h3 id="config_1">Config<a class="headerlink" href="#config_1" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>weight_offload</code></td>
+<td><code>false</code></td>
+<td>Enable weight streaming</td>
+</tr>
+<tr>
+<td><code>weight_prefetch_layers</code></td>
+<td><code>2</code></td>
+<td>Forward lookahead depth</td>
+</tr>
+<tr>
+<td><code>backward_weight_prefetch_layers</code></td>
+<td><code>1</code></td>
+<td>Backward prefetch depth</td>
+</tr>
+<tr>
+<td><code>weight_storage_precision</code></td>
+<td><code>"bf16"</code></td>
+<td>Host storage dtype</td>
+</tr>
+<tr>
+<td><code>gpu_staging_pool_mb</code></td>
+<td><code>0</code></td>
+<td>Max GPU staging (0 = auto)</td>
+</tr>
+<tr>
+<td><code>gpu_staging_chunk_mb</code></td>
+<td><code>256</code></td>
+<td>GPU staging chunk size</td>
+</tr>
+</tbody>
+</table>
+<h3 id="vram-savings_1">VRAM savings<a class="headerlink" href="#vram-savings_1" title="Permanent link">&para;</a></h3>
+<p>Removes model weights from GPU: ~1× model size. GPU only needs <code>prefetch_layers + 1</code> layers at a time.</p>
+<h3 id="measured-performance_1">Measured performance<a class="headerlink" href="#measured-performance_1" title="Permanent link">&para;</a></h3>
+<p>These figures are from <strong>full offload mode</strong> (optimizer + weight + activation combined); pure
+weight-streaming-only numbers are not isolated separately.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Mode</th>
+<th>Step Time</th>
+<th>Throughput</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7B</td>
+<td>Full (full offload)</td>
+<td>23.8s</td>
+<td>2.5/min</td>
+</tr>
+<tr>
+<td>13B</td>
+<td>Full (full offload, bf16 optim)</td>
+<td>61.7s</td>
+<td>1.0/min</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="activation-spilling">Activation Spilling<a class="headerlink" href="#activation-spilling" title="Permanent link">&para;</a></h2>
+<p>Saves the <strong>input</strong> activation of each sub-block to CPU during forward; in backward, restores that saved input and recomputes only the sub-block (not the full forward pass) under <code>torch.enable_grad()</code> to obtain gradients. Compared with standard activation checkpointing — which discards all intermediate tensors and recomputes the entire forward pass — spilling reduces recomputation to one sub-block at a time while trading GPU VRAM for host RAM bandwidth.</p>
+<h3 id="data-flow_2">Data flow<a class="headerlink" href="#data-flow_2" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>sequenceDiagram
+    participant G as GPU
+    participant C as CPU (pinned)
+    Note over G,C: Forward (sub-layer within layer i)
+    G-&gt;&gt;C: async D2H — spill activation_i
+    Note over G: activation_i freed on GPU
+    Note over G,C: Backward (same sub-layer)
+    C-&gt;&gt;G: async H2D — restore activation_i
+    Note over C: host buffer freed (free-after-consume)</code></pre>
+<h3 id="implementation_2">Implementation<a class="headerlink" href="#implementation_2" title="Permanent link">&para;</a></h3>
+<p>File: <code>ironcore/offload/hooks.py</code></p>
+<p><code>_SpillCheckpointFn</code> is a <code>torch.autograd.Function</code>:</p>
+<ul>
+<li><strong>Forward:</strong> Saves activation metadata (shape, dtype). Submits async D2H via ActivationSpillManager. Computes sub-block under <code>torch.no_grad()</code>. Saves RNG state for dropout consistency.</li>
+<li><strong>Backward:</strong> Ensures weights are on GPU. Restores activation from host (H2D prefetch). Recomputes sub-block with <code>torch.enable_grad()</code> using saved RNG state. Calls <code>torch.autograd.backward()</code> for gradients. Evicts weights after last sub-block.</li>
+</ul>
+<p>Two granularity modes:
+- <code>"sub_layer"</code>: Two spills per layer (hidden_states before attention, norm_input before MLP).
+- <code>"full_layer"</code>: One spill per layer (attention + MLP together).</p>
+<p><strong>Async TP interaction.</strong> When <code>sequence_chunk_size</code> is set (async TP mode),
+<code>RowParallelLinear.forward(async_communication=True)</code> returns a <code>(partial_output, handle)</code> pair;
+the all-reduce is still in flight when control returns to the layer. The activation spill hook
+must wait on that handle before submitting the D2H transfer, otherwise the host buffer may
+capture a partial (unreduced) tensor. The current implementation resolves the handle inside
+<code>TransformerLayer.custom_forward()</code> before calling into <code>_SpillCheckpointFn</code>, so async TP and
+activation spilling are safe to combine — but enabling both simultaneously is not yet validated
+by a dedicated multi-GPU test. Treat the combination as experimental.</p>
+<h3 id="config_2">Config<a class="headerlink" href="#config_2" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>activation_spill</code></td>
+<td><code>false</code></td>
+<td>Enable activation spilling</td>
+</tr>
+<tr>
+<td><code>activation_spill_granularity</code></td>
+<td><code>"sub_layer"</code></td>
+<td>Spill granularity</td>
+</tr>
+</tbody>
+</table>
+<h3 id="vram-savings_2">VRAM savings<a class="headerlink" href="#vram-savings_2" title="Permanent link">&para;</a></h3>
+<p>Removes activation memory from GPU. Peak activation memory is the largest single sub-layer, not the full forward pass.</p>
+<h3 id="effect-on-context-length">Effect on context length<a class="headerlink" href="#effect-on-context-length" title="Permanent link">&para;</a></h3>
+<p>With activation spilling, steady-state VRAM is constant regardless of seq_len because activations are spilled to CPU. Measured on 13B:</p>
+<table>
+<thead>
+<tr>
+<th>Seq Len</th>
+<th>Steady-state VRAM</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>512</td>
+<td>1.59 GB</td>
+<td>OK</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>1.59 GB</td>
+<td>OK</td>
+</tr>
+<tr>
+<td>2048</td>
+<td>1.59 GB</td>
+<td>OK</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="component-interactions">Component Interactions<a class="headerlink" href="#component-interactions" title="Permanent link">&para;</a></h2>
+<p>The three mechanisms compose into a staircase of memory layouts — each step moves more state from
+GPU VRAM to host RAM:</p>
+<p><img alt="GPU vs CPU memory layout across the three offload modes" src="../assets/offload-memory-layout.png" /></p>
+<h3 id="optimizer-offload">optimizer offload<a class="headerlink" href="#optimizer-offload" title="Permanent link">&para;</a></h3>
+<p>Simplest mode. No scheduler needed. Optimizer states allocated on CPU; parameters stay on GPU;
+AdamW runs on CPU. <strong>Best for:</strong> models where weights fit in GPU but optimizer states don't.</p>
+<h3 id="optimizer-weight-offload">optimizer + weight offload<a class="headerlink" href="#optimizer-weight-offload" title="Permanent link">&para;</a></h3>
+<p>Weights stream to GPU layer-by-layer; optimizer states on CPU. When weight streaming is active,
+params are on CPU during the optimizer step, so the GPU→CPU grad transfer becomes a no-op.
+<strong>Best for:</strong> models where weights alone exceed GPU VRAM.</p>
+<h3 id="full-offload-optimizer-weight-activation">full offload (optimizer + weight + activation)<a class="headerlink" href="#full-offload-optimizer-weight-activation" title="Permanent link">&para;</a></h3>
+<p>All three mechanisms active: weights stream in/out, activations spill to CPU, optimizer states on
+CPU. <strong>Best for:</strong> maximum model size on minimum GPU VRAM.</p>
+<hr />
+<h2 id="configuration-reference">Configuration Reference<a class="headerlink" href="#configuration-reference" title="Permanent link">&para;</a></h2>
+<p>Full config example for 13B on 24 GB GPU:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">offload</span><span class="p">:</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">optimizer_offload</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nt">optimizer_state_precision</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bf16</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nt">weight_offload</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="nt">weight_prefetch_layers</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="nt">weight_storage_precision</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bf16</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="nt">activation_spill</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="nt">activation_spill_granularity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sub_layer</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="nt">pinned_memory_pool_gb</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80.0</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="nt">gpu_staging_pool_mb</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.0</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>Master switch</td>
+</tr>
+<tr>
+<td><code>optimizer_offload</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>offload optimizer states to CPU</td>
+</tr>
+<tr>
+<td><code>optimizer_state_precision</code></td>
+<td>str</td>
+<td><code>"fp32"</code></td>
+<td><code>"fp32"</code> | <code>"bf16"</code> | <code>"fp16"</code></td>
+</tr>
+<tr>
+<td><code>optimizer_min_param_elements</code></td>
+<td>int</td>
+<td><code>65536</code></td>
+<td>Min param size for offload</td>
+</tr>
+<tr>
+<td><code>weight_offload</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>per-layer weight streaming</td>
+</tr>
+<tr>
+<td><code>weight_prefetch_layers</code></td>
+<td>int</td>
+<td><code>2</code></td>
+<td>Forward lookahead depth</td>
+</tr>
+<tr>
+<td><code>backward_weight_prefetch_layers</code></td>
+<td>int</td>
+<td><code>1</code></td>
+<td>Backward prefetch depth</td>
+</tr>
+<tr>
+<td><code>weight_storage_precision</code></td>
+<td>str</td>
+<td><code>"bf16"</code></td>
+<td>Host weight dtype</td>
+</tr>
+<tr>
+<td><code>gpu_staging_pool_mb</code></td>
+<td>float</td>
+<td><code>0</code></td>
+<td>GPU staging budget (0 = auto)</td>
+</tr>
+<tr>
+<td><code>gpu_staging_chunk_mb</code></td>
+<td>float</td>
+<td><code>256</code></td>
+<td>GPU staging chunk size</td>
+</tr>
+<tr>
+<td><code>activation_spill</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>activation D2H/H2D</td>
+</tr>
+<tr>
+<td><code>activation_spill_granularity</code></td>
+<td>str</td>
+<td><code>"sub_layer"</code></td>
+<td><code>"sub_layer"</code> or <code>"full_layer"</code></td>
+</tr>
+<tr>
+<td><code>pinned_memory_pool_gb</code></td>
+<td>float</td>
+<td><code>-1</code></td>
+<td>Pinned host memory budget (-1 = auto)</td>
+</tr>
+<tr>
+<td><code>pinned_chunk_gb</code></td>
+<td>float</td>
+<td><code>4</code></td>
+<td>Pinned chunk size</td>
+</tr>
+<tr>
+<td><code>prefetch_streams</code></td>
+<td>int</td>
+<td><code>1</code></td>
+<td>CUDA streams for async transfers</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="trainer-integration">Trainer Integration<a class="headerlink" href="#trainer-integration" title="Permanent link">&para;</a></h2>
+<p>The offload system integrates with <code>BaseTrainer</code> via lifecycle hooks:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># base_trainer.py — initialization</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">offload</span><span class="o">.</span><span class="n">enabled</span> <span class="ow">and</span> <span class="p">(</span><span class="n">weight_offload</span> <span class="ow">or</span> <span class="n">activation_spill</span><span class="p">):</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">scheduler</span> <span class="o">=</span> <span class="n">ExecutionScheduler</span><span class="o">.</span><span class="n">from_model</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">device</span><span class="p">)</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">model</span><span class="o">.</span><span class="n">_offload_scheduler</span> <span class="o">=</span> <span class="n">scheduler</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="c1"># base_trainer.py — training loop</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">scheduler</span><span class="o">.</span><span class="n">on_training_step_start</span><span class="p">()</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="k">for</span> <span class="n">mb</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">grad_accum_steps</span><span class="p">):</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="n">scheduler</span><span class="o">.</span><span class="n">on_microbatch_forward_start</span><span class="p">(</span><span class="n">mb</span><span class="p">)</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="n">loss</span> <span class="o">=</span> <span class="n">forward_step</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">data_iter</span><span class="p">)</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="n">scheduler</span><span class="o">.</span><span class="n">on_microbatch_forward_end</span><span class="p">(</span><span class="n">mb</span><span class="p">)</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="n">scheduler</span><span class="o">.</span><span class="n">on_microbatch_backward_start</span><span class="p">(</span><span class="n">mb</span><span class="p">)</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="n">scaled_loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="n">scheduler</span><span class="o">.</span><span class="n">on_microbatch_backward_end</span><span class="p">(</span><span class="n">mb</span><span class="p">)</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="n">scheduler</span><span class="o">.</span><span class="n">on_backward_pass_end</span><span class="p">()</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="n">scheduler</span><span class="o">.</span><span class="n">on_training_step_end</span><span class="p">()</span>
+</code></pre></div>
+<p>The model (<code>TransformerModel</code>) calls per-layer hooks during forward:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># transformer.py — forward pass</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">layer</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">):</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="k">if</span> <span class="n">scheduler</span><span class="p">:</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>        <span class="n">scheduler</span><span class="o">.</span><span class="n">on_layer_start</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">hidden</span> <span class="o">=</span> <span class="n">layer</span><span class="p">(</span><span class="n">hidden</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="k">if</span> <span class="n">scheduler</span><span class="p">:</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>        <span class="n">scheduler</span><span class="o">.</span><span class="n">on_layer_end</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</code></pre></div>
+<hr />
+<h2 id="multi-gpu-compatibility">Multi-GPU Compatibility<a class="headerlink" href="#multi-gpu-compatibility" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>DDP</th>
+<th>FSDP shard_grad_op</th>
+<th>FSDP full_shard</th>
+<th>TP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>optimizer offload</td>
+<td>Supported</td>
+<td>Supported (use_orig_params=True)</td>
+<td>Blocked (duplicated states)</td>
+<td>Supported</td>
+</tr>
+<tr>
+<td>weight streaming</td>
+<td>Supported</td>
+<td>Skipped (FSDP manages param lifecycle)</td>
+<td>Skipped (FSDP manages param lifecycle)</td>
+<td>Supported</td>
+</tr>
+<tr>
+<td>activation spilling</td>
+<td>Supported</td>
+<td>Supported</td>
+<td>Supported</td>
+<td>Supported</td>
+</tr>
+<tr>
+<td>full offload</td>
+<td>Supported</td>
+<td>Partial (act spill + opt offload; weight streaming skipped)</td>
+<td>Partial (act spill only; weight streaming skipped, opt offload blocked)</td>
+<td>Supported</td>
+</tr>
+</tbody>
+</table>
+<p>Config validation guards prevent invalid combinations:
+- optimizer offload + FSDP full_shard: raises ValueError (duplicated optimizer states on host)
+- optimizer offload + FSDP CPUOffload: raises ValueError (redundant)
+- optimizer offload + FSDP without use_orig_params: raises ValueError (FlatParameter breaks optimizer refs)</p>
+<blockquote>
+<p><strong>Note — FSDP2 / <code>torch.distributed._composable.fsdp</code>:</strong> The current weight streaming
+implementation conflicts with FSDP because both systems manage <code>param.data</code>. FSDP2 exposes a
+<code>CPUOffloadPolicy</code> with pinned-memory support that could make this combination coherent.
+Migration to FSDP2 (tracked in <a href="../parallelism/#future-directions">parallelism.md</a>) would also
+require updating the activation-checkpointing hook API.</p>
+</blockquote>
+<hr />
+<h2 id="offload-vs-fsdp-and-distributed-training">Offload vs FSDP and Distributed Training<a class="headerlink" href="#offload-vs-fsdp-and-distributed-training" title="Permanent link">&para;</a></h2>
+<p>Offload (placement of states across GPU/host) is orthogonal to FSDP and <code>DistributedOptimizer</code>
+(partitioning of states across ranks). This section captures the design-level relationship; the
+exhaustive multi-GPU configuration catalog and historical notes live in the archived
+<a href="https://github.com/haanjack/ironcore/blob/main/reports/archive/offload_fsdp_architecture.md">Offload + Distributed Training Architecture</a>.</p>
+<h3 id="capability-matrix">Capability matrix<a class="headerlink" href="#capability-matrix" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>FSDP FULL_SHARD</th>
+<th>FSDP SHARD_GRAD_OP</th>
+<th>Optimizer offload</th>
+<th>Weight streaming</th>
+<th>Activation spilling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Parameter / gradient sharding</td>
+<td>Yes (ZeRO-3)</td>
+<td>Yes (ZeRO-2)</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Optimizer state sharding</td>
+<td>Yes (ZeRO-3)</td>
+<td>No (replicated)</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Optimizer state CPU offload</td>
+<td>No</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+<td>N/A</td>
+<td>N/A</td>
+</tr>
+<tr>
+<td>Configurable state precision</td>
+<td>No (fp32)</td>
+<td>No (fp32)</td>
+<td><strong>Yes (fp32/bf16/fp16)</strong></td>
+<td>N/A</td>
+<td>N/A</td>
+</tr>
+<tr>
+<td>Per-param offload threshold / LoRA exclusion</td>
+<td>No</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Weight streaming w/ GPU staging</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+<td>No</td>
+</tr>
+<tr>
+<td>Activation D2H/H2D spill</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td>Multi-GPU required</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Gradient accumulation</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<p>Activation spilling and configurable optimizer-state precision are unique to IronCore — neither
+FSDP nor DeepSpeed ZeRO provides CPU activation spill, and both are essentially fp32-only for
+optimizer states.</p>
+<h3 id="memory-formulas">Memory formulas<a class="headerlink" href="#memory-formulas" title="Permanent link">&para;</a></h3>
+<p>For <code>P</code> parameters, <code>N</code> ranks, dtype bytes <code>D</code> (2 = bf16, 4 = fp32):</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Formula</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Parameters (full / sharded)</td>
+<td><code>P*D</code> / <code>P*D/N</code></td>
+<td>sharded = per-rank with FSDP</td>
+</tr>
+<tr>
+<td>Gradients (full / sharded)</td>
+<td><code>P*D</code> / <code>P*D/N</code></td>
+<td>same size as params</td>
+</tr>
+<tr>
+<td>Optimizer states (fp32 AdamW)</td>
+<td><code>2*P*4</code></td>
+<td>exp_avg + exp_avg_sq</td>
+</tr>
+<tr>
+<td>Optimizer states (bf16 AdamW)</td>
+<td><code>2*P*2</code></td>
+<td>optimizer offload, bf16 precision</td>
+</tr>
+<tr>
+<td>Optimizer states (ZeRO-1 + offload bf16)</td>
+<td><code>2*P*2/N</code></td>
+<td>DistributedOptimizer + offload</td>
+</tr>
+<tr>
+<td>GPU staging pool (weight streaming)</td>
+<td><code>(prefetch_layers+1) * layer_bytes</code></td>
+<td>sliding window</td>
+</tr>
+<tr>
+<td>Activations</td>
+<td><code>batch*seq*hidden*layers*k</code></td>
+<td>k = 1–5 (checkpointing)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Host-memory avoidance rule (critical).</strong> Never duplicate optimizer states on the host. FSDP
+FULL_SHARD already keeps a per-rank optimizer shard, so combining it with optimizer offload
+creates a <em>second</em> full host copy (<code>2*P*4/N + 2*P*2</code>) — hence the config-validation block above.
+Safe combinations keep exactly one host copy: <code>DDP + optimizer offload (bf16) = 2*P*2</code>;
+<code>DDP + DistOpt + optimizer offload (bf16) = 2*P*2/N</code>; <code>SHARD_GRAD_OP + optimizer offload (bf16) = 2*P*2</code>.</p>
+<p>Worked comparison (13B model, 4 GPUs, bf16 params):</p>
+<table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th>GPU per rank</th>
+<th>Host per rank</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No offload, DDP</td>
+<td>112–132 GB</td>
+<td>~0 GB</td>
+</tr>
+<tr>
+<td>Full offload, DDP</td>
+<td>~27 GB</td>
+<td>30–50 GB</td>
+</tr>
+<tr>
+<td>Full offload + DistOpt, DDP</td>
+<td>~27 GB</td>
+<td>37–43 GB</td>
+</tr>
+<tr>
+<td>FSDP FULL_SHARD</td>
+<td>60–72 GB</td>
+<td>~0 GB</td>
+</tr>
+<tr>
+<td>FSDP SHARD_GRAD_OP + optimizer offload + activation spill</td>
+<td>~39 GB</td>
+<td>30–36 GB</td>
+</tr>
+</tbody>
+</table>
+<h3 id="choosing-a-configuration">Choosing a configuration<a class="headerlink" href="#choosing-a-configuration" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>flowchart TD
+    A[How many GPUs?] --&gt;|1 GPU| D{Model fits in VRAM?}
+    A --&gt;|Multiple| K{Using FSDP?}
+    D --&gt;|Yes| E[No offload needed]
+    D --&gt;|No| F{What does not fit?}
+    F --&gt;|Optimizer states| G[optimizer_offload=true]
+    F --&gt;|Activations| H[activation_spill=true]
+    F --&gt;|Parameters| I[weight_offload=true]
+    F --&gt;|Multiple| J[Enable all three]
+    K --&gt;|Yes| L{Fits per-GPU after shard?}
+    L --&gt;|Yes| M[FSDP alone; add activation_spill if needed]
+    L --&gt;|No| N[SHARD_GRAD_OP + optimizer_offload + activation_spill]
+    K --&gt;|No / DDP| O{Optimizer states too large per-rank?}
+    O --&gt;|Yes| P[DDP + DistributedOptimizer + optimizer_offload + activation_spill]
+    O --&gt;|No| Q[DDP + optimizer_offload + activation_spill]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Recommended config</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Single GPU, 7B, 24 GB VRAM</td>
+<td>full offload (optimizer + weight + activation)</td>
+</tr>
+<tr>
+<td>Single GPU, 7B, 48 GB VRAM</td>
+<td>optimizer offload + activation spilling</td>
+</tr>
+<tr>
+<td>4× GPU, FSDP, 13B, 48 GB each</td>
+<td>FSDP SHARD_GRAD_OP + optimizer offload + activation spilling (<code>fsdp_use_orig_params=true</code>)</td>
+</tr>
+<tr>
+<td>4× GPU, DDP, 13B, 48 GB each</td>
+<td>DDP + DistOpt + optimizer offload + activation spilling</td>
+</tr>
+<tr>
+<td>8× GPU, FSDP, 70B</td>
+<td>FSDP FULL_SHARD + activation spilling</td>
+</tr>
+</tbody>
+</table>
+<h3 id="distributedoptimizer-optimizer-offload">DistributedOptimizer + optimizer offload<a class="headerlink" href="#distributedoptimizer-optimizer-offload" title="Permanent link">&para;</a></h3>
+<p><code>DistributedOptimizer</code> (ZeRO-1) shards optimizer <strong>states</strong> across DP ranks so each rank owns
+<code>1/N</code> of the parameters. When optimizer offload is also enabled, the CPU AdamW step runs on that
+same <code>1/N</code> shard — not duplicating any work.</p>
+<p>However, <code>DistributedOptimizer</code> broadcasts updated <code>param.data</code> on the GPU after each step. With
+optimizer offload the params are updated on CPU, so an H2D transfer must precede the broadcast:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>CPU step (rank's 1/N shard)  →  H2D param transfer  →  GPU broadcast (all DP ranks)
+</code></pre></div>
+<p>This H2D transfer is handled by <code>_adamw_offloaded_step()</code> writing the delta back to the GPU
+parameter buffer before the broadcast loop in <code>DistributedOptimizer.step()</code>. The net result:
+each rank holds <code>2 × P × 2 / N</code> bytes of optimizer state on host, giving the lowest per-rank
+host footprint of any DDP configuration.</p>
+<hr />
+<h2 id="loss-parity">Loss Parity<a class="headerlink" href="#loss-parity" title="Permanent link">&para;</a></h2>
+<p>All offload modes produce numerically identical training results (1000-step convergence, same seed):</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Steps</th>
+<th>Final Loss</th>
+<th>Delta vs Baseline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline (no offload)</td>
+<td>1000</td>
+<td>5.827</td>
+<td>—</td>
+</tr>
+<tr>
+<td>optimizer offload</td>
+<td>1000</td>
+<td>5.832</td>
+<td>+0.005</td>
+</tr>
+<tr>
+<td>weight streaming</td>
+<td>1000</td>
+<td>5.838</td>
+<td>+0.011</td>
+</tr>
+<tr>
+<td>activation spilling</td>
+<td>1000</td>
+<td>5.835</td>
+<td>+0.008</td>
+</tr>
+<tr>
+<td>Full (full offload)</td>
+<td>1000</td>
+<td>5.842</td>
+<td>+0.015</td>
+</tr>
+</tbody>
+</table>
+<p>Delta &lt; 0.015 across all modes — within bf16 floating-point tolerance. Offloading does not affect convergence behavior.</p>
+<p>Source: <code>tests/unit/offload/test_pairwise_*.py</code>, <code>tests/unit/offload/test_activation_spill_convergence.py</code></p>
+<h3 id="multi-gpu-parity">Multi-GPU parity<a class="headerlink" href="#multi-gpu-parity" title="Permanent link">&para;</a></h3>
+<p>TP=2 + optimizer offload + activation spilling also converges correctly across both ranks (50-step test).</p>
+<p>Source: <code>tests/multi_gpu/offload/test_tp_offload.py</code></p>
+<hr />
+<h2 id="known-bottleneck">Known Bottleneck<a class="headerlink" href="#known-bottleneck" title="Permanent link">&para;</a></h2>
+<p>CPU AdamW is the dominant throughput bottleneck for full offload on consumer hardware. GPU utilization is ~10% at grad_accum=1 (idle ~90% of step time). Longer context does not help — GPU compute is negligible relative to CPU optimizer.</p>
+<p>Root cause: DDR5 dual-channel (~96 GB/s) memory bandwidth limits the ~104 GB data movement per AdamW step. Server hardware with 8-channel DDR5 ECC (~200+ GB/s) is needed for production throughput.</p>
+<h3 id="mitigation-gradient-accumulation-amortizes-cpu-optimizer-cost">Mitigation: gradient accumulation amortizes CPU optimizer cost<a class="headerlink" href="#mitigation-gradient-accumulation-amortizes-cpu-optimizer-cost" title="Permanent link">&para;</a></h3>
+<p>The optimizer step takes a fixed ~52s regardless of grad_accum. Forward/backward takes ~5s per microbatch. With high GBS (grad_accum=64-128), GPU forward/backward dominates the step, raising GPU utilization to 85-92%.</p>
+<p>Measured on 13B full offload (RTX 3090, seq_len=512, MBS=1):</p>
+<table>
+<thead>
+<tr>
+<th>grad_accum</th>
+<th>GBS</th>
+<th>Step Time</th>
+<th>GPU Util</th>
+<th>CPU Avg</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>58s</td>
+<td>~10%</td>
+<td>37%</td>
+</tr>
+<tr>
+<td>8</td>
+<td>8</td>
+<td>92s</td>
+<td>~43%</td>
+<td>29%</td>
+</tr>
+<tr>
+<td>64</td>
+<td>64</td>
+<td>356s</td>
+<td>~85%</td>
+<td>14%</td>
+</tr>
+<tr>
+<td>128</td>
+<td>128</td>
+<td>659s</td>
+<td>~92%</td>
+<td>12%</td>
+</tr>
+</tbody>
+</table>
+<p>GPU util derived as <code>(step_time - optimizer_time) / step_time</code> where optimizer_time ≈ 52s.</p>
+<p>CPU utilization drops with higher grad_accum because the fixed optimizer window (CPU-heavy) becomes a smaller fraction of total step time. During forward/backward, CPU is mostly idle (DMA scheduling only).</p>
+<p>Source: <code>scripts/benchmark_grad_accum_gpu_util.py</code></p>
+<h3 id="cpu-thread-scaling-is-not-the-bottleneck">CPU thread scaling is not the bottleneck<a class="headerlink" href="#cpu-thread-scaling-is-not-the-bottleneck" title="Permanent link">&para;</a></h3>
+<p>Thread scaling test on AdamW (7 tensors per layer, 13B model distribution):</p>
+<table>
+<thead>
+<tr>
+<th>Threads</th>
+<th>Time</th>
+<th>Effective BW</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1722ms</td>
+<td>1.3 GB/s</td>
+</tr>
+<tr>
+<td>8</td>
+<td>894ms</td>
+<td>2.5 GB/s</td>
+</tr>
+<tr>
+<td>12 (physical cores)</td>
+<td>886ms</td>
+<td>2.5 GB/s</td>
+</tr>
+<tr>
+<td>16 (best)</td>
+<td>869ms</td>
+<td>2.5 GB/s</td>
+</tr>
+<tr>
+<td>24 (all HT)</td>
+<td>1122ms</td>
+<td>2.0 GB/s</td>
+</tr>
+</tbody>
+</table>
+<p>CPU AdamW compute throughput saturates at ~2.5 GB/s <strong>effective parameter-update bandwidth</strong> with 8+ threads — well below the DDR5 bus ceiling (~96 GB/s). The gap is expected: each AdamW update touches 7 tensors per parameter (read param, grad, exp_avg, exp_avg_sq; write param, exp_avg, exp_avg_sq), and the strided multi-tensor access pattern cannot sustain peak DRAM bandwidth. Hyperthreading (24 threads) causes 27% regression. <code>torch.set_num_threads(12)</code> (default, physical cores) is near-optimal.</p>
+<h3 id="conclusion">Conclusion<a class="headerlink" href="#conclusion" title="Permanent link">&para;</a></h3>
+<ul>
+<li>For production training with GBS 64-128: offload system achieves 85-92% GPU utilization</li>
+<li>CPU optimizer remains the bottleneck but is effectively hidden at high GBS</li>
+<li>Further improvement requires server hardware (8-channel DDR5) or GPU-resident optimizer</li>
+</ul>
+<hr />
+<h2 id="file-index">File Index<a class="headerlink" href="#file-index" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ironcore/offload/scheduler.py</code></td>
+<td>ExecutionScheduler — training loop orchestration</td>
+</tr>
+<tr>
+<td><code>ironcore/offload/memory_pool.py</code></td>
+<td>PinnedMemoryPool — host page-locked allocator</td>
+</tr>
+<tr>
+<td><code>ironcore/offload/gpu_staging_pool.py</code></td>
+<td>GPUStagingPool — GPU pre-allocated allocator</td>
+</tr>
+<tr>
+<td><code>ironcore/offload/transfer_engine.py</code></td>
+<td>MemoryTransferEngine — async H2D/D2H</td>
+</tr>
+<tr>
+<td><code>ironcore/offload/tile_manager.py</code></td>
+<td>TileManager — weight tiling and reassembly</td>
+</tr>
+<tr>
+<td><code>ironcore/offload/hooks.py</code></td>
+<td>ActivationSpillManager — activation D2H/H2D</td>
+</tr>
+<tr>
+<td><code>ironcore/offload/optimizer_helpers.py</code></td>
+<td>optimizer — CPU-side AdamW with offloaded states</td>
+</tr>
+<tr>
+<td><code>ironcore/offload/config.py</code></td>
+<td>Deprecated re-export of OffloadConfig</td>
+</tr>
+<tr>
+<td><code>ironcore/config/config_offload.py</code></td>
+<td>OffloadConfig dataclass</td>
+</tr>
+<tr>
+<td><code>ironcore/utils/offload_visualizer.py</code></td>
+<td>Live training metrics display</td>
+</tr>
+<tr>
+<td><code>ironcore/utils/offload_metrics.py</code></td>
+<td>Metrics collection utilities</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.sections", "navigation.indexes", "navigation.top", "navigation.tracking", "content.code.copy", "toc.follow"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

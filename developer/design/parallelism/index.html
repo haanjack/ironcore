@@ -1,0 +1,3814 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A from-scratch LLM training framework — pretraining, SFT, alignment (DPO/GRPO), parallelism, and offload.">
+      
+      
+      
+        <link rel="canonical" href="https://haanjack.github.io/ironcore/developer/design/parallelism/">
+      
+      
+        <link rel="prev" href="../">
+      
+      
+        <link rel="next" href="../alignment/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Parallelism - IronCore</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Sans+KR:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Noto Sans KR";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/portfolio.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#parallelism-system-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="IronCore" class="md-header__button md-logo" aria-label="IronCore" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            IronCore
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Parallelism
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/haanjack/ironcore" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ironcore
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="IronCore" class="md-nav__button md-logo" aria-label="IronCore" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    IronCore
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/haanjack/ironcore" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ironcore
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    포트폴리오
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실험 노트
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    실험 노트
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/gemma4-26b-32k/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 26B · 32K LoRA 비교
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/tinystories-training/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TinyStories 학습 검증
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../en/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    English
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    English
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../en/blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research notes
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Research notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/blog/gemma4-26b-32k/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 26B · 32K LoRA comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/blog/tinystories-training/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TinyStories training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../guides/en/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    English
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    English
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/train/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prepare data and train
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Control memory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/multi-dataset-sft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-dataset SFT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Save and resume
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/rocm-wsl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ROCm on WSL2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../guides/ko/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    한국어
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    한국어
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    설치와 첫 실행
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/train/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 준비와 학습
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    메모리 조절
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/multi-dataset-sft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    다중 데이터셋 SFT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    저장과 재개
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    평가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    생성
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/lora/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LoRA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/offload/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offload
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/alignment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alignment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/rewards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rewards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/models/gemma4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 text
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../trainers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trainers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../optimizer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimizer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#target-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target / Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#process-group-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Process group layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#initialization-order-must-be-followed-exactly" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Initialization order (must be followed exactly)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tensor-parallelism" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tensor Parallelism
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tensor Parallelism">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#columnparallellinear" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ColumnParallelLinear
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rowparallellinear" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RowParallelLinear
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#attention" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attention
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vocab-and-cross-entropy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vocab and cross-entropy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#async-tp-sequence-chunking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Async TP (sequence chunking)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-parallelism" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Parallelism
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Parallelism">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ddp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DDP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#distributedoptimizer-zero-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DistributedOptimizer (ZeRO-1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fsdp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FSDP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choosing-between-ddp-distributedoptimizer-and-fsdp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing between DDP, DistributedOptimizer, and FSDP
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#expert-parallelism-moe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Expert Parallelism (MoE)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Expert Parallelism (MoE)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ep-group-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EP group layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#expert-dispatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Expert dispatch
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gradient-norm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gradient Norm
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lora-with-tensor-parallelism" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LoRA with Tensor Parallelism
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#offloading-compatibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offloading Compatibility
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Offloading Compatibility">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fsdp-compatibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FSDP compatibility
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fsdp-custom-offloading-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FSDP + custom offloading together
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dataset-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dataset Sampling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#torchcompile-compatibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        torch.compile Compatibility
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trade-offs-and-known-bottlenecks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trade-offs and Known Bottlenecks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#future-directions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Future Directions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Index
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../alignment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alignment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kv-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KV cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../optimizer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimizer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../models-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models and layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../checkpointing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Checkpointing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../offload/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offload
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI/CD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../validation/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Validation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../validation/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resource comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../validation/learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SFT learning quality
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#target-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target / Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#process-group-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Process group layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#initialization-order-must-be-followed-exactly" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Initialization order (must be followed exactly)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tensor-parallelism" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tensor Parallelism
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tensor Parallelism">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#columnparallellinear" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ColumnParallelLinear
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rowparallellinear" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RowParallelLinear
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#attention" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attention
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vocab-and-cross-entropy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vocab and cross-entropy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#async-tp-sequence-chunking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Async TP (sequence chunking)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-parallelism" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Parallelism
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Parallelism">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ddp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DDP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#distributedoptimizer-zero-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DistributedOptimizer (ZeRO-1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fsdp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FSDP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choosing-between-ddp-distributedoptimizer-and-fsdp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing between DDP, DistributedOptimizer, and FSDP
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#expert-parallelism-moe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Expert Parallelism (MoE)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Expert Parallelism (MoE)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ep-group-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EP group layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#expert-dispatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Expert dispatch
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gradient-norm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gradient Norm
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lora-with-tensor-parallelism" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LoRA with Tensor Parallelism
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#offloading-compatibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offloading Compatibility
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Offloading Compatibility">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fsdp-compatibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FSDP compatibility
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fsdp-custom-offloading-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FSDP + custom offloading together
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dataset-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dataset Sampling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#torchcompile-compatibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        torch.compile Compatibility
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trade-offs-and-known-bottlenecks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trade-offs and Known Bottlenecks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#future-directions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Future Directions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Index
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="parallelism-system-design">Parallelism System Design<a class="headerlink" href="#parallelism-system-design" title="Permanent link">&para;</a></h1>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<p>IronCore supports Tensor Parallelism (TP), dense Context Parallelism (CP), Data Parallelism
+(DP), Expert Parallelism (EP), and FSDP. Their supported combinations are bounded; see
+<a href="../../../reference/parallelism/#context-parallelism-cp">the configuration guide</a>. A single
+<code>DistributedOptimizer</code> provides ZeRO-1 optimizer state sharding on top of DDP without the
+overhead of full FSDP wrapping.</p>
+<h2 id="target-constraints">Target / Constraints<a class="headerlink" href="#target-constraints" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Single-node or multi-node CUDA (NVLink or PCIe); ROCm via Docker.</li>
+<li>TP requires fast intra-node links (NVLink preferred — collective-heavy within TP group).</li>
+<li>EP is MoE-only. Group primitives describe EP/TP layouts, but native EP training
+  currently supports EP2/TP1 with <code>world_size = 2 * CP</code>.</li>
+<li><code>DistributedOptimizer</code> is mutually exclusive with FSDP (both own the optimizer step).</li>
+<li>LoRA adapters are always <strong>replicated across TP ranks</strong>, not sharded — TP correctness is
+  handled at the parallel-linear boundaries, not inside the adapter.</li>
+</ul>
+<h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
+<p><img alt="TP/DP rank topology — 8 GPUs, TP=2, DP=4" src="../assets/parallelism-rank-topology.png" /></p>
+<h3 id="process-group-layout">Process group layout<a class="headerlink" href="#process-group-layout" title="Permanent link">&para;</a></h3>
+<p>Ranks use a <code>[DP][CP][TP]</code> mesh with <code>rank = (dp * CP + cp) * TP + tp</code> and
+<code>DP = world / (TP * CP)</code>. CP peers keep identical TP weight shards and process
+different contiguous token shards. TP peers process the same token shard; DP peers
+process independent batches. The examples below use the default <code>CP=1</code>.</p>
+<p>For <code>world_size = W</code>, <code>tp_size = T</code>, <code>cp_size = 1</code>, <code>dp_size = W / T</code>:</p>
+<ul>
+<li><strong>TP groups</strong> (T ranks each): <code>[i*T, i*T+1, …, i*T+T-1]</code> for <code>i ∈ [0, dp_size)</code>.
+  All ranks in a TP group process the <em>same</em> data shard and hold <em>different</em> weight shards.</li>
+<li><strong>DP groups</strong> (dp_size ranks each): <code>[j, j+T, j+2T, …]</code> for <code>j ∈ [0, T)</code>.
+  All ranks in a DP group hold <em>different</em> data shards and <em>identical</em> weight shards (same TP position).</li>
+</ul>
+<p>Example — 8 GPUs, TP=2, DP=4:</p>
+<table>
+<thead>
+<tr>
+<th>DP rank</th>
+<th>TP rank 0</th>
+<th>TP rank 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>GPU 0</td>
+<td>GPU 1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>GPU 2</td>
+<td>GPU 3</td>
+</tr>
+<tr>
+<td>2</td>
+<td>GPU 4</td>
+<td>GPU 5</td>
+</tr>
+<tr>
+<td>3</td>
+<td>GPU 6</td>
+<td>GPU 7</td>
+</tr>
+</tbody>
+</table>
+<p>TP groups: <code>[0,1]</code>, <code>[2,3]</code>, <code>[4,5]</code>, <code>[6,7]</code> — DP groups: <code>[0,2,4,6]</code>, <code>[1,3,5,7]</code>.</p>
+<h3 id="initialization-order-must-be-followed-exactly">Initialization order (must be followed exactly)<a class="headerlink" href="#initialization-order-must-be-followed-exactly" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>flowchart LR
+    A["initialize_process()
+    dist.init_process_group
+    set device"] --&gt; B["initialize_model_parallel()
+    TP + CP + DP groups"]
+    B --&gt; C{"MoE?"}
+    C --&gt;|yes| D["initialize_expert_parallel()
+    EP + TP-within-EP groups"]
+    C --&gt;|no| E["Build model &amp; optimizer"]
+    D --&gt; E
+    E --&gt; F["initialize_parallelism()
+    DDP / FSDP wrap"]</code></pre>
+<p>Files: <code>ironcore/parallel/parallel_states.py</code>, <code>ironcore/parallel/expert_parallel/parallel_states.py</code>,
+<code>ironcore/parallel/parallel.py</code>.</p>
+<h2 id="tensor-parallelism">Tensor Parallelism<a class="headerlink" href="#tensor-parallelism" title="Permanent link">&para;</a></h2>
+<p>TP splits weight matrices across ranks and uses collective operations to produce the same
+result as a single-GPU forward pass. Two conjugate linear layer types handle the math:</p>
+<h3 id="columnparallellinear">ColumnParallelLinear<a class="headerlink" href="#columnparallellinear" title="Permanent link">&para;</a></h3>
+<p>Splits the <strong>output</strong> dimension: each rank holds weight <code>[in, out/T]</code>.</p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph Forward
+        X["input x\n(identical on all TP ranks)"] --&gt; R0["Rank 0\nw[:, :out/T]"]
+        X --&gt; R1["Rank 1\nw[:, out/T:]"]
+        R0 --&gt; Y0["partial out\n(no communication)"]
+        R1 --&gt; Y1["partial out\n(no communication)"]
+    end
+    subgraph Backward
+        G0["dL/dY from R0"] --&gt;|all-reduce SUM| G["dL/dX (full)"]
+        G1["dL/dY from R1"] --&gt;|all-reduce SUM| G
+    end</code></pre>
+<ul>
+<li>Forward: <strong>no communication</strong> — input is already identical across TP ranks (replicated).</li>
+<li>Backward: <code>all_reduce(SUM)</code> on input gradient <code>dL/dX</code>.</li>
+<li>File: <code>ironcore/parallel/tensor_parallel/layers.py</code> — <code>ColumnParallelLinear</code>.</li>
+</ul>
+<h3 id="rowparallellinear">RowParallelLinear<a class="headerlink" href="#rowparallellinear" title="Permanent link">&para;</a></h3>
+<p>Splits the <strong>input</strong> dimension: each rank holds weight <code>[in/T, out]</code>.</p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph Forward
+        X0["Rank 0\nx[:, :in/T]"] --&gt; P0["partial out"]
+        X1["Rank 1\nx[:, in/T:]"] --&gt; P1["partial out"]
+        P0 --&gt;|all-reduce SUM| Y["full output"]
+        P1 --&gt;|all-reduce SUM| Y
+    end
+    subgraph Backward
+        G["dL/dY (full)"] --&gt; G0["Rank 0 dL/dX shard"]
+        G --&gt; G1["Rank 1 dL/dX shard"]
+    end</code></pre>
+<ul>
+<li>Forward: <code>all_reduce(SUM)</code> on partial outputs to produce the full output.</li>
+<li>Backward: <strong>no communication</strong> — <code>dL/dY</code> is already full; each rank computes its own input
+  gradient shard via local matmul.</li>
+</ul>
+<p><strong><code>input_is_parallel</code> optimization.</strong> When <code>RowParallelLinear</code> follows <code>ColumnParallelLinear</code>
+(the standard transformer layout), the constructor is called with <code>input_is_parallel=True</code>.
+The ColumnParallel output is already split across ranks, so no scatter is needed before the
+Row matmul. This reduces the Column→Row pair to <strong>exactly one all-reduce per forward pass</strong>
+and one per backward pass — the theoretical minimum for this decomposition.</p>
+<ul>
+<li>File: <code>ironcore/parallel/tensor_parallel/layers.py</code> — <code>RowParallelLinear</code>.</li>
+</ul>
+<h3 id="attention">Attention<a class="headerlink" href="#attention" title="Permanent link">&para;</a></h3>
+<p>QKV projections use <code>ColumnParallelLinear</code>; the output projection uses <code>RowParallelLinear</code>
+with <code>input_is_parallel=True</code>. Heads are split evenly:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>num_local_heads    = num_attention_heads    // tp_size
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>num_local_kv_groups = num_attention_groups // tp_size  # GQA / MQA
+</code></pre></div>
+<p>The constraint <code>num_attention_groups % tp_size == 0</code> is validated at model init.
+For MHA (<code>groups == heads</code>) and GQA both work identically — the local KV group count
+determines how many K/V tensors each rank maintains.</p>
+<p>K and V projections are concatenated into a single <code>ColumnParallelLinear</code> (<code>linear_kv</code>,
+<code>concatenated_weights=2</code>) so that one kernel handles both, then split via <code>torch.chunk</code>.</p>
+<h3 id="vocab-and-cross-entropy">Vocab and cross-entropy<a class="headerlink" href="#vocab-and-cross-entropy" title="Permanent link">&para;</a></h3>
+<p><code>VocabParallelEmbedding</code> shards the vocabulary across TP ranks; tokens outside a rank's shard
+produce zero embeddings and are reduced via <code>all_reduce(SUM)</code>. The loss function
+<code>vocab_parallel_cross_entropy</code> (<code>ironcore/parallel/tensor_parallel/cross_entropy.py</code>) handles
+numerically stable CE across sharded logits:</p>
+<ol>
+<li>Share max logit for numerical stability (all_reduce MAX).</li>
+<li>Extract target logit per rank; all_reduce SUM to find the one non-zero value.</li>
+<li>Compute exp-sum via all_reduce SUM for normalization.</li>
+</ol>
+<h3 id="async-tp-sequence-chunking">Async TP (sequence chunking)<a class="headerlink" href="#async-tp-sequence-chunking" title="Permanent link">&para;</a></h3>
+<p>Standard TP blocks on the all-reduce before the next layer can start. Async TP hides this
+latency by splitting the sequence into chunks and overlapping the all-reduce for chunk <em>k</em>
+with the compute for chunk <em>k+1</em>.</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant C as Chunk k compute
+    participant AR as All-reduce (chunk k)
+    participant N as Chunk k+1 compute
+    C-&gt;&gt;AR: fire async all-reduce (handle)
+    C-&gt;&gt;N: start compute immediately
+    AR--&gt;&gt;N: handle.wait() before output used</code></pre>
+<p>The mechanism is exposed through <code>RowParallelLinear.forward(async_communication=True)</code> and
+<code>MLP.forward(async_communication=True)</code>, which return <code>(partial_output, handle)</code>. The caller
+invokes <code>mlp.finalize(x, handle)</code> — which calls <code>handle.wait()</code> and adds bias/dropout — only
+after the next chunk's compute has been issued.</p>
+<p><code>trainer.sequence_chunk_size</code> remains an unimplemented scheduling option. The handles
+exist, but the transformer does not schedule overlapping sequence chunks.
+<code>trainer.mlp_chunk_size</code> is a separate synchronous, checkpointed feed-forward feature;
+see <a href="../../../reference/parallelism/#block-wise-mlp">block-wise MLP</a>.
+File: <code>ironcore/parallel/tensor_parallel/comm.py</code> — <code>reduce_async()</code>;
+<code>ironcore/layers/mlp.py</code> — <code>MLP.forward()</code> / <code>MLP.finalize()</code>.</p>
+<h2 id="data-parallelism">Data Parallelism<a class="headerlink" href="#data-parallelism" title="Permanent link">&para;</a></h2>
+<h3 id="ddp">DDP<a class="headerlink" href="#ddp" title="Permanent link">&para;</a></h3>
+<p>Standard PyTorch DDP wraps the model over the DP process group. Gradients are
+<code>all_reduce</code>d (averaged) automatically at backward end. Enabled when <code>use_fsdp=False</code> and
+<code>world_size &gt; 1</code>.</p>
+<h3 id="distributedoptimizer-zero-1">DistributedOptimizer (ZeRO-1)<a class="headerlink" href="#distributedoptimizer-zero-1" title="Permanent link">&para;</a></h3>
+<p><code>DistributedOptimizer</code> (<code>ironcore/optimizer/distributed_optimizer.py</code>) partitions optimizer
+<strong>states</strong> (momentum, variance) across DP ranks without sharding parameters or gradients.
+This is the ZeRO-1 point on the memory-communication tradeoff curve.</p>
+<p>Assignment: round-robin — rank <code>r</code> owns parameters at indices <code>{i | i % dp_size == r}</code>.</p>
+<p>Step sequence:</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant All as All DP Ranks
+    participant Own as Owning Rank
+    All-&gt;&gt;All: DDP all-reduce gradients (automatic, same as vanilla DDP)
+    All-&gt;&gt;Own: Zero out grad on non-owned params (skip in inner optimizer)
+    Own-&gt;&gt;Own: optimizer.step() on owned params only
+    Own-&gt;&gt;All: broadcast updated param.data (async, bucketed by 25 MB)</code></pre>
+<ul>
+<li>Each rank holds <code>2 × P × state_bytes / N</code> bytes of optimizer states (vs <code>2 × P × state_bytes</code>
+  per rank without ZeRO-1), where <code>state_bytes</code> = 4 for fp32, 2 for bf16.</li>
+<li>Compatible with DDP only — not with FSDP (FSDP owns the optimizer step internally).</li>
+<li>Config: <code>parallel.use_distributed_optimizer: true</code>, <code>parallel.dist_opt_bucket_cap_mb: 25</code>.</li>
+</ul>
+<p>See <a href="../../optimizer/">optimizer design</a> for the full distributed optimizer spec.</p>
+<h3 id="fsdp">FSDP<a class="headerlink" href="#fsdp" title="Permanent link">&para;</a></h3>
+<p><code>initialize_parallelism()</code> (<code>ironcore/parallel/parallel.py</code>) wraps the model after it is built:</p>
+<ul>
+<li><strong>No parallelism / single GPU</strong>: no wrapping.</li>
+<li><strong>DDP</strong>: <code>torch.nn.parallel.DistributedDataParallel</code> over the DP group.</li>
+<li><strong>FSDP</strong>: <code>torch.distributed.fsdp.FullyShardedDataParallel</code> over the DP group, with
+  <code>transformer_auto_wrap_policy</code> for per-layer sharding.</li>
+</ul>
+<p>Supported <code>fsdp_sharding_strategy</code> values: <code>FULL_SHARD</code> (ZeRO-3), <code>SHARD_GRAD_OP</code> (ZeRO-2),
+<code>NO_SHARD</code>, <code>HYBRID_SHARD</code>.</p>
+<p>When TP &gt; 1, FSDP forward prefetch is disabled (<code>forward_prefetch=False</code>) to avoid contention
+with async TP all-reduce handles still in flight from the previous layer.</p>
+<h3 id="choosing-between-ddp-distributedoptimizer-and-fsdp">Choosing between DDP, DistributedOptimizer, and FSDP<a class="headerlink" href="#choosing-between-ddp-distributedoptimizer-and-fsdp" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>DDP</th>
+<th>DistributedOptimizer</th>
+<th>FSDP (full shard)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ZeRO stage</td>
+<td>0</td>
+<td>1</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Params sharded</td>
+<td>no</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Gradients sharded</td>
+<td>no</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Optimizer states sharded</td>
+<td>no</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Extra communication</td>
+<td>none</td>
+<td>broadcast after step</td>
+<td>all-gather on forward, reduce-scatter on backward</td>
+</tr>
+<tr>
+<td>TP compatible</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes (prefetch disabled)</td>
+</tr>
+<tr>
+<td>Optimizer offload compatible</td>
+<td>yes</td>
+<td>yes</td>
+<td>Blocked for <code>FULL_SHARD</code> (duplicated host states); requires <code>fsdp_use_orig_params=True</code> for <code>SHARD_GRAD_OP</code></td>
+</tr>
+<tr>
+<td>When to use</td>
+<td>small models, full GPU fit</td>
+<td>large models, avoid FSDP overhead</td>
+<td>very large models, gradient memory pressure</td>
+</tr>
+</tbody>
+</table>
+<h2 id="expert-parallelism-moe">Expert Parallelism (MoE)<a class="headerlink" href="#expert-parallelism-moe" title="Permanent link">&para;</a></h2>
+<p>EP distributes expert weight shards across EP ranks. Each rank holds <code>num_experts / ep_size</code>
+experts.</p>
+<h3 id="ep-group-layout">EP group layout<a class="headerlink" href="#ep-group-layout" title="Permanent link">&para;</a></h3>
+<p>For <code>ep_size = E</code>, <code>tp_size = T</code>, each TP position gets its own EP group:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>World = E × T ranks, laid out as [ep_rank * T + tp_rank]
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>EP group for TP position j: [j, j+T, j+2T, …, j+(E-1)*T]
+</code></pre></div>
+<p>Example — EP=2, TP=2, 4 GPUs:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>TP rank 0</th>
+<th>TP rank 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EP rank 0</td>
+<td>GPU 0</td>
+<td>GPU 1</td>
+</tr>
+<tr>
+<td>EP rank 1</td>
+<td>GPU 2</td>
+<td>GPU 3</td>
+</tr>
+</tbody>
+</table>
+<p>EP groups: <code>[0, 2]</code>, <code>[1, 3]</code>.  TP-within-EP groups: <code>[0, 1]</code>, <code>[2, 3]</code>.</p>
+<h3 id="expert-dispatch">Expert dispatch<a class="headerlink" href="#expert-dispatch" title="Permanent link">&para;</a></h3>
+<p><code>AllToAllDispatcher</code> (<code>ironcore/parallel/expert_parallel/comm.py</code>) routes tokens to the
+correct EP rank via two <code>all_to_all_single</code> calls:</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant Ranks as All EP Ranks
+    Note over Ranks: dispatch()
+    Ranks-&gt;&gt;Ranks: Sort tokens by destination EP rank
+    Ranks-&gt;&gt;Ranks: all_to_all_single — send tokens, recv from other experts
+    Ranks-&gt;&gt;Ranks: Run local expert forward
+    Note over Ranks: gather()
+    Ranks-&gt;&gt;Ranks: all_to_all_single reverse — return expert outputs
+    Ranks-&gt;&gt;Ranks: Weighted combine (routing weights × expert outputs)</code></pre>
+<p>File: <code>ironcore/parallel/expert_parallel/comm.py</code> — <code>AllToAllDispatcher.dispatch()</code> /
+<code>gather()</code>.</p>
+<h2 id="gradient-norm">Gradient Norm<a class="headerlink" href="#gradient-norm" title="Permanent link">&para;</a></h2>
+<p><code>clip_grad_norm()</code> (<code>ironcore/parallel/grad_norm.py</code>) computes the true global gradient norm
+across all parallelism axes. The challenge: TP-sharded parameters hold partial gradients (must
+sum across ranks), while replicated parameters hold full gradients (summing would overcount).</p>
+<ol>
+<li><strong>Local power sum</strong>: compute <code>||grad||^p</code> per parameter, split into:</li>
+<li><em>sharded</em> params (<code>is_tp_sharded=True</code> — TP-split or EP-split)</li>
+<li><em>replicated</em> params (identical across ranks)</li>
+<li><strong>TP all_reduce</strong> (<code>SUM</code>) on all four buckets; divide replicated sums by <code>tp_size</code>
+   (each rank holds an identical copy, so raw sum overcounts by T).</li>
+<li><strong>EP all_reduce</strong> (<code>SUM</code>) on expert-sharded power sum only (non-expert params are already
+   replicated across EP ranks — no correction needed).</li>
+<li><strong>DP all_reduce</strong> (<code>SUM</code>) on combined norm; divide by <code>dp_size</code> for DDP
+   (replicated gradients); no division for FSDP ZeRO-3 (each rank holds a shard, detected
+   by checking <code>p.grad.numel() &lt; p.numel()</code>).</li>
+<li>Compute <code>total_norm = (sum_all) ** (1/p)</code>; apply clip coefficient if <code>total_norm &gt; max_norm</code>.</li>
+</ol>
+<h2 id="lora-with-tensor-parallelism">LoRA with Tensor Parallelism<a class="headerlink" href="#lora-with-tensor-parallelism" title="Permanent link">&para;</a></h2>
+<p>LoRA adapters are <strong>replicated</strong> across TP ranks — the same A and B matrices exist on every
+rank. TP correctness is handled at the boundary of each parallel linear:</p>
+<table>
+<thead>
+<tr>
+<th>Base layer</th>
+<th>LoRA A</th>
+<th>LoRA B</th>
+<th>Correctness mechanism</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ColumnParallelLinear</td>
+<td>replicated</td>
+<td>shard output dim</td>
+<td>B inherits the TP output split</td>
+</tr>
+<tr>
+<td>RowParallelLinear</td>
+<td>shard input dim</td>
+<td>replicated</td>
+<td>A partial × B replicated, combined before all_reduce</td>
+</tr>
+<tr>
+<td>ConcatenatedColumn (Q+K or K+V)</td>
+<td>replicated per portion</td>
+<td>shard per portion</td>
+<td>LoRAConcatenatedColumnParallel handles each portion</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>RowParallelLinear</code> variant fuses the base and LoRA partial outputs <em>before</em> the
+all_reduce, saving one collective.</p>
+<p>File: <code>ironcore/peft/lora.py</code> — <code>LoRAColumnParallelLinear</code>, <code>LoRARowParallelLinear</code>,
+<code>LoRAConcatenatedColumnParallel</code>.</p>
+<h2 id="offloading-compatibility">Offloading Compatibility<a class="headerlink" href="#offloading-compatibility" title="Permanent link">&para;</a></h2>
+<p>IronCore's offload subsystem (<code>ironcore/offload/</code>) is a <strong>purpose-built RAM↔GPU streaming
+layer</strong>, distinct from PyTorch's <code>CPUOffload</code> inside FSDP. The target scenario is a single
+GPU with large host RAM, or DDP without FSDP overhead — cases where FSDP sharding is not
+applicable or not desirable. For the full design see <a href="../offload/">offload.md</a>; this section
+covers how the three offload modes interact with each parallelism axis.</p>
+<h3 id="fsdp-compatibility">FSDP compatibility<a class="headerlink" href="#fsdp-compatibility" title="Permanent link">&para;</a></h3>
+<p>FSDP and the custom offload subsystem address different problems:</p>
+<ul>
+<li><strong>FSDP</strong>: multi-GPU parameter sharding (ZeRO-2/3) via all-gather / reduce-scatter.</li>
+<li><strong>Custom offloading</strong>: single-node RAM↔GPU streaming with prefetch, staging pools, and
+  async DMA — applicable to single-GPU or DDP setups where FSDP sharding adds unnecessary
+  overhead.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Offload mode</th>
+<th>DDP</th>
+<th>FSDP</th>
+<th>TP</th>
+<th>EP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Weight streaming</strong></td>
+<td>✓ DP-aware</td>
+<td>✗ skipped</td>
+<td>✓ transparent</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><strong>Activation spilling</strong></td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><strong>Optimizer offload</strong></td>
+<td>✓</td>
+<td>✓ (requires <code>fsdp_use_orig_params</code>)</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Weight streaming</strong> pages weights to GPU one layer at a time, N layers ahead of compute.
+With DDP it is DP-aware: <code>TileManager</code> receives <code>dp_group</code> so each rank streams only its
+local shard. With FSDP it is <strong>skipped</strong> at scheduler creation — FSDP all-gathers
+parameters into temporary buffers it manages internally; streaming the same tensors
+externally would conflict with that lifecycle.</p>
+<p><strong>Activation spilling</strong> hooks into <code>TransformerLayer.custom_forward()</code> to save layer
+inputs to pinned host RAM and restore during backward. Activations are local tensors with
+no distributed state, so this is transparent to all parallelism axes including FSDP.</p>
+<p><strong>Optimizer offload</strong> runs the CPU optimizer step after gradients are transferred to host.
+With FSDP, <code>fsdp_use_orig_params=True</code> is required so the optimizer holds references to
+the original parameter tensors rather than FSDP's internal flat parameters.</p>
+<h3 id="fsdp-custom-offloading-together">FSDP + custom offloading together<a class="headerlink" href="#fsdp-custom-offloading-together" title="Permanent link">&para;</a></h3>
+<p>Combining FSDP sharding with IronCore's activation spilling and optimizer offload is a
+coherent strategy because each mechanism targets a distinct memory pool:</p>
+<table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>What it reduces</th>
+<th>Data scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FSDP ZeRO-3</td>
+<td>GPU memory for parameters and gradients</td>
+<td>sharded across DP ranks</td>
+</tr>
+<tr>
+<td>Activation spilling</td>
+<td>GPU memory for forward activations</td>
+<td><strong>per-rank local</strong> — each rank spills its own micro-batch activations independently</td>
+</tr>
+<tr>
+<td>Optimizer offload</td>
+<td>GPU memory for optimizer states</td>
+<td><strong>per-rank local</strong> — each rank runs the CPU step on its own <code>1/N</code> parameter shard</td>
+</tr>
+</tbody>
+</table>
+<p>Activation and optimizer data are not sharded by FSDP — they live on each rank
+independently. FSDP already distributed parameters to <code>1/N</code> per rank, so when optimizer
+offload runs its CPU step it is operating on that reduced shard, not duplicating any work.
+The three mechanisms stack without overlap, making the combination particularly effective
+for very large models on memory-constrained hardware:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>FSDP      → reduce parameter + gradient peak memory (1/N per rank via sharding)
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>+ act spill → reduce activation peak memory (RAM↔GPU per rank, independently)
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>+ opt offload → reduce optimizer state peak memory (CPU step on rank's 1/N shard)
+</code></pre></div>
+<p>The one constraint: weight streaming remains incompatible with FSDP regardless, since both
+systems manage <code>param.data</code> and conflict on the same tensors.</p>
+<h2 id="dataset-sampling">Dataset Sampling<a class="headerlink" href="#dataset-sampling" title="Permanent link">&para;</a></h2>
+<p>In DP training, each DP rank must consume a <strong>disjoint shard</strong> of the dataset, otherwise
+gradient accumulation conflates duplicate samples. The dataset layer uses DP group membership
+directly:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">rank</span> <span class="o">=</span> <span class="n">parallel_states</span><span class="o">.</span><span class="n">get_data_parallel_group_rank</span><span class="p">()</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">world_size</span> <span class="o">=</span> <span class="n">parallel_states</span><span class="o">.</span><span class="n">get_data_parallel_world_size</span><span class="p">()</span>
+</code></pre></div>
+<p>Sharding is deterministic: rank <code>r</code> owns global sample indices where
+<code>(index % world_size) == rank</code>. TP ranks within the same DP group share the rank (they are
+in the same DP group at the same position), so they receive identical data — which is required
+because TP ranks process the same batch.</p>
+<p>Epoch-level shuffling uses a seeded RNG (<code>seed + epoch</code>) so the shuffled order is reproducible
+from any rank given the same seed, and consistent across TP ranks within a DP group.</p>
+<p>The <strong>global batch size</strong> is:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>global_batch_size = micro_batch_size × gradient_accumulation_steps × dp_size
+</code></pre></div></p>
+<h2 id="torchcompile-compatibility">torch.compile Compatibility<a class="headerlink" href="#torchcompile-compatibility" title="Permanent link">&para;</a></h2>
+<p><code>torch.compile</code> (dynamo + inductor) is <strong>incompatible with TP&gt;1</strong> in the current architecture.
+The root cause is that TP communication is implemented via custom <code>torch.autograd.Function</code>
+subclasses that wrap <code>dist.all_reduce</code> / <code>dist.all_gather</code> calls. When dynamo traces through
+these functions, it produces an incorrect computation graph — even with the <code>eager</code> backend
+(no optimization), proving the issue is in dynamo's wrapping, not inductor's codegen.</p>
+<table>
+<thead>
+<tr>
+<th>TP size</th>
+<th><code>torch.compile</code></th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TP=1</td>
+<td>✓ enabled</td>
+<td>+42-53% throughput (inductor)</td>
+</tr>
+<tr>
+<td>TP&gt;1</td>
+<td>✗ skipped</td>
+<td>Falls back to eager execution</td>
+</tr>
+</tbody>
+</table>
+<p>The compile guard is in <code>ironcore/trainers/base_trainer.py</code> — <code>torch.compile</code> only activates
+when <code>tp_size == 1</code>. TP&gt;1 runs without compilation and logs an informational message.</p>
+<p><strong>Implication</strong>: For multi-GPU scaling, use <strong>DP</strong> (not TP) with <code>torch.compile</code> to get both
+correctness and the compile speedup. TP scaling loses inductor optimizations.</p>
+<p>See <code>reports/experiments/torch_compile.md</code> for the full investigation and benchmark data.</p>
+<h2 id="trade-offs-and-known-bottlenecks">Trade-offs and Known Bottlenecks<a class="headerlink" href="#trade-offs-and-known-bottlenecks" title="Permanent link">&para;</a></h2>
+<p><strong>TP communication overhead.</strong> Each transformer sub-block has two all-reduce collectives
+(one in forward, one in backward), regardless of sequence length. This cost is fixed per
+layer, so TP scaling efficiency decreases as model compute-to-communication ratio drops —
+small models or short sequences on slow interconnects (PCIe) see significant overhead.
+NVLink is strongly recommended for TP &gt; 2.</p>
+<p><strong>DistributedOptimizer broadcast.</strong> The post-step broadcast of updated parameters adds
+<code>P × 2 / N</code> bytes of communication per step (where P = parameter bytes, N = DP size).
+For very large models with many optimizer steps, this can exceed the savings from state
+sharding. The <code>dist_opt_bucket_cap_mb</code> knob controls broadcast granularity (default 25 MB).</p>
+<p><strong>FSDP + TP contention.</strong> FSDP forward prefetch speculatively all-gathers the next layer's
+parameters while the current layer runs. When TP &gt; 1, this races with async TP all-reduces
+still in flight. IronCore disables forward prefetch (<code>forward_prefetch=False</code>) when TP &gt; 1,
+trading FSDP's prefetch benefit for stability. Backward prefetch (<code>BACKWARD_PRE</code>) is kept
+because it does not race with TP.</p>
+<p><strong>EP all-to-all serialization.</strong> Expert dispatch requires two synchronous <code>all_to_all_single</code>
+calls per MoE layer. Unlike TP all-reduce (which scales with hidden size), the all-to-all
+volume scales with sequence × top-k, and does not benefit from NVLink topology awareness.
+This becomes a bottleneck at high EP degrees or long sequences.</p>
+<p><strong>Grad norm correctness under mixed parallelism.</strong> The multi-axis norm reduction in
+<code>clip_grad_norm()</code> adds three collective operations per backward pass (TP, EP, DP
+reductions). This is unavoidable for correctness; users who profile communication should
+account for this overhead separately from the model collectives.</p>
+<h2 id="future-directions">Future Directions<a class="headerlink" href="#future-directions" title="Permanent link">&para;</a></h2>
+<p><strong>DTensor-based TP migration.</strong> Migrate TP communication from custom <code>autograd.Function</code>
+wrappers (<code>comm.py</code>) to <code>torch.distributed.tensor.parallel</code> (DTensor). DTensor handles
+collective communication through the tensor dispatcher mechanism instead of custom autograd
+Functions, making it compatible with <code>torch.compile</code>. This is the same direction Megatron-Core
+is moving. The migration would replace <code>ColumnParallelLinear</code> / <code>RowParallelLinear</code> /
+<code>VocabParallelEmbedding</code> with DTensor-based primitives, enabling compile + TP simultaneously.
+Async TP overlap would shift from manual <code>async_op=True</code> handles to compiler-scheduled async
+collectives. Requires significant refactoring of <code>ironcore/parallel/tensor_parallel/</code>.</p>
+<p><strong>Sequence parallelism (SP).</strong> Distributes LayerNorm and Dropout activations along the
+sequence dimension <em>within the existing TP group</em> — no new process groups required. In
+standard TP, these operations are replicated across all TP ranks (same computation on
+identical inputs). SP avoids this by keeping activations sequence-sharded between
+Column→Row pairs: <code>RowParallelLinear</code> would emit a reduce-scatter instead of all-reduce
+(producing a sequence shard), and <code>ColumnParallelLinear</code> would all-gather the shard before
+the matmul. LayerNorm then operates on the sharded slice. This changes communication volume
+from <code>2 × all-reduce</code> per sub-block to <code>all-gather + reduce-scatter</code>, which is identical
+bandwidth but unlocks proportional activation memory savings with TP degree. Since TP
+infrastructure already exists, SP is an extension of the existing Column/Row layer pair
+rather than a new parallelism axis.</p>
+<p><strong>Context parallelism (CP).</strong> Ring attention distributes the attention computation itself
+across a new CP group, enabling very long context windows. Unlike SP (sequence-dim
+distribution within TP for activation memory), CP adds a dedicated parallel axis where
+each rank holds a contiguous sequence slice and exchanges KV blocks in a ring pattern.
+Would require new CP process groups, ring-attention communication, and changes to the
+attention kernel. Beneficial when per-head activation memory dominates (&gt;32K tokens).</p>
+<p><strong>Pipeline parallelism (PP).</strong> Micro-batch pipelining across model-depth partitions. Would
+add a fourth parallelism axis (PP groups) and require inter-stage send/recv. Current
+architecture does not have stage boundaries; adding PP would require splitting <code>TransformerModel</code>
+into pipeline stages and introducing a schedule (GPipe, 1F1B, etc.).</p>
+<p><strong>GPU-initiated EP dispatch.</strong> Current AllToAll uses CPU-initiated NCCL. GPU-initiated
+collectives (NVSHMEM, UCC with GPU-side triggers) could eliminate launch latency for
+expert dispatch and enable finer-grained overlap with expert computation.</p>
+<p><strong>FSDP2.</strong> <code>parallel.py</code> notes that <code>torch.distributed._composable.fsdp</code> (FSDP2) provides
+better CPU offload support (pinned memory via <code>CPUOffloadPolicy</code>). Migration would require
+updating the state-dict type API and the activation checkpointing hook.</p>
+<p><strong>Async TP full integration.</strong> Infrastructure exists (<code>sequence_chunk_size</code> config,
+<code>RowParallelLinear.async_communication</code>, <code>MLP.finalize()</code>), but <code>TransformerModel.forward()</code>
+does not yet split sequences into chunks. Completing this would overlap all-reduce latency
+with compute for every transformer sub-block.</p>
+<h2 id="configuration-reference">Configuration Reference<a class="headerlink" href="#configuration-reference" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Location</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tensor_model_parallel_size</code></td>
+<td><code>trainer</code></td>
+<td>TP degree (default: 1)</td>
+</tr>
+<tr>
+<td><code>sequence_chunk_size</code></td>
+<td><code>trainer</code></td>
+<td>Tokens per chunk for async TP (<code>null</code> = disabled)</td>
+</tr>
+<tr>
+<td><code>use_fsdp</code></td>
+<td><code>parallel</code></td>
+<td>Enable FSDP wrapping</td>
+</tr>
+<tr>
+<td><code>fsdp_sharding_strategy</code></td>
+<td><code>parallel</code></td>
+<td><code>"full"</code> | <code>"shard_grad_op"</code> | <code>"no_shard"</code> | <code>"hybrid"</code></td>
+</tr>
+<tr>
+<td><code>fsdp_use_orig_params</code></td>
+<td><code>parallel</code></td>
+<td>Required when combining FSDP with optimizer offload</td>
+</tr>
+<tr>
+<td><code>fsdp_mixed_precision</code></td>
+<td><code>parallel</code></td>
+<td><code>"mixed"</code> forces reduce in fp32</td>
+</tr>
+<tr>
+<td><code>use_distributed_optimizer</code></td>
+<td><code>parallel</code></td>
+<td>ZeRO-1 state sharding (DDP only)</td>
+</tr>
+<tr>
+<td><code>dist_opt_bucket_cap_mb</code></td>
+<td><code>parallel</code></td>
+<td>Broadcast bucket size (default: 25 MB)</td>
+</tr>
+<tr>
+<td><code>expert_model_parallel_size</code></td>
+<td><code>model.moe</code></td>
+<td>EP degree (MoE only, default: 1)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="file-index">File Index<a class="headerlink" href="#file-index" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ironcore/parallel/parallel_states.py</code></td>
+<td>TP/DP group init and accessors</td>
+</tr>
+<tr>
+<td><code>ironcore/parallel/parallel.py</code></td>
+<td><code>initialize_parallelism()</code> — DDP/FSDP wrap</td>
+</tr>
+<tr>
+<td><code>ironcore/parallel/tensor_parallel/layers.py</code></td>
+<td><code>ColumnParallelLinear</code>, <code>RowParallelLinear</code>, <code>VocabParallelEmbedding</code></td>
+</tr>
+<tr>
+<td><code>ironcore/parallel/tensor_parallel/comm.py</code></td>
+<td>Low-level collective primitives; <code>reduce_async()</code> for async TP</td>
+</tr>
+<tr>
+<td><code>ironcore/parallel/tensor_parallel/cross_entropy.py</code></td>
+<td><code>vocab_parallel_cross_entropy</code></td>
+</tr>
+<tr>
+<td><code>ironcore/parallel/expert_parallel/parallel_states.py</code></td>
+<td>EP/TP-within-EP group init</td>
+</tr>
+<tr>
+<td><code>ironcore/parallel/expert_parallel/comm.py</code></td>
+<td><code>AllToAllDispatcher</code></td>
+</tr>
+<tr>
+<td><code>ironcore/parallel/grad_norm.py</code></td>
+<td><code>clip_grad_norm()</code> — global norm across TP/DP/EP</td>
+</tr>
+<tr>
+<td><code>ironcore/optimizer/distributed_optimizer.py</code></td>
+<td><code>DistributedOptimizer</code> — ZeRO-1</td>
+</tr>
+<tr>
+<td><code>ironcore/peft/lora.py</code></td>
+<td>LoRA variants for each parallel linear type</td>
+</tr>
+<tr>
+<td><code>ironcore/layers/mlp.py</code></td>
+<td><code>MLP.forward()</code> / <code>MLP.finalize()</code> — async TP path</td>
+</tr>
+<tr>
+<td><code>ironcore/dataloader/dataset.py</code></td>
+<td>DP-aware data sharding (<code>get_data_parallel_group_rank</code>)</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.sections", "navigation.indexes", "navigation.top", "navigation.tracking", "content.code.copy", "toc.follow"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

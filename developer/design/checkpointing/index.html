@@ -1,0 +1,3563 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A from-scratch LLM training framework — pretraining, SFT, alignment (DPO/GRPO), parallelism, and offload.">
+      
+      
+      
+        <link rel="canonical" href="https://haanjack.github.io/ironcore/developer/design/checkpointing/">
+      
+      
+        <link rel="prev" href="../models-layers/">
+      
+      
+        <link rel="next" href="../offload/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Checkpointing - IronCore</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Sans+KR:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Noto Sans KR";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/portfolio.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#checkpointing-system-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="IronCore" class="md-header__button md-logo" aria-label="IronCore" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            IronCore
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Checkpointing
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/haanjack/ironcore" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ironcore
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="IronCore" class="md-nav__button md-logo" aria-label="IronCore" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    IronCore
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/haanjack/ironcore" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ironcore
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    포트폴리오
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실험 노트
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    실험 노트
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/gemma4-26b-32k/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 26B · 32K LoRA 비교
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/tinystories-training/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TinyStories 학습 검증
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../en/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    English
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    English
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../en/blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research notes
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Research notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/blog/gemma4-26b-32k/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 26B · 32K LoRA comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/blog/tinystories-training/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TinyStories training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../guides/en/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    English
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    English
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/train/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prepare data and train
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Control memory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/multi-dataset-sft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-dataset SFT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Save and resume
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/rocm-wsl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ROCm on WSL2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../guides/ko/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    한국어
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    한국어
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    설치와 첫 실행
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/train/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 준비와 학습
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    메모리 조절
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/multi-dataset-sft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    다중 데이터셋 SFT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    저장과 재개
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    평가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    생성
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/lora/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LoRA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/offload/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offload
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/alignment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alignment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/rewards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rewards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/models/gemma4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 text
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../trainers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trainers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../optimizer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimizer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../alignment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alignment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kv-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KV cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../optimizer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimizer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../models-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models and layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Checkpointing
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Checkpointing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals-and-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals and Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#native-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Native Format
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Native Format">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#file-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#checkpoint-dict-schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checkpoint dict schema
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#universal-vs-distributed-when-to-use-each" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Universal vs distributed — when to use each
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#universal-checkpointing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Universal Checkpointing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Universal Checkpointing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#save-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Save path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#load-path-universal-target-tp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Load path (universal → target TP)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ddp-prefix-normalization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DDP prefix normalization
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#distributedoptimizer-zero-1-checkpointing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DistributedOptimizer (ZeRO-1) Checkpointing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DistributedOptimizer (ZeRO-1) Checkpointing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#save-universal-distributedoptimizer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Save (universal + DistributedOptimizer)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#load-universal-distributedoptimizer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Load (universal → DistributedOptimizer)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#distributed-checkpoint-distributedoptimizer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Distributed checkpoint + DistributedOptimizer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#huggingface-interop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HuggingFace Interop
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="HuggingFace Interop">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#loading-from-hf-load_from_huggingface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loading from HF (load_from_huggingface)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#exporting-to-hf-export_to_huggingface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exporting to HF (export_to_huggingface)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hfconfigmanager" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HFConfigManager
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#weight-mapper" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weight Mapper
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Weight Mapper">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#supported-architectures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported architectures
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#naming-conventions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Naming conventions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#key-transformations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key transformations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lora-checkpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LoRA Checkpoints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fsdp-checkpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FSDP Checkpoints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#offload-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offload Integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trainer-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trainer Integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint-inspector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checkpoint Inspector
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Index
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../offload/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offload
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI/CD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../validation/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Validation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../validation/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resource comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../validation/learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SFT learning quality
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals-and-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals and Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#native-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Native Format
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Native Format">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#file-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#checkpoint-dict-schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checkpoint dict schema
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#universal-vs-distributed-when-to-use-each" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Universal vs distributed — when to use each
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#universal-checkpointing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Universal Checkpointing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Universal Checkpointing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#save-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Save path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#load-path-universal-target-tp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Load path (universal → target TP)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ddp-prefix-normalization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DDP prefix normalization
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#distributedoptimizer-zero-1-checkpointing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DistributedOptimizer (ZeRO-1) Checkpointing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DistributedOptimizer (ZeRO-1) Checkpointing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#save-universal-distributedoptimizer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Save (universal + DistributedOptimizer)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#load-universal-distributedoptimizer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Load (universal → DistributedOptimizer)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#distributed-checkpoint-distributedoptimizer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Distributed checkpoint + DistributedOptimizer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#huggingface-interop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HuggingFace Interop
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="HuggingFace Interop">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#loading-from-hf-load_from_huggingface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loading from HF (load_from_huggingface)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#exporting-to-hf-export_to_huggingface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exporting to HF (export_to_huggingface)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hfconfigmanager" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HFConfigManager
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#weight-mapper" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weight Mapper
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Weight Mapper">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#supported-architectures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported architectures
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#naming-conventions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Naming conventions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#key-transformations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key transformations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lora-checkpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LoRA Checkpoints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fsdp-checkpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FSDP Checkpoints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#offload-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offload Integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trainer-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trainer Integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint-inspector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checkpoint Inspector
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Index
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="checkpointing-system-design">Checkpointing System Design<a class="headerlink" href="#checkpointing-system-design" title="Permanent link">&para;</a></h1>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<p>IronCore's checkpointing system has two distinct layers:</p>
+<ul>
+<li><strong>Native format</strong> — IronCore's own save/load, with two sub-formats: <em>universal</em>
+  (TP-agnostic single file) and <em>distributed</em> (per-rank shards). Handles model weights,
+  optimizer states, LR scheduler, and step counter.</li>
+<li><strong>HuggingFace interop</strong> — bidirectional conversion with HF checkpoints via a
+  <code>WeightMapper</code> that handles QKV fusion, MLP gate+up fusion, and transpose conventions.</li>
+</ul>
+<h2 id="goals-and-constraints">Goals and Constraints<a class="headerlink" href="#goals-and-constraints" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>How it is met</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Resume training exactly</td>
+<td>Saves optimizer states, LR scheduler, and step counter alongside weights</td>
+</tr>
+<tr>
+<td>Change TP degree between runs</td>
+<td>Universal format gathers/splits weights at checkpoint boundaries</td>
+</tr>
+<tr>
+<td>HF model ecosystem compatibility</td>
+<td><code>hf_interop.py</code> + <code>WeightMapper</code> for bidirectional export/import</td>
+</tr>
+<tr>
+<td>Parallel I/O</td>
+<td>Distributed format: each TP rank writes its own shard concurrently</td>
+</tr>
+<tr>
+<td>Portability</td>
+<td>Universal format: single file, TP-degree agnostic</td>
+</tr>
+<tr>
+<td>LoRA checkpoints</td>
+<td>Adapter weights saved together with base weights (no separate file)</td>
+</tr>
+<tr>
+<td>FSDP</td>
+<td>Each FSDP rank saves its local shard independently (<code>LOCAL_STATE_DICT</code>)</td>
+</tr>
+<tr>
+<td>ZeRO-1 (<code>DistributedOptimizer</code>)</td>
+<td>Optimizer states gathered to rank 0 for universal; per-rank for distributed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart TD
+    subgraph Native["Native checkpointing  (native.py)"]
+        SC["save_checkpoint()\nstep, model, optimizer, scheduler"] --&gt; FMT{save_dist_ckpt?}
+        FMT --&gt;|false| UNI["Universal format\ngather TP shards → rank 0 writes\nstep_N/pytorch_model.bin"]
+        FMT --&gt;|true| DIST["Distributed format\neach TP rank writes its shard\nstep_N/tp{r}/pytorch_model.bin"]
+        LC["load_checkpoint()\nauto-detect format"] --&gt; UD{dist shards exist?}
+        UD --&gt;|yes| LD["load each rank's shard directly"]
+        UD --&gt;|no| LU["load universal → split for current TP"]
+    end
+
+    subgraph HF["HF interop  (hf_interop.py)"]
+        EXP["export_to_huggingface()\ngather TP → WeightMapper.ironcore_to_hf()"] --&gt; SF["safetensors / pytorch\n(sharded optional)"]
+        IMP["load_from_huggingface()\nWeightMapper.hf_to_ironcore() → split for TP"] --&gt; MODEL["model.load_state_dict()"]
+    end</code></pre>
+<h2 id="native-format">Native Format<a class="headerlink" href="#native-format" title="Permanent link">&para;</a></h2>
+<p>File: <code>ironcore/checkpointing/native.py</code>.</p>
+<h3 id="file-layout">File layout<a class="headerlink" href="#file-layout" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>{model_path}/
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── latest_step.txt              ← most recent step number (written by rank 0)
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── config.json                  ← HF-compatible config (if hf_model_type/hf_architecture set)
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>└── step_{N}/
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    ├── pytorch_model.bin        ← universal format (rank 0 only)
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    └── tp{r}/
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        └── pytorch_model.bin   ← distributed format (one file per TP rank r)
+</code></pre></div>
+<h3 id="checkpoint-dict-schema">Checkpoint dict schema<a class="headerlink" href="#checkpoint-dict-schema" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="s2">"model_state_dict"</span><span class="p">:</span>     <span class="p">{</span><span class="o">...</span><span class="p">},</span>   <span class="c1"># parameter name → tensor</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="s2">"optimizer_state_dict"</span><span class="p">:</span> <span class="p">{</span>        <span class="c1"># keyed by parameter name (not integer index)</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>        <span class="s2">"state"</span><span class="p">:</span> <span class="p">{</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>            <span class="s2">"&lt;param_name&gt;"</span><span class="p">:</span> <span class="p">{</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>                <span class="s2">"exp_avg"</span><span class="p">:</span>        <span class="n">Tensor</span><span class="p">,</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>                <span class="s2">"exp_avg_sq"</span><span class="p">:</span>     <span class="n">Tensor</span><span class="p">,</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>                <span class="s2">"max_exp_avg_sq"</span><span class="p">:</span> <span class="n">Tensor</span><span class="p">,</span>  <span class="c1"># AMSGrad only</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>                <span class="s2">"step"</span><span class="p">:</span>           <span class="nb">int</span><span class="p">,</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>            <span class="p">},</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>            <span class="o">...</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>        <span class="p">},</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="s2">"param_groups"</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="p">},</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="s2">"lr_scheduler"</span><span class="p">:</span>         <span class="p">{</span><span class="o">...</span><span class="p">},</span>   <span class="c1"># LRScheduler.state_dict()</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>    <span class="s2">"step"</span><span class="p">:</span>                 <span class="nb">int</span><span class="p">,</span>     <span class="c1"># training step</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>    <span class="s2">"config"</span><span class="p">:</span>               <span class="p">{</span><span class="o">...</span><span class="p">},</span>   <span class="c1"># ModelConfig as dict (dataclasses.asdict)</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>    <span class="s2">"hf_config"</span><span class="p">:</span>            <span class="p">{</span><span class="o">...</span><span class="p">},</span>   <span class="c1"># HF-compatible config.json fields (if hf_model_type set)</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="p">}</span>
+</code></pre></div>
+<p>RNG state is not saved — reproducibility is managed via <code>config.init.seed</code>.</p>
+<h3 id="universal-vs-distributed-when-to-use-each">Universal vs distributed — when to use each<a class="headerlink" href="#universal-vs-distributed-when-to-use-each" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Universal (<code>save_dist_ckpt=False</code>)</th>
+<th>Distributed (<code>save_dist_ckpt=True</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>File count</td>
+<td>1</td>
+<td>TP_size</td>
+</tr>
+<tr>
+<td>Save speed</td>
+<td>Slower (gather + rank 0 writes)</td>
+<td>Faster (each rank writes in parallel)</td>
+</tr>
+<tr>
+<td>TP degree change</td>
+<td>✅ Works — weights split for new TP</td>
+<td>❌ Fails if new TP ≠ saved TP</td>
+</tr>
+<tr>
+<td>Recommended for</td>
+<td>Portability, changing TP</td>
+<td>Fixed TP, speed-sensitive</td>
+</tr>
+</tbody>
+</table>
+<h2 id="universal-checkpointing">Universal Checkpointing<a class="headerlink" href="#universal-checkpointing" title="Permanent link">&para;</a></h2>
+<p>Universal checkpointing is the mechanism that makes a checkpoint TP-degree agnostic.
+It activates when <code>save_dist_ckpt=False</code> and <code>TP &gt; 1</code>.</p>
+<h3 id="save-path">Save path<a class="headerlink" href="#save-path" title="Permanent link">&para;</a></h3>
+<p>Both model weights and optimizer moment tensors are handled per-parameter:</p>
+<table>
+<thead>
+<tr>
+<th>Layer type</th>
+<th>Parameter</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>column_parallel</code></td>
+<td><code>weight</code>, <code>bias</code>, <code>lora_B</code></td>
+<td><code>gather_from_model_parallel_workers()</code> across TP ranks</td>
+</tr>
+<tr>
+<td><code>row_parallel</code></td>
+<td><code>weight</code>, <code>lora_A</code></td>
+<td><code>gather_from_model_parallel_workers()</code> across TP ranks</td>
+</tr>
+<tr>
+<td>All others (replicated)</td>
+<td>any</td>
+<td>Saved as-is from rank 0</td>
+</tr>
+</tbody>
+</table>
+<p>The same gather rule applies to optimizer moment tensors (<code>exp_avg</code>, <code>exp_avg_sq</code>,
+<code>max_exp_avg_sq</code>): sharded moments are gathered in the same direction as their parameter.</p>
+<p>Only the rank that satisfies <code>dp_group_rank == 0 AND tp_rank == 0</code> writes the file.</p>
+<h3 id="load-path-universal-target-tp">Load path (universal → target TP)<a class="headerlink" href="#load-path-universal-target-tp" title="Permanent link">&para;</a></h3>
+<p>Model weights and optimizer moments are split for the new TP degree:</p>
+<table>
+<thead>
+<tr>
+<th>Layer type</th>
+<th>Parameter</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>column_parallel</code></td>
+<td><code>weight</code>, <code>bias</code>, <code>lora_B</code></td>
+<td><code>split_to_model_parallel_workers()</code></td>
+</tr>
+<tr>
+<td><code>row_parallel</code></td>
+<td><code>weight</code>, <code>lora_A</code></td>
+<td><code>split_to_model_parallel_workers()</code></td>
+</tr>
+<tr>
+<td>All others</td>
+<td>any</td>
+<td>Loaded as-is on every rank</td>
+</tr>
+</tbody>
+</table>
+<p>The split uses <code>comm.split_to_model_parallel_workers()</code> which divides the gathered tensor
+evenly across the new TP ranks.</p>
+<h3 id="ddp-prefix-normalization">DDP prefix normalization<a class="headerlink" href="#ddp-prefix-normalization" title="Permanent link">&para;</a></h3>
+<p>When loading, the checkpoint's parameter names are normalized against the live model's
+namespace. If the checkpoint was saved from a DDP-wrapped model (<code>module.</code> prefix) but
+the current model is unwrapped (or vice versa), the prefix is added or stripped automatically.</p>
+<h2 id="distributedoptimizer-zero-1-checkpointing">DistributedOptimizer (ZeRO-1) Checkpointing<a class="headerlink" href="#distributedoptimizer-zero-1-checkpointing" title="Permanent link">&para;</a></h2>
+<p><code>DistributedOptimizer</code> partitions optimizer states across DP ranks in round-robin order.
+Checkpointing must reconstruct the full state for portability and correctly re-partition
+it on load.</p>
+<h3 id="save-universal-distributedoptimizer">Save (universal + DistributedOptimizer)<a class="headerlink" href="#save-universal-distributedoptimizer" title="Permanent link">&para;</a></h3>
+<p><code>_gather_distributed_optimizer_states()</code> is called instead of the standard path:</p>
+<ol>
+<li>Each DP rank prepares the states it owns (<code>param_idx % dp_size == dp_rank</code>).</li>
+<li><code>dist.gather_object()</code> collects all partial dicts at DP rank 0.</li>
+<li>Rank 0 merges into a single dict keyed by parameter name.</li>
+</ol>
+<h3 id="load-universal-distributedoptimizer">Load (universal → DistributedOptimizer)<a class="headerlink" href="#load-universal-distributedoptimizer" title="Permanent link">&para;</a></h3>
+<p><code>_partition_optimizer_states_for_load()</code> slices the full gathered state back to each
+DP rank's partition using <code>optimizer.local_param_indices</code>.</p>
+<h3 id="distributed-checkpoint-distributedoptimizer">Distributed checkpoint + DistributedOptimizer<a class="headerlink" href="#distributed-checkpoint-distributedoptimizer" title="Permanent link">&para;</a></h3>
+<p>Each rank saves and loads only its own partition directly — no gather/scatter needed.</p>
+<h2 id="huggingface-interop">HuggingFace Interop<a class="headerlink" href="#huggingface-interop" title="Permanent link">&para;</a></h2>
+<p>File: <code>ironcore/checkpointing/hf_interop.py</code>.</p>
+<h3 id="loading-from-hf-load_from_huggingface">Loading from HF (<code>load_from_huggingface</code>)<a class="headerlink" href="#loading-from-hf-load_from_huggingface" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>flowchart LR
+    A["HF checkpoint path"] --&gt; B["detect_checkpoint_format()\nsafetensors vs pytorch, sharded vs single"]
+    B --&gt; C["load_hf_config()\nread config.json → model_type"]
+    C --&gt; D["WeightMapper\nhf_to_ironcore()"]
+    D --&gt; E{"TP &gt; 1?"}
+    E --&gt;|yes| F["split weights for TP\ncomm.split_to_model_parallel_workers()"]
+    E --&gt;|no| G["model.load_state_dict()"]
+    F --&gt; G</code></pre>
+<p>Before building the model, call <code>detect_bias_from_hf_state_dict()</code> to determine which
+projections have biases — this informs the <code>BiasConfig</code> used during model construction.</p>
+<h3 id="exporting-to-hf-export_to_huggingface">Exporting to HF (<code>export_to_huggingface</code>)<a class="headerlink" href="#exporting-to-hf-export_to_huggingface" title="Permanent link">&para;</a></h3>
+<p>Only DP rank 0 (and only TP rank 0 after gather) writes output. Supports <code>safetensors</code>
+(default) or <code>pytorch</code> format. Sharded output:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>model.safetensors.index.json
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>model-00001-of-00003.safetensors
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>model-00002-of-00003.safetensors
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>model-00003-of-00003.safetensors
+</code></pre></div>
+<h3 id="hfconfigmanager">HFConfigManager<a class="headerlink" href="#hfconfigmanager" title="Permanent link">&para;</a></h3>
+<p>File: <code>ironcore/checkpointing/native.py</code> — <code>HFConfigManager</code>.</p>
+<p>Generates a <code>config.json</code> compatible with HuggingFace from <code>ModelConfig</code> fields.
+Written to <code>{model_path}/config.json</code> when <code>hf_model_type</code> and <code>hf_architecture</code> are both
+set. Also embedded in the checkpoint dict under <code>hf_config</code> for portability.</p>
+<p>Fields written: <code>model_type</code>, <code>hidden_size</code>, <code>num_hidden_layers</code>, <code>num_attention_heads</code>,
+<code>intermediate_size</code>, <code>max_position_embeddings</code>, <code>vocab_size</code>, <code>layer_norm_eps</code>,
+<code>initializer_range</code>, <code>hidden_act</code>, <code>architectures</code>.</p>
+<h2 id="weight-mapper">Weight Mapper<a class="headerlink" href="#weight-mapper" title="Permanent link">&para;</a></h2>
+<p>File: <code>ironcore/checkpointing/weight_mapping.py</code> — <code>WeightMapper</code>.</p>
+<h3 id="supported-architectures">Supported architectures<a class="headerlink" href="#supported-architectures" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">Architecture</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span> <span class="n">GPT2</span><span class="p">,</span> <span class="n">LLAMA</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1"># LLAMA alias covers:</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="s2">"llama"</span><span class="p">,</span> <span class="s2">"llama2"</span><span class="p">,</span> <span class="s2">"llama3"</span><span class="p">,</span> <span class="s2">"mistral"</span><span class="p">,</span> <span class="s2">"mixtral"</span><span class="p">,</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="s2">"qwen"</span><span class="p">,</span> <span class="s2">"qwen2"</span><span class="p">,</span> <span class="s2">"qwen3"</span><span class="p">,</span> <span class="s2">"gemma"</span><span class="p">,</span> <span class="s2">"gemma2"</span>
+</code></pre></div>
+<h3 id="naming-conventions">Naming conventions<a class="headerlink" href="#naming-conventions" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>IronCore name</th>
+<th>GPT-2 HF name</th>
+<th>LLaMA HF name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Token embedding</td>
+<td><code>embedding.word_embeddings.weight</code></td>
+<td><code>transformer.wte.weight</code></td>
+<td><code>model.embed_tokens.weight</code></td>
+</tr>
+<tr>
+<td>Input norm</td>
+<td><code>model.layers.{i}.input_layernorm.layernorm.weight</code></td>
+<td><code>transformer.h.{i}.ln_1.weight</code></td>
+<td><code>model.layers.{i}.input_layernorm.weight</code></td>
+</tr>
+<tr>
+<td>QKV (fused K+V)</td>
+<td><code>linear_q.weight</code> + <code>linear_kv.weight</code></td>
+<td><code>attn.c_attn.weight</code> (fused QKV)</td>
+<td><code>self_attn.q/k/v_proj.weight</code> (separate)</td>
+</tr>
+<tr>
+<td>Attn output</td>
+<td><code>attn_output.weight</code></td>
+<td><code>attn.c_proj.weight</code></td>
+<td><code>self_attn.o_proj.weight</code></td>
+</tr>
+<tr>
+<td>MLP up (+ gate for GLU)</td>
+<td><code>mlp.up_proj.weight</code></td>
+<td><code>mlp.c_fc.weight</code></td>
+<td><code>mlp.gate_proj.weight</code> + <code>mlp.up_proj.weight</code></td>
+</tr>
+<tr>
+<td>MLP down</td>
+<td><code>mlp.down_proj.weight</code></td>
+<td><code>mlp.c_proj.weight</code></td>
+<td><code>mlp.down_proj.weight</code></td>
+</tr>
+<tr>
+<td>Final norm</td>
+<td><code>output_layernorm.layernorm.weight</code></td>
+<td><code>transformer.ln_f.weight</code></td>
+<td><code>model.norm.weight</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="key-transformations">Key transformations<a class="headerlink" href="#key-transformations" title="Permanent link">&para;</a></h3>
+<p><strong>GPT-2 → IronCore:</strong>
+- HF <code>c_attn.weight [hidden, 3×hidden]</code> → split into Q <code>[hidden, hidden]</code> and fused KV
+  <code>[hidden, 2×hidden]</code>. GPT-2 uses Conv1D → already in <code>[in, out]</code> shape, no transpose.</p>
+<p><strong>LLaMA → IronCore:</strong>
+- HF linear layers are <code>[out, in]</code>; IronCore is <code>[in, out]</code> → transpose all.
+- Separate <code>k_proj</code> and <code>v_proj</code> → concatenate then transpose:
+  <code>cat([k.t(), v.t()], dim=1)</code> → <code>[hidden, 2×groups×head_dim]</code>.
+- Separate <code>gate_proj</code> and <code>up_proj</code> → concatenate then transpose:
+  <code>cat([gate.t(), up.t()], dim=1)</code> → <code>[hidden, 2×d_ffn]</code> (SwiGLU fused).</p>
+<p><strong>IronCore → LLaMA (reverse):</strong>
+- Transpose all weights.
+- Split fused KV → separate K, V; split fused gate+up → separate gate, up.</p>
+<h2 id="lora-checkpoints">LoRA Checkpoints<a class="headerlink" href="#lora-checkpoints" title="Permanent link">&para;</a></h2>
+<p>LoRA adapter weights are saved <strong>together</strong> with base model weights — there is no
+separate LoRA file. Parameter names include the adapter:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>model.layers.{i}.linear_q.weight      ← base weight
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>model.layers.{i}.linear_q.lora_A      ← LoRA A (row-parallel direction)
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>model.layers.{i}.linear_q.lora_B      ← LoRA B (column-parallel direction)
+</code></pre></div>
+<p>TP gather/split rules: <code>lora_B</code> follows the column-parallel gather rule; <code>lora_A</code>
+follows the row-parallel gather rule. This is identical to the base weight rule — the
+split dimension matches the direction of the linear layer the adapter is attached to.</p>
+<h2 id="fsdp-checkpoints">FSDP Checkpoints<a class="headerlink" href="#fsdp-checkpoints" title="Permanent link">&para;</a></h2>
+<p>When the model is wrapped with FSDP, <code>LOCAL_STATE_DICT</code> is used — each rank saves and
+loads only its own shard:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">with</span> <span class="n">FSDP</span><span class="o">.</span><span class="n">state_dict_type</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">StateDictType</span><span class="o">.</span><span class="n">LOCAL_STATE_DICT</span><span class="p">):</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">state</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">state_dict</span><span class="p">()</span>
+</code></pre></div>
+<p>This produces the same per-rank file layout as distributed TP checkpoints:
+<code>step_{N}/tp{r}/pytorch_model.bin</code>.</p>
+<h2 id="offload-integration">Offload Integration<a class="headerlink" href="#offload-integration" title="Permanent link">&para;</a></h2>
+<p>When optimizer offload is enabled, moment tensors are stored on CPU. The load path
+respects this: after splitting optimizer moments for TP, each tensor is routed to the
+correct device using the same per-parameter criteria as the optimizer step
+(<code>_should_offload_param(param, offload_min_elements)</code>). Tensors for offloaded parameters
+land on CPU; others land on the parameter's CUDA device.</p>
+<h2 id="trainer-integration">Trainer Integration<a class="headerlink" href="#trainer-integration" title="Permanent link">&para;</a></h2>
+<p>File: <code>ironcore/trainers/base_trainer.py</code>.</p>
+<ul>
+<li><strong>Save:</strong> <code>save_checkpoint()</code> called when <code>step % save_checkpoint_steps == 0</code>
+  (or on training end). Suppressed when <code>config.operation.no_save = True</code>.</li>
+<li><strong>Resume:</strong> <code>_pre_train_setup()</code> calls <code>load_checkpoint()</code> at the start of <code>train()</code>.
+  Returns the last saved step; training resumes from <code>step = last_step + 1</code>.
+  <code>latest_step.txt</code> provides the step number without loading the full checkpoint.</li>
+</ul>
+<h2 id="checkpoint-inspector">Checkpoint Inspector<a class="headerlink" href="#checkpoint-inspector" title="Permanent link">&para;</a></h2>
+<p>File: <code>ironcore/checkpointing/inspect.py</code> — <code>inspect_checkpoint()</code>.</p>
+<p>Reports: format (native/safetensors/pytorch), parameter count + human-readable size,
+dtype breakdown, training step, TP shard count. With <code>--verbose</code>: per-layer shapes and
+stats. With <code>--compare</code>: per-layer <code>max_abs_diff</code> and <code>mean_abs_diff</code> between two
+checkpoints. CLI: <code>ironcore inspect-checkpoint --path &lt;dir&gt;</code>.</p>
+<h2 id="configuration-reference">Configuration Reference<a class="headerlink" href="#configuration-reference" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Group</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model_path</code></td>
+<td><code>trainer</code></td>
+<td>Root directory for checkpoints</td>
+</tr>
+<tr>
+<td><code>save_checkpoint_steps</code></td>
+<td><code>trainer</code></td>
+<td>Save every N steps</td>
+</tr>
+<tr>
+<td><code>no_save</code></td>
+<td><code>operation</code></td>
+<td>Disable checkpoint saving</td>
+</tr>
+<tr>
+<td><code>save_dist_ckpt</code></td>
+<td><code>operation</code></td>
+<td><code>false</code> = universal, <code>true</code> = distributed per-rank</td>
+</tr>
+<tr>
+<td><code>load_checkpoint_optim_state</code></td>
+<td><code>optim</code></td>
+<td>Restore optimizer state on resume (default: <code>true</code>)</td>
+</tr>
+<tr>
+<td><code>load_checkpoint_lr_scheduler</code></td>
+<td><code>optim</code></td>
+<td>Restore LR scheduler state on resume</td>
+</tr>
+<tr>
+<td><code>hf_model_type</code></td>
+<td><code>model</code></td>
+<td>HF model type string; also enables <code>config.json</code> generation</td>
+</tr>
+<tr>
+<td><code>hf_architecture</code></td>
+<td><code>model</code></td>
+<td>HF architecture class name</td>
+</tr>
+</tbody>
+</table>
+<h2 id="file-index">File Index<a class="headerlink" href="#file-index" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ironcore/checkpointing/native.py</code></td>
+<td><code>save_checkpoint()</code>, <code>load_checkpoint()</code>, <code>HFConfigManager</code>, <code>_gather_distributed_optimizer_states()</code>, <code>_partition_optimizer_states_for_load()</code></td>
+</tr>
+<tr>
+<td><code>ironcore/checkpointing/hf_interop.py</code></td>
+<td><code>export_to_huggingface()</code>, <code>load_from_huggingface()</code>, <code>detect_bias_from_hf_state_dict()</code></td>
+</tr>
+<tr>
+<td><code>ironcore/checkpointing/weight_mapping.py</code></td>
+<td><code>WeightMapper</code>, <code>Architecture</code>, <code>get_architecture()</code></td>
+</tr>
+<tr>
+<td><code>ironcore/checkpointing/inspect.py</code></td>
+<td><code>inspect_checkpoint()</code></td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.sections", "navigation.indexes", "navigation.top", "navigation.tracking", "content.code.copy", "toc.follow"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

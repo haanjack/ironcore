@@ -1,0 +1,3445 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A from-scratch LLM training framework — pretraining, SFT, alignment (DPO/GRPO), parallelism, and offload.">
+      
+      
+      
+        <link rel="canonical" href="https://haanjack.github.io/ironcore/developer/design/alignment/">
+      
+      
+        <link rel="prev" href="../parallelism/">
+      
+      
+        <link rel="next" href="../kv-cache/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Alignment - IronCore</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Sans+KR:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Noto Sans KR";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/portfolio.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#alignment-system-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="IronCore" class="md-header__button md-logo" aria-label="IronCore" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            IronCore
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Alignment
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/haanjack/ironcore" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ironcore
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="IronCore" class="md-nav__button md-logo" aria-label="IronCore" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    IronCore
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/haanjack/ironcore" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ironcore
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    포트폴리오
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실험 노트
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    실험 노트
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/gemma4-26b-32k/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 26B · 32K LoRA 비교
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/tinystories-training/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TinyStories 학습 검증
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../en/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    English
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    English
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../en/blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research notes
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Research notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/blog/gemma4-26b-32k/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 26B · 32K LoRA comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/blog/tinystories-training/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TinyStories training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../guides/en/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    English
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    English
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/train/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prepare data and train
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Control memory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/multi-dataset-sft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-dataset SFT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Save and resume
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/en/rocm-wsl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ROCm on WSL2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../guides/ko/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    한국어
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    한국어
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    설치와 첫 실행
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/train/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 준비와 학습
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    메모리 조절
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/multi-dataset-sft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    다중 데이터셋 SFT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    저장과 재개
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    평가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/ko/inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    생성
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/lora/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LoRA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/offload/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offload
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/alignment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alignment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/rewards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rewards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/models/gemma4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 text
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../trainers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trainers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../optimizer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimizer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alignment
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alignment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#target-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target / Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#grpo-training-loop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GRPO Training Loop
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="GRPO Training Loop">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#phase-1-rollout-no_grad-modeleval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 1: Rollout (no_grad, model.eval())
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-2-multi-epoch-policy-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 2: Multi-epoch policy update
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rollout-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rollout Generation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Rollout Generation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#batched-rollout-generate_rollouts_batched" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Batched rollout (generate_rollouts_batched)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#paged-rollout-generate_rollouts_paged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Paged rollout (generate_rollouts_paged)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#blockkvcachemanager-internals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BlockKVCacheManager internals
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#advantage-computation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Advantage Computation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reward-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reward System
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Reward System">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rewardmanager" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RewardManager
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rewardworkerpool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RewardWorkerPool
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#built-in-reward-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Built-in reward functions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#templaterulereward-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TemplateRuleReward modes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dpo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DPO
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DPO">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#loss" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loss
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reference-model-management" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference model management
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#concat-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Concat optimization
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rolloutbuffer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RolloutBuffer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Index
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kv-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KV cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../optimizer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimizer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../models-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models and layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../checkpointing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Checkpointing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../offload/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offload
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI/CD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../validation/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Validation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../validation/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resource comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../validation/learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SFT learning quality
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#target-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target / Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#grpo-training-loop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GRPO Training Loop
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="GRPO Training Loop">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#phase-1-rollout-no_grad-modeleval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 1: Rollout (no_grad, model.eval())
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-2-multi-epoch-policy-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 2: Multi-epoch policy update
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rollout-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rollout Generation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Rollout Generation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#batched-rollout-generate_rollouts_batched" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Batched rollout (generate_rollouts_batched)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#paged-rollout-generate_rollouts_paged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Paged rollout (generate_rollouts_paged)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#blockkvcachemanager-internals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BlockKVCacheManager internals
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#advantage-computation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Advantage Computation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reward-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reward System
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Reward System">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rewardmanager" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RewardManager
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rewardworkerpool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RewardWorkerPool
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#built-in-reward-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Built-in reward functions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#templaterulereward-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TemplateRuleReward modes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dpo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DPO
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DPO">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#loss" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loss
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reference-model-management" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference model management
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#concat-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Concat optimization
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rolloutbuffer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RolloutBuffer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Index
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="alignment-system-design">Alignment System Design<a class="headerlink" href="#alignment-system-design" title="Permanent link">&para;</a></h1>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<p>IronCore implements two alignment training methods on a shared infrastructure:</p>
+<ul>
+<li><strong>DPO (Direct Preference Optimization)</strong> — offline, preference-pair dataset, no rollout.</li>
+<li><strong>GRPO (Group Relative Policy Optimization)</strong> — online, rollout-based, group-relative
+  advantage normalization.</li>
+</ul>
+<p>Both extend <code>BaseTrainer</code> and share the reward system, KV cache infrastructure, and config.</p>
+<h2 id="target-constraints">Target / Constraints<a class="headerlink" href="#target-constraints" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Single-node, multi-GPU (TP + DP).</li>
+<li>GRPO rollout leverages the same <code>TransformerModel</code> in eval mode — no separate inference server.</li>
+<li>Prefix sharing in paged rollout assumes all G responses for a prompt are on the same node.</li>
+<li>Reward computation is CPU-bound and parallelized via <code>ThreadPoolExecutor</code> — not distributed
+  across ranks (each rank scores its own batch).</li>
+</ul>
+<h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart TD
+    subgraph DPO["DPO — offline"]
+        PD["Preference dataset\n(chosen, rejected pairs)"] --&gt; DT["DPOTrainer.train_step()"]
+        DT --&gt; DL["dpo_loss()"]
+        DL --&gt; DU["Optimizer step"]
+    end
+
+    subgraph GRPO["GRPO — online"]
+        PR["Prompt dataset"] --&gt; GT["GRPOTrainer.train_step()"]
+        GT --&gt; RO["Phase 1: Rollout\ngenerate_rollouts_batched/paged()"]
+        RO --&gt; RM["RewardManager\n(ThreadPoolExecutor)"]
+        RM --&gt; ADV["compute_advantages()\ngroup-relative normalization"]
+        ADV --&gt; UPD["Phase 2: Multi-epoch update\ngrpo_loss() × num_epochs"]
+        UPD --&gt; OPT["Optimizer step"]
+    end
+
+    subgraph Shared
+        KV["KVCacheManager\nBlockKVCacheManager"]
+        REW["RewardManager\nRewardWorkerPool"]
+        RB["RolloutBuffer"]
+    end
+
+    RO -.uses.-&gt; KV
+    RO -.stores.-&gt; RB
+    RM -.uses.-&gt; REW</code></pre>
+<h2 id="grpo-training-loop">GRPO Training Loop<a class="headerlink" href="#grpo-training-loop" title="Permanent link">&para;</a></h2>
+<h3 id="phase-1-rollout-no_grad-modeleval">Phase 1: Rollout (no_grad, model.eval())<a class="headerlink" href="#phase-1-rollout-no_grad-modeleval" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>flowchart TD
+    A["Load prompt batch (B prompts)"] --&gt; B["Prepare prompt_ids\n(chat template, padding)"]
+    B --&gt; C{"rollout_chunks\n= G // rollout_micro_group_size"}
+    C --&gt;|per chunk| D{"paged_kv_cache?"}
+    D --&gt;|yes| E["generate_rollouts_paged()\nprefix sharing, CoW"]
+    D --&gt;|no| F["generate_rollouts_batched()\nnaive B×G expansion"]
+    E --&gt; G["rollout.cat(chunk)"]
+    F --&gt; G
+    G --&gt;|all chunks done| H["RewardWorkerPool.score_batch()\nparallel ThreadPoolExecutor"]
+    H --&gt; I["compute_advantages()\nall-gather in distributed mode\ngroup-wise normalize"]</code></pre>
+<h3 id="phase-2-multi-epoch-policy-update">Phase 2: Multi-epoch policy update<a class="headerlink" href="#phase-2-multi-epoch-policy-update" title="Permanent link">&para;</a></h3>
+<p>For each epoch (<code>num_epochs</code>, typically 1 for pure online):</p>
+<ol>
+<li>Shuffle <code>total_samples = B × G</code> indices.</li>
+<li>Iterate micro-batches:</li>
+<li>Forward: compute token log-probs for the completion.</li>
+<li>KL: <code>kl_divergence_approx()</code> (Schulman k3 estimator, token-level).</li>
+<li>IS ratio clip (if <code>old_log_probs</code> provided): <code>clip(π_θ/π_old, 1±ε)</code>.</li>
+<li>Loss: <code>−A × log π_θ + β × KL − entropy_coef × entropy</code>.</li>
+<li>Scale by <code>len(micro_batch) / total_samples</code> before <code>.backward()</code>.</li>
+<li>Optimizer step after gradient accumulation.</li>
+</ol>
+<p>Files: <code>ironcore/trainers/grpo_trainer.py</code>, <code>ironcore/alignment/loss/grpo.py</code>.</p>
+<h2 id="rollout-generation">Rollout Generation<a class="headerlink" href="#rollout-generation" title="Permanent link">&para;</a></h2>
+<p>Two generation paths share the same autoregressive decode loop but differ in KV cache management:</p>
+<h3 id="batched-rollout-generate_rollouts_batched">Batched rollout (<code>generate_rollouts_batched</code>)<a class="headerlink" href="#batched-rollout-generate_rollouts_batched" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>sequenceDiagram
+    participant T as Trainer
+    participant M as Model
+    participant K as KVCacheManager
+
+    T-&gt;&gt;M: Prefill [B, prompt_len]
+    M--&gt;&gt;K: store prefix_kv per layer
+    T-&gt;&gt;K: expand_kv_cache(prefix_kv, G) — tensor repeat B*G
+    loop autoregressive (max_new_tokens)
+        T-&gt;&gt;M: decode step [B*G, 1]
+        M--&gt;&gt;K: update KV
+        T-&gt;&gt;T: sample / EOS check
+    end
+    T--&gt;&gt;T: return RolloutBuffer</code></pre>
+<p>KV memory: <code>B × G × prompt_len × layers × KV_bytes</code> — all replicated.</p>
+<h3 id="paged-rollout-generate_rollouts_paged">Paged rollout (<code>generate_rollouts_paged</code>)<a class="headerlink" href="#paged-rollout-generate_rollouts_paged" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>sequenceDiagram
+    participant T as Trainer
+    participant M as Model
+    participant BK as BlockKVCacheManager
+
+    T-&gt;&gt;M: Prefill each prompt seq_id 0..B-1 individually
+    loop i in 0..B-1
+        T-&gt;&gt;BK: share_prefix(src=i, dst=[B+i*G .. B+i*G+G-1])
+        Note over BK: ref_count++ on shared blocks; CoW on partial last block
+    end
+    loop autoregressive (all B*G seqs in parallel)
+        T-&gt;&gt;M: decode step [B*G, 1]
+        M--&gt;&gt;BK: append KV to per-seq block tables
+        T-&gt;&gt;T: EOS check, free completed seqs
+    end
+    T-&gt;&gt;BK: free all seq_ids
+    T--&gt;&gt;T: return RolloutBuffer</code></pre>
+<p>KV memory: <code>1 × prompt_len × layers × KV_bytes</code> (shared) + <code>G × gen_len × layers × KV_bytes</code>
+(independent decode) — saves <code>(G−1)/G</code> of prompt KV.</p>
+<h3 id="blockkvcachemanager-internals">BlockKVCacheManager internals<a class="headerlink" href="#blockkvcachemanager-internals" title="Permanent link">&para;</a></h3>
+<p><img alt="Paged KV cache: block table and prefix sharing for GRPO rollout" src="../assets/alignment-prefix-sharing.png" /></p>
+<p>Key data structures (<code>ironcore/layers/block_kv_cache.py</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Structure</th>
+<th>Shape</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>physical_key_caches[layer]</code></td>
+<td><code>[num_blocks, block_size, kv_groups, head_dim]</code></td>
+<td>Physical KV storage, pre-allocated</td>
+</tr>
+<tr>
+<td><code>physical_value_caches[layer]</code></td>
+<td>same</td>
+<td>Physical KV storage</td>
+</tr>
+<tr>
+<td><code>block_tables</code></td>
+<td><code>[max_batch, max_blocks_per_seq]</code></td>
+<td>Logical → physical block index per sequence</td>
+</tr>
+<tr>
+<td><code>ref_counts</code></td>
+<td><code>[num_blocks]</code></td>
+<td>Reference count; freed only when ref == 0</td>
+</tr>
+<tr>
+<td><code>free_blocks</code></td>
+<td>list</td>
+<td>Available physical block indices</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Prefix sharing (<code>share_prefix</code>):</strong> copies <code>src</code> block table entries to all <code>dst</code> sequences
+(O(num_prefix_blocks) metadata, no tensor copy). If the last prefix block is partial, a
+new physical block is allocated and the partial data is deep-copied (Copy-on-Write).</p>
+<p><strong>Free:</strong> decrements ref count; blocks return to <code>free_blocks</code> only when <code>ref_count == 0</code>.</p>
+<h2 id="advantage-computation">Advantage Computation<a class="headerlink" href="#advantage-computation" title="Permanent link">&para;</a></h2>
+<p>File: <code>ironcore/alignment/loss/grpo.py</code> — <code>compute_advantages()</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>For each group g (= one prompt, G responses):
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    A_i = (R_i − mean(R_g)) / (std(R_g) + ε)
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>If std(R_g) &lt; ε (all rewards identical): A_i = 0.
+</code></pre></div>
+<p>In distributed mode (<code>distributed=True</code>): before normalization, each DP rank
+<code>all_gather</code>s its local rewards so every rank has the full group of G rewards
+(groups can span rank boundaries). After normalization, only the local slice is kept.</p>
+<p><strong>KL penalty</strong> is computed token-level with the Schulman k3 estimator (approximation
+of the KL divergence that is unbiased and low-variance):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>k3 = exp(log_ref − log_policy) − (log_ref − log_policy) − 1
+</code></pre></div>
+<p>Added to the per-sequence loss: <code>total_loss = policy_loss + β × mean(k3)</code>.</p>
+<h2 id="reward-system">Reward System<a class="headerlink" href="#reward-system" title="Permanent link">&para;</a></h2>
+<h3 id="rewardmanager">RewardManager<a class="headerlink" href="#rewardmanager" title="Permanent link">&para;</a></h3>
+<p><code>RewardManager</code> (<code>ironcore/alignment/rewards/manager.py</code>) is a weighted registry of
+<code>RewardFunction</code> implementations. It also <em>is</em> a <code>RewardFunction</code> — enabling nesting.</p>
+<pre class="mermaid"><code>flowchart LR
+    RM["RewardManager\n(weighted sum)"] --&gt; F1["MathRewardFunction\nweight=0.7"]
+    RM --&gt; F2["TemplateRuleReward\nweight=0.3"]
+    F1 --&gt; S1["score ∈ [0,1]"]
+    F2 --&gt; S2["score ∈ [0,1]"]
+    S1 --&gt; W["weighted_sum / total_weight"]
+    S2 --&gt; W
+    W --&gt; R["final score"]</code></pre>
+<h3 id="rewardworkerpool">RewardWorkerPool<a class="headerlink" href="#rewardworkerpool" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">RewardWorkerPool</span><span class="p">(</span><span class="n">reward_fn</span><span class="p">,</span> <span class="n">num_workers</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mf">30.0</span><span class="p">,</span> <span class="n">default_reward</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+</code></pre></div>
+<p>Wraps any <code>RewardFunction</code> in a <code>ThreadPoolExecutor</code>. <code>score_batch()</code> submits one
+<code>Future</code> per sample; after <code>timeout</code> seconds, incomplete futures are cancelled and
+replaced with <code>default_reward</code>. Protects training from slow reward backends.</p>
+<h3 id="built-in-reward-functions">Built-in reward functions<a class="headerlink" href="#built-in-reward-functions" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>File</th>
+<th>Scoring</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MathRewardFunction</code></td>
+<td><code>rewards/builtin.py</code></td>
+<td>Extract answer (####, \boxed, "Answer:"), normalize, compare; 1.0 / 0.1 / 0.0</td>
+</tr>
+<tr>
+<td><code>TemplateRuleReward</code></td>
+<td><code>rewards/template.py</code></td>
+<td><code>answer_match</code>: pattern extract + compare; <code>tag_check</code>: required tag penalty; <code>regex_match</code>: binary regex</td>
+</tr>
+<tr>
+<td><code>FormatRewardFunction</code></td>
+<td><code>rewards/builtin.py</code></td>
+<td>Tag presence check with penalty per missing tag</td>
+</tr>
+<tr>
+<td><code>KeywordRewardFunction</code></td>
+<td><code>rewards/builtin.py</code></td>
+<td>Binary: keyword in completion</td>
+</tr>
+<tr>
+<td><code>SoftKeywordRewardFunction</code></td>
+<td><code>rewards/builtin.py</code></td>
+<td>n-gram overlap score ∈ [0, 1]</td>
+</tr>
+<tr>
+<td><code>RewardModelFunction</code></td>
+<td><code>rewards/model.py</code></td>
+<td>Backends: <code>local_endpoint</code> (vLLM HTTP), <code>api</code> (OpenAI-compatible), <code>local_inference</code> (HF SequenceClassification)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="templaterulereward-modes">TemplateRuleReward modes<a class="headerlink" href="#templaterulereward-modes" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Logic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>answer_match</code></td>
+<td>Extract answer with <code>extract_pattern</code> → normalize (lower, strip) → compare to ground truth</td>
+</tr>
+<tr>
+<td><code>tag_check</code></td>
+<td>Count missing required tags → <code>max(0, 1 − missing × per_tag_penalty)</code></td>
+</tr>
+<tr>
+<td><code>regex_match</code></td>
+<td>Full regex match → <code>match_score</code> or <code>no_match_score</code> (binary)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="dpo">DPO<a class="headerlink" href="#dpo" title="Permanent link">&para;</a></h2>
+<h3 id="loss">Loss<a class="headerlink" href="#loss" title="Permanent link">&para;</a></h3>
+<p>File: <code>ironcore/alignment/loss/dpo.py</code> — <code>dpo_loss()</code>.</p>
+<p>Bradley-Terry preference model:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>logit = β × [(log π_θ(chosen) − log π_ref(chosen)) − (log π_θ(rejected) − log π_ref(rejected))]
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>loss  = −log σ(logit)  [= BCE with label=1]
+</code></pre></div>
+<p>With <code>label_smoothing &gt; 0</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>loss = BCE(logit, target=(1 − label_smoothing))
+</code></pre></div>
+<p>Log probabilities are averaged over non-padding tokens (loss-masked).</p>
+<h3 id="reference-model-management">Reference model management<a class="headerlink" href="#reference-model-management" title="Permanent link">&para;</a></h3>
+<p>File: <code>ironcore/trainers/dpo_trainer.py</code> — <code>_create_reference_model()</code>.</p>
+<ul>
+<li>Created from the loaded checkpoint (SFT weights) immediately after <code>_post_checkpoint_load()</code>.</li>
+<li>Always <code>eval()</code>, <code>requires_grad=False</code>.</li>
+<li><strong>FSDP</strong>: built from local state dict → separate FSDP instance.</li>
+<li><strong>DDP / no parallelism</strong>: <code>copy.deepcopy(model)</code> on GPU.</li>
+<li><strong>CPU offload</strong> (<code>offload_ref_model=True</code>): moved to CPU after creation; loaded to GPU
+  only during the reference forward pass.</li>
+</ul>
+<h3 id="concat-optimization">Concat optimization<a class="headerlink" href="#concat-optimization" title="Permanent link">&para;</a></h3>
+<p>When <code>concat_forward_passes=True</code> (default), chosen and rejected sequences are concatenated
+along the batch dimension for a single forward call, halving the number of forward passes.</p>
+<h2 id="rolloutbuffer">RolloutBuffer<a class="headerlink" href="#rolloutbuffer" title="Permanent link">&para;</a></h2>
+<p>File: <code>ironcore/alignment/buffer.py</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Shape</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prompt_ids</code></td>
+<td><code>[B, prompt_len]</code></td>
+<td>Tokenized prompts</td>
+</tr>
+<tr>
+<td><code>completion_ids</code></td>
+<td><code>[B×G, total_len]</code></td>
+<td>Prompt + response (padded)</td>
+</tr>
+<tr>
+<td><code>response_ids</code></td>
+<td><code>[B×G, gen_len]</code></td>
+<td>Response only</td>
+</tr>
+<tr>
+<td><code>old_log_probs</code></td>
+<td><code>[B×G]</code></td>
+<td>Sequence log prob at rollout time (for IS ratio)</td>
+</tr>
+<tr>
+<td><code>rewards</code></td>
+<td><code>[B×G]</code></td>
+<td>Raw reward scores</td>
+</tr>
+<tr>
+<td><code>advantages</code></td>
+<td><code>[B×G]</code></td>
+<td>Group-normalized advantages</td>
+</tr>
+<tr>
+<td><code>group_ids</code></td>
+<td><code>[B×G]</code></td>
+<td>Which prompt group each response belongs to</td>
+</tr>
+<tr>
+<td><code>response_lengths</code></td>
+<td><code>[B×G]</code></td>
+<td>Actual response length (excl. padding)</td>
+</tr>
+</tbody>
+</table>
+<p><code>rollout.cat(other)</code> accumulates chunks. <code>rollout.select(indices)</code> returns a micro-batch view.
+Optional CPU pin (<code>to("cpu").pin_memory()</code>) reduces GPU pressure during long rollouts.</p>
+<h2 id="configuration-reference">Configuration Reference<a class="headerlink" href="#configuration-reference" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Group</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>method</code></td>
+<td><code>alignment</code></td>
+<td><code>"dpo"</code> or <code>"grpo"</code></td>
+</tr>
+<tr>
+<td><code>beta</code></td>
+<td><code>alignment</code></td>
+<td>KL penalty coefficient (DPO) or KL weight (GRPO)</td>
+</tr>
+<tr>
+<td><code>group_size</code></td>
+<td><code>alignment</code></td>
+<td>G — responses per prompt</td>
+</tr>
+<tr>
+<td><code>num_epochs</code></td>
+<td><code>alignment</code></td>
+<td>Update epochs per rollout batch</td>
+</tr>
+<tr>
+<td><code>clip_eps</code></td>
+<td><code>alignment</code></td>
+<td>IS ratio clip range (PPO-style, 0 = off)</td>
+</tr>
+<tr>
+<td><code>entropy_coef</code></td>
+<td><code>alignment</code></td>
+<td>Entropy bonus weight</td>
+</tr>
+<tr>
+<td><code>rollout_micro_group_size</code></td>
+<td><code>alignment.generation</code></td>
+<td>Chunk size for rollout (memory control)</td>
+</tr>
+<tr>
+<td><code>use_paged_kv_cache</code></td>
+<td><code>alignment.generation</code></td>
+<td>Enable prefix-sharing paged rollout</td>
+</tr>
+<tr>
+<td><code>temperature</code></td>
+<td><code>alignment.generation</code></td>
+<td>Sampling temperature</td>
+</tr>
+<tr>
+<td><code>top_p</code></td>
+<td><code>alignment.generation</code></td>
+<td>Nucleus sampling</td>
+</tr>
+<tr>
+<td><code>max_new_tokens</code></td>
+<td><code>alignment.generation</code></td>
+<td>Max response length</td>
+</tr>
+<tr>
+<td><code>use_chat_template</code></td>
+<td><code>alignment.generation</code></td>
+<td>Apply tokenizer chat template to prompts</td>
+</tr>
+<tr>
+<td><code>reward_manager</code></td>
+<td><code>alignment</code></td>
+<td><code>RewardManagerConfig</code> — list of reward functions with weights</td>
+</tr>
+<tr>
+<td><code>offload_ref_model</code></td>
+<td><code>alignment</code></td>
+<td>CPU-offload the reference model (DPO)</td>
+</tr>
+<tr>
+<td><code>label_smoothing</code></td>
+<td><code>alignment</code></td>
+<td>DPO label smoothing</td>
+</tr>
+<tr>
+<td><code>concat_forward_passes</code></td>
+<td><code>alignment</code></td>
+<td>DPO: concat chosen+rejected for one forward</td>
+</tr>
+</tbody>
+</table>
+<h2 id="file-index">File Index<a class="headerlink" href="#file-index" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ironcore/trainers/grpo_trainer.py</code></td>
+<td><code>GRPOTrainer</code> — full GRPO loop</td>
+</tr>
+<tr>
+<td><code>ironcore/trainers/dpo_trainer.py</code></td>
+<td><code>DPOTrainer</code> — DPO loop, reference model</td>
+</tr>
+<tr>
+<td><code>ironcore/alignment/rollout.py</code></td>
+<td><code>generate_rollouts_batched()</code>, <code>generate_rollouts_paged()</code></td>
+</tr>
+<tr>
+<td><code>ironcore/alignment/loss/grpo.py</code></td>
+<td><code>grpo_loss()</code>, <code>compute_advantages()</code></td>
+</tr>
+<tr>
+<td><code>ironcore/alignment/loss/dpo.py</code></td>
+<td><code>dpo_loss()</code></td>
+</tr>
+<tr>
+<td><code>ironcore/alignment/loss/kl.py</code></td>
+<td><code>kl_divergence_approx()</code> — Schulman k3</td>
+</tr>
+<tr>
+<td><code>ironcore/alignment/rewards/manager.py</code></td>
+<td><code>RewardManager</code></td>
+</tr>
+<tr>
+<td><code>ironcore/alignment/rewards/base.py</code></td>
+<td><code>RewardFunction</code>, <code>RewardWorkerPool</code></td>
+</tr>
+<tr>
+<td><code>ironcore/alignment/rewards/builtin.py</code></td>
+<td>Math, format, keyword reward functions</td>
+</tr>
+<tr>
+<td><code>ironcore/alignment/rewards/template.py</code></td>
+<td><code>TemplateRuleReward</code> (YAML-driven)</td>
+</tr>
+<tr>
+<td><code>ironcore/alignment/rewards/model.py</code></td>
+<td><code>RewardModelFunction</code> (local/API backends)</td>
+</tr>
+<tr>
+<td><code>ironcore/alignment/buffer.py</code></td>
+<td><code>RolloutBuffer</code></td>
+</tr>
+<tr>
+<td><code>ironcore/alignment/dataset.py</code></td>
+<td><code>GRPODataset</code>, <code>GRPOSample</code></td>
+</tr>
+<tr>
+<td><code>ironcore/layers/block_kv_cache.py</code></td>
+<td><code>BlockKVCacheManager</code>, prefix sharing, CoW</td>
+</tr>
+<tr>
+<td><code>ironcore/layers/kv_cache.py</code></td>
+<td><code>KVCacheManager</code> (non-paged, inference)</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.sections", "navigation.indexes", "navigation.top", "navigation.tracking", "content.code.copy", "toc.follow"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
