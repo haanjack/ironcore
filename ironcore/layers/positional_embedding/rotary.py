@@ -74,6 +74,12 @@ class RotaryPositionalEmbedding(nn.Module):
 
         return x
 
+    def forward_with_cached_positions(self, x: torch.Tensor, position_ids: torch.Tensor):
+        """Apply RoPE when the caller has bounded positions and the tables are on device."""
+        sin = self.sin_emb[position_ids].unsqueeze(2).to(x.dtype)
+        cos = self.cos_emb[position_ids].unsqueeze(2).to(x.dtype)
+        return self.apply_rotary_pos_emb(x, sin, cos)
+
     def apply_rotary_pos_emb(self, x: torch.Tensor, sin_emb: torch.Tensor, cos_emb: torch.Tensor):
         # x: [batch_size, seq_len, num_heads, head_dim]
         # sin_emb/cos_emb: [batch, seq_len, 1, head_dim//2]

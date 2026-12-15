@@ -27,6 +27,7 @@ from ironcore.alignment.dataset import get_grpo_data_iterator
 from ironcore.alignment.loss.dpo import _compute_log_softmax_tp_safe, _extract_logps_from_log_probs
 from ironcore.alignment.loss.grpo import compute_advantages, compute_entropy, grpo_loss
 from ironcore.alignment.loss.kl import kl_divergence_approx
+from ironcore.alignment.paged_graph import PagedRolloutGraph
 from ironcore.alignment.rewards import RewardManager, RewardWorkerPool
 from ironcore.alignment.rollout import generate_rollouts_batched, generate_rollouts_paged
 from ironcore.global_vars import log_metric
@@ -73,6 +74,10 @@ class GRPOTrainer(BaseTrainer):
         self.rollout_chunks = self.group_size // self.rollout_micro_group_size
         self.use_paged_rollout = getattr(config.alignment, "grpo_use_paged_rollout", False)
         self.use_preallocated_kv = getattr(config.alignment, "grpo_use_preallocated_kv", False)
+        self.use_paged_cuda_graph = config.alignment.grpo_paged_cuda_graph
+        self._paged_rollout_graph = None
+        if self.use_paged_cuda_graph and not self.use_paged_rollout:
+            raise ValueError("grpo_paged_cuda_graph requires grpo_use_paged_rollout")
         if self.use_paged_rollout and self.use_preallocated_kv:
             raise ValueError("Select either paged or preallocated KV for GRPO rollouts")
 
@@ -455,7 +460,7 @@ class GRPOTrainer(BaseTrainer):
 
     @contextmanager
     def _rollout_generator(self, prompt_ids: torch.Tensor):
-        """Select the inference cache and scope any page pool to this rollout batch."""
+        """Select the rollout cache and keep graph-owned pages across policy updates."""
         if getattr(self, "use_preallocated_kv", False):
             yield partial(generate_rollouts_batched, use_preallocated_kv=True)
             return
@@ -469,13 +474,30 @@ class GRPOTrainer(BaseTrainer):
             raise RuntimeError(
                 "Block KV cache not available. Set kv_cache.use_paged=true in config."
             )
+        slots = prompt_ids.size(0) * (1 + self.rollout_micro_group_size)
+        if getattr(self, "use_paged_cuda_graph", False):
+            if PagedRolloutGraph.supports(unwrapped, prompt_ids.device):
+                graph = self._paged_rollout_graph
+                if graph is None or graph.policy is not unwrapped:
+                    if graph is not None:
+                        graph.close()
+                    graph = self._paged_rollout_graph = PagedRolloutGraph(unwrapped)
+                graph.initialize(slots, prompt_ids.device)
+                yield partial(generate_rollouts_paged, paged_graph=graph)
+                return
+            self.logger.warning("Paged CUDA Graph unavailable for this policy, using eager rollout")
+            self.use_paged_cuda_graph = False
         try:
-            unwrapped.initialize_cache(
-                prompt_ids.size(0) * (1 + self.rollout_micro_group_size), prompt_ids.device
-            )
+            unwrapped.initialize_cache(slots, prompt_ids.device)
             yield generate_rollouts_paged
         finally:
             cache.release()
+
+    def _finalize_process(self, destroy_process_group: bool = True):
+        if self._paged_rollout_graph is not None:
+            self._paged_rollout_graph.close()
+            self._paged_rollout_graph = None
+        super()._finalize_process(destroy_process_group)
 
     def train_step(self, step: int) -> tuple[float, float, float]:
         """GRPO training step.

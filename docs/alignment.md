@@ -101,9 +101,13 @@ alignment:
     max_new_tokens: 1024
 ```
 
-The dense preallocated cache uses the padded prompt width plus the decode capacity from `max_new_tokens`. Paged KV shares full prompt pages across the completions in each chunk. Set its `max_seq_length` to cover the longest prompt plus the generation budget. Both cache modes use the policy's existing weights during rollout and generative evaluation. Their storage is released before the update phase. Enable at most one of the two alignment KV flags. Models with Gemma 4's explicit shared KV layout use the default GRPO mode.
+The dense preallocated cache uses the padded prompt width plus the decode capacity from `max_new_tokens`. Paged KV shares full prompt pages across the completions in each chunk. Set its `max_seq_length` to cover the longest prompt plus the generation budget. Both cache modes use the policy's existing weights during rollout and generative evaluation. Eager cache storage is released before the update phase. Enable at most one of the two alignment KV flags. Models with Gemma 4's explicit shared KV layout use the default GRPO mode.
 
 TileLang accelerates single-token decode with 16-token pages, head dimension 64 or 128, and at most 16 query heads per KV head. The CUDA path supports FP16 and BF16 on SM 8.x and FP16 on SM 7.5. CUDA Docker builds include TileLang. For a local install, use `pip install -e '.[tilelang]'`. The `auto` mode uses PyTorch paged attention when TileLang is unavailable or the input falls outside these constraints.
+
+Set `alignment.grpo_paged_cuda_graph: true` to capture paged TileLang decode on native dense RoPE policies with TP=1 and CP=1. A single GPU or replicated DDP can use this option. The trainer retains the graph's KV pool through optimizer updates, and each rollout pre-fills the pool with the current policy weights. The graph is captured again if the rollout batch size or model storage changes. Other configurations use eager paged rollout. Size the persistent pool with `model.kv_cache.gpu_memory_utilization` when the update needs GPU memory headroom.
+
+For BF16 LoRA training, `trainer.parameter_precision: model` stores the frozen base in BF16 when `model.precision: bfloat16`. This avoids re-casting frozen FP32 matrices during replay. `peft.lora.parameter_precision: float32` keeps the trainable adapters in FP32.
 
 See the [GRPO KV cache benchmarks](experiments/grpo_kv_cache.md) for throughput and peak allocation.
 
@@ -169,6 +173,7 @@ alignment:
 | `alignment.grpo_update_micro_batch_size` | `null` | Completions per GPU for reference scoring and policy backpropagation. Uses the rollout chunk size by default. |
 | `alignment.grpo_use_preallocated_kv` | `false` | Enable preallocated dense KV. |
 | `alignment.grpo_use_paged_rollout` | `false` | Enable paged KV during GRPO generation. |
+| `alignment.grpo_paged_cuda_graph` | `false` | Replay native paged TileLang decode with CUDA Graph. |
 | `alignment.grpo_beta` | `0.1` | KL penalty coefficient |
 | `alignment.grpo_eps` | `1e-8` | Advantage normalization ε |
 | `alignment.grpo_num_epochs` | `1` | Gradient epochs per rollout (>1 = offline replay) |

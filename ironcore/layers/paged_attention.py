@@ -15,6 +15,10 @@ _DECODE_PAGE_SIZE = 16
 _DECODE_KV_TILE = 64
 
 
+class PagedDecodeUnavailableError(RuntimeError):
+    """A reserved-page decode cannot use the direct TileLang kernel."""
+
+
 @cache
 def _load_tilelang_compiler():
     try:

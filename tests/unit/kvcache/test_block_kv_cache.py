@@ -99,6 +99,36 @@ def test_batched_decode_casts_mixed_precision_kv_to_cache(cache_dtype: torch.dty
         torch.testing.assert_close(actual_values, (values + layer).to(cache_dtype), atol=0, rtol=0)
 
 
+def test_reserve_decode_after_shared_prefix():
+    manager, layers = _make_paged_config()
+    seq_ids = torch.tensor([2, 1])
+    prefix = torch.randn(1, 5, 2, 8)
+    manager.write_prefill_batched([0], [5], [(prefix, prefix)] * layers)
+    manager.share_prefix(0, [1, 2])
+
+    free_blocks = manager.free_blocks.copy()
+    block_tables = manager.block_tables.clone()
+    assert not manager.reserve_decode_blocks(seq_ids, [9, 33])
+    assert manager.free_blocks == free_blocks
+    assert torch.equal(manager.block_tables, block_tables)
+
+    assert manager.reserve_decode_blocks(seq_ids, [9, 8])
+    assert manager.num_valid_blocks[seq_ids].tolist() == [3, 2]
+    assert manager.token_positions[seq_ids].tolist() == [5, 5]
+    assert manager.tokens_written[seq_ids].tolist() == [5, 5]
+    keys = torch.randn(2, 1, 2, 8)
+    for layer in range(layers):
+        manager.write_decode_batched(layer, seq_ids, keys, keys, preallocated=True)
+        actual, _ = manager.get_layer_kv_gathered_batched(layer, [2, 1])
+        torch.testing.assert_close(actual[:, :5], prefix.expand(2, -1, -1, -1))
+        torch.testing.assert_close(actual[:, 5:], keys)
+
+    for seq_id in (2, 1, 0):
+        manager.free_sequence(seq_id)
+    assert len(manager.free_blocks) == manager.num_physical_blocks
+    assert len(set(manager.free_blocks)) == len(manager.free_blocks)
+
+
 class TestBlockAllocation:
     def test_release_drops_pages_and_allows_reinitialization(self):
         manager, layers = _make_paged_config()

@@ -15,7 +15,7 @@ from ironcore.layers import BaseModule
 from ironcore.layers.attention import Attention
 from ironcore.layers.layernorm import get_norm
 from ironcore.layers.mlp import MLP
-from ironcore.layers.paged_attention import try_paged_decode
+from ironcore.layers.paged_attention import PagedDecodeUnavailableError, try_paged_decode
 from ironcore.parallel import parallel_states
 from ironcore.parallel.random import checkpoint_with_tensor_parallel_rng, tensor_parallel_rng_fork
 from ironcore.parallel.tensor_parallel import ColumnParallelLinear, RowParallelLinear
@@ -256,9 +256,15 @@ class TransformerLayer(BaseModule):
         )
 
         # apply rotary positional embedding if provided
+        reserved_decode = isinstance(seq_id, torch.Tensor) and seq_id.ndim == 1
         if rotary_pos_emb:
-            query = rotary_pos_emb.forward(query, position_ids)
-            key = rotary_pos_emb.forward(key, position_ids)
+            apply_rotary = (
+                rotary_pos_emb.forward_with_cached_positions
+                if reserved_decode
+                else rotary_pos_emb.forward
+            )
+            query = apply_rotary(query, position_ids)
+            key = apply_rotary(key, position_ids)
 
         # KV cache handling:
         # 1. Explicit cache (use_cache=True / past_key_value)
@@ -278,13 +284,13 @@ class TransformerLayer(BaseModule):
             and seq_id is not None
             and block_kv_cache_manager.is_initialized
         ):
-            # Paged KV cache path (supports single int or batched list)
-            is_batched = isinstance(seq_id, list)
+            # Batched tensor IDs select the pre-reserved, device-only decode path.
+            is_batched = isinstance(seq_id, list) or reserved_decode
             attn_output = None
             if seq_len == 1:
                 if is_batched:
                     decode_seq_ids = block_kv_cache_manager.write_decode_batched(
-                        self.layer_idx, seq_id, key, value
+                        self.layer_idx, seq_id, key, value, preallocated=reserved_decode
                     )
                 else:
                     block_kv_cache_manager.write_decode(self.layer_idx, seq_id, key, value)
@@ -314,6 +320,10 @@ class TransformerLayer(BaseModule):
             else:
                 block_kv_cache_manager.write_prefill(self.layer_idx, seq_id, key, value)
             if attn_output is None:
+                if reserved_decode:
+                    raise PagedDecodeUnavailableError(
+                        "TileLang kernel unavailable for reserved-page decode"
+                    )
                 if is_batched:
                     full_key, full_value = block_kv_cache_manager.get_layer_kv_gathered_batched(
                         self.layer_idx, seq_id

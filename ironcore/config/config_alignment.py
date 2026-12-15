@@ -102,6 +102,7 @@ class AlignmentConfig(BaseConfig):
     grpo_group_size: int = 4  # Total completions per prompt
     grpo_rollout_micro_group_size: int = 1  # Per-GPU parallel completions per prompt
     grpo_use_paged_rollout: bool = False  # Use block-based paged KV cache for rollouts
+    grpo_paged_cuda_graph: bool = False  # Replay native paged rollout decode on CUDA
     grpo_use_preallocated_kv: bool = False  # Append rollouts to preallocated dense KV
     grpo_beta: float = 0.1  # KL penalty coefficient
     grpo_eps: float = 1e-8  # Advantage normalization epsilon
@@ -151,6 +152,8 @@ class AlignmentConfig(BaseConfig):
 
         # GRPO validation
         if self.method == "grpo":
+            if self.grpo_paged_cuda_graph and not self.grpo_use_paged_rollout:
+                raise ValueError("grpo_paged_cuda_graph requires grpo_use_paged_rollout")
             if self.grpo_group_size < 2:
                 raise ValueError(f"grpo_group_size must be >= 2, got {self.grpo_group_size}")
             if self.grpo_beta < 0:
