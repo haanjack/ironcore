@@ -245,7 +245,7 @@ def forward_step(model, data_iterator) -> torch.Tensor:
     batch = next(data_iterator)
     model_kwargs = {
         key: batch[key]
-        for key in ("position_ids", "attention_mask", "loss_sample_ids")
+        for key in ("position_ids", "attention_mask", "loss_sample_ids", "pixel_values")
         if key in batch
     }
     loss = model(batch["input_ids"], batch["labels"], **model_kwargs)

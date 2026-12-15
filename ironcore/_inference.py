@@ -105,9 +105,9 @@ def load_inference_model(config: MainConfig) -> tuple[LanguageModel, int]:
         explicit_step = re.fullmatch(r"step_(\d+)", source.name)
         if explicit_step and source.is_dir() and not (source / "latest_step.txt").exists():
             config.trainer.model_path = str(source.parent)
-            step = load_checkpoint(config, model, step=int(explicit_step[1]))
+            step = load_checkpoint(config, model, step=int(explicit_step[1]), restore_rng=False)
         else:
-            step = load_checkpoint(config, model)
+            step = load_checkpoint(config, model, restore_rng=False)
         if step < 0:
             raise FileNotFoundError(f"No native checkpoint found in {source}")
     elif config.trainer.load_from_hf:

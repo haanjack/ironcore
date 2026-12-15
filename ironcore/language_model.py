@@ -135,6 +135,7 @@ class LanguageModel(BaseModule):
         seq_id=None,
         attention_mask=None,
         loss_sample_ids=None,
+        pixel_values=None,
     ):
         """
         Forward pass through language model.
@@ -144,6 +145,16 @@ class LanguageModel(BaseModule):
             labels = labels.to(self.device, non_blocking=True)
 
         cp_active = self.config.trainer.context_parallel_size > 1
+        if pixel_values is not None and (
+            cp_active
+            or self.config.trainer.tensor_model_parallel_size > 1
+            or use_cache
+            or self.config.model.kv_cache.enabled
+            or block_kv_cache_manager is not None
+            or past_key_values is not None
+            or cache_position is not None
+        ):
+            raise ValueError("Vision prefix forward requires unsharded sequences without KV cache")
         if cp_active and (
             use_cache
             or past_key_values is not None
@@ -221,7 +232,7 @@ class LanguageModel(BaseModule):
                 else torch.ones_like(input_ids, dtype=torch.float)
             )
 
-        x = self.embedding(input_ids, position_ids)
+        x = self.embedding(input_ids, position_ids, pixel_values=pixel_values)
         if (
             self.training
             and self.config.peft.method == "lora"

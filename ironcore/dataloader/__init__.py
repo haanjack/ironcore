@@ -67,6 +67,11 @@ def get_data_iterator(config):
     Returns:
         dict: Dictionary with 'train', 'eval', 'test' iterators
     """
+    if getattr(config.data, "vision_sft_dir", None):
+        from ironcore.dataloader.vision_sft import get_vision_sft_iterators
+
+        return get_vision_sft_iterators(config, pad_token_id=_resolve_pad_token_id(config.data))
+
     # Mock data mode — skip dataset preparation entirely
     if getattr(config.data, "use_mock_data", False):
         # Prefer data.seq_length when set; fall back to model.max_seq_len so

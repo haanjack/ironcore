@@ -121,7 +121,11 @@ def test_trained_checkpoint_generate_export_and_hf_reload(
         def reject_download(*args: object, **kwargs: object) -> None:
             raise AssertionError("A native checkpoint must not download its original base model")
 
+        def reject_resume_rng(*args: object, **kwargs: object) -> None:
+            raise AssertionError("Inference must not restore the checkpoint's training RNG")
+
         patch.setattr("huggingface_hub.snapshot_download", reject_download)
+        patch.setattr("ironcore.checkpointing.native.random.setstate", reject_resume_rng)
         assert text == generate(config, "t3 t4", max_new_tokens=3, do_sample=False)
         assert text == generate(
             config,

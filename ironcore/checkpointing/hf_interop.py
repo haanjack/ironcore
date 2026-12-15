@@ -275,7 +275,7 @@ def _load_gemma4_safetensors(checkpoint_path, model, mapper, strict, architectur
 
 
 def validate_imported_base_parameters(model, missing_keys):
-    """Require pretrained base weights, allowing newly initialized LoRA tensors."""
+    """Require pretrained text weights, allowing native Vision and LoRA parameters."""
     from ironcore.peft.lora import LoRALinear
 
     adapters = {
@@ -285,7 +285,9 @@ def validate_imported_base_parameters(model, missing_keys):
         for parameter in module.parameters(recurse=False)
     }
     required = {
-        name for name, parameter in model.named_parameters() if id(parameter) not in adapters
+        name
+        for name, parameter in model.named_parameters()
+        if id(parameter) not in adapters and not name.startswith("embedding.vision.")
     }
     missing = required.intersection(missing_keys)
     if missing:
@@ -539,8 +541,12 @@ def export_to_huggingface(
         >>> from ironcore.checkpointing import export_to_huggingface
         >>> export_to_huggingface(model, "output/my-model", architecture="llama")
     """
+    from ironcore.layers.vision import VisionPatchProjection
     from ironcore.parallel import parallel_states
     from ironcore.parallel.tensor_parallel import comm
+
+    if any(isinstance(module, VisionPatchProjection) for module in model.modules()):
+        raise ValueError("Use a native checkpoint to preserve Vision weights")
 
     output_path = Path(output_path)
     output_path.mkdir(parents=True, exist_ok=True)
