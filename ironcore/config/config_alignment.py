@@ -122,6 +122,10 @@ class AlignmentConfig(BaseConfig):
     # Metrics computation interval (0 = compute every step)
     metrics_interval: int = 0
 
+    # Maximum completions per GPU per reference/policy micro-batch.
+    # None uses the rollout micro-batch size for backward compatibility.
+    grpo_update_micro_batch_size: int | None = None
+
     def __post_init__(self):
         """Validate alignment configuration parameters."""
         if self.grpo_objective not in ("grpo", "gspo"):
@@ -163,11 +167,17 @@ class AlignmentConfig(BaseConfig):
                     f"grpo_group_size ({self.grpo_group_size}) must be divisible by "
                     f"grpo_rollout_micro_group_size ({self.grpo_rollout_micro_group_size})"
                 )
+            self.validate_grpo_update_micro_batch_size()
             if self.reward_manager is None:
                 raise ValueError("GRPO requires reward_manager configuration")
 
         if self.metrics_interval < 0:
             raise ValueError(f"metrics_interval must be >= 0, got {self.metrics_interval}")
+
+    def validate_grpo_update_micro_batch_size(self):
+        size = self.grpo_update_micro_batch_size
+        if size is not None and (type(size) is not int or size < 1):
+            raise ValueError("grpo_update_micro_batch_size must be a positive integer")
 
     @classmethod
     def from_yaml(cls, filename: Union[str, Path]) -> "AlignmentConfig":

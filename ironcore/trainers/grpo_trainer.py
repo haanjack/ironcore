@@ -57,6 +57,7 @@ class GRPOTrainer(BaseTrainer):
     """
 
     def __init__(self, config, forward_step_func, loss_fn):
+        config.alignment.validate_grpo_update_micro_batch_size()
         super().__init__(config, forward_step_func, loss_fn)
 
         # GRPO hyperparameters
@@ -67,6 +68,7 @@ class GRPOTrainer(BaseTrainer):
         self.clip_eps = config.alignment.grpo_clip_eps
         self.entropy_coef = getattr(config.alignment, "grpo_entropy_coef", 0.0)
         self.rollout_micro_group_size = config.alignment.grpo_rollout_micro_group_size
+        self.update_micro_batch_size = config.alignment.grpo_update_micro_batch_size
         self.rollout_chunks = self.group_size // self.rollout_micro_group_size
         self.use_paged_rollout = getattr(config.alignment, "grpo_use_paged_rollout", False)
 
@@ -216,6 +218,10 @@ class GRPOTrainer(BaseTrainer):
 
         return reference_model
 
+    def _get_update_micro_batch_size(self, rollout: RolloutBuffer) -> int:
+        """Bound reference scoring and policy backprop independently of generation."""
+        return self.update_micro_batch_size or rollout.batch_size * self.rollout_micro_group_size
+
     def _get_ref_log_probs(self, rollout: RolloutBuffer) -> torch.Tensor:
         """Pre-compute reference model log probabilities for generated completions.
 
@@ -240,9 +246,7 @@ class GRPOTrainer(BaseTrainer):
         if ref_on_cpu:
             self.reference_model = self.reference_model.to(device)
 
-        # Determine micro-batch size for reference inference
-        # Match rollout chunk size for memory consistency
-        micro_batch_size = rollout.batch_size * self.rollout_micro_group_size
+        micro_batch_size = self._get_update_micro_batch_size(rollout)
 
         all_ref_log_probs = []
 
@@ -490,6 +494,8 @@ class GRPOTrainer(BaseTrainer):
             chunk_group_size = self.rollout_micro_group_size
             chunk_metadata = metadata  # Same metadata for each chunk (will be expanded)
 
+            # Prefill uses the current policy every step. Paged storage can be
+            # reused after initialize_cache clears the previous sequence mappings.
             if self.use_paged_rollout:
                 from ironcore.alignment.rollout import generate_rollouts_paged
 
@@ -525,7 +531,7 @@ class GRPOTrainer(BaseTrainer):
                 else:
                     rollout = rollout.cat(chunk_rollout)
 
-        # Explicitly clear generation cache before starting training phase
+        # Release unused CUDA allocations before reference scoring and backprop.
         torch.cuda.empty_cache()
 
         if is_first_rank() and torch.cuda.is_available():
@@ -589,9 +595,7 @@ class GRPOTrainer(BaseTrainer):
         metrics: dict[str, float] = {}
         grad_norm = param_norm = 0.0
 
-        # Determine micro-batch size for update phase
-        # Process B_local * micro_group_size samples at once (matches rollout memory)
-        micro_batch_size = prompt_ids.size(0) * self.rollout_micro_group_size
+        micro_batch_size = self._get_update_micro_batch_size(rollout)
         total_samples = rollout.total_samples
 
         for epoch in range(self.num_epochs):

@@ -127,6 +127,7 @@ alignment:
 |---|---|---|
 | `alignment.grpo_group_size` | `4` | 프롬프트당 총 완성 수 (G) |
 | `alignment.grpo_rollout_micro_group_size` | `1` | 청크당 병렬 생성 완성 수 |
+| `alignment.grpo_update_micro_batch_size` | `null` | GPU당 참조 점수 계산과 정책 역전파에 사용하는 완성 수. 기본값은 생성 청크 크기와 같습니다. |
 | `alignment.grpo_beta` | `0.1` | KL 패널티 계수 |
 | `alignment.grpo_eps` | `1e-8` | 어드밴티지 정규화 ε |
 | `alignment.grpo_num_epochs` | `1` | 롤아웃당 그레이디언트 에폭 수 (>1 = 오프라인 리플레이) |
