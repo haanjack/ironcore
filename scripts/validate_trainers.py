@@ -17,10 +17,38 @@ import os
 import subprocess
 import sys
 import time
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+
+def _single_validation_sample(samples: list[dict]) -> dict:
+    return samples[0]
+
+
+class _ValidationBatchIterator:
+    """Batch a fixed worker sample stream without changing its scheduling."""
+
+    def __init__(self, source: Iterator, batch_size: int, collator: Callable) -> None:
+        self.source = source
+        self.batch_size = batch_size
+        self.collator = collator
+
+    def __iter__(self) -> "_ValidationBatchIterator":
+        return self
+
+    def __next__(self) -> dict:
+        return self.collator([next(self.source) for _ in range(self.batch_size)])
+
+    def state_dict(self) -> dict:
+        return {"batch_size": self.batch_size, "source": self.source.state_dict()}
+
+    def load_state_dict(self, state: dict) -> None:
+        if state["batch_size"] != self.batch_size:
+            raise ValueError("Validation data resume requires the original microbatch size")
+        self.source.load_state_dict(state["source"])
 
 
 def create_tokenizer(path):
@@ -194,18 +222,21 @@ def data_batches(config, split="train"):
         }
         collator = UniversalCollator(dataset.mode, 16, return_full_attention_mask=True)
     workers = config.trainer.num_workers
-    return CheckpointableIterator(
+    source = CheckpointableIterator(
         StatefulDataLoader(
             dataset,
-            batch_size=batch_size,
+            # Worker dispatch must not depend on the compared microbatch size.
+            # Otherwise full/accum consume different shuffled sample sequences.
+            batch_size=1,
             num_workers=workers,
             multiprocessing_context="spawn" if workers else None,
             snapshot_every_n_steps=1,
-            collate_fn=collator,
+            collate_fn=_single_validation_sample,
             generator=torch.Generator().manual_seed(1337),
         ),
         cycle=split == "train",
     )
+    return _ValidationBatchIterator(source, batch_size, collator)
 
 
 def create_stateful_fixture(root):
@@ -505,9 +536,11 @@ def run(args):
 
     if args.output.exists():
         raise ValueError("Use a new output directory to avoid mixing experiment artifacts")
-    if args.device == "cuda" and torch.cuda.device_count() < 2:
+    required_gpus = 2 if {"dp2", "tp2", "ep2"} & set(args.cases.split(",")) else 1
+    if args.device == "cuda" and torch.cuda.device_count() < required_gpus:
         raise RuntimeError(
-            "CUDA validation requires two accessible GPUs; no CPU fallback is allowed"
+            f"Selected validation cases require {required_gpus} accessible GPU(s); "
+            "no CPU fallback is allowed"
         )
     args.output.mkdir(parents=True)
     create_tokenizer(args.output / "tokenizer")

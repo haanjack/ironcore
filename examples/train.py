@@ -1,42 +1,29 @@
 # Copyright (c) 2025-2026 Jaegeun Han
-#
 # SPDX-License-Identifier: Apache-2.0
+"""Launch pretraining or SFT through IronCore's standard trainer selection.
 
-"""
-Training Script Example
+python examples/train.py --config configs/example.yaml
+ torchrun --standalone --nproc_per_node=2 examples/train.py --config configs/example.yaml
 
-This script demonstrates how to launch training for both Pretraining and Supervised Fine-Tuning (SFT).
-The distinction between Pretraining and SFT is determined solely by the `task_type` field
-in your dataset configuration YAML file.
-
-Usage:
-    torchrun -m ironcore --config configs/example.yaml
-
-    OR directly with this script:
-    torchrun examples/train.py --config configs/example.yaml
-
-Configuration:
-    To switch between Pretraining and SFT, modify the `task_type` in your data config:
-
-    For Pretraining:
-        train_datasets:
-          - name: openwebtext
-            task_type: pretrain  <-- Set to 'pretrain'
-            ...
-
-    For SFT:
-        train_datasets:
-          - name: ultrachat
-            task_type: sft       <-- Set to 'sft'
-            ...
+The data.task_type field selects pretrain or sft and its objective.
 """
 
-from ironcore.config import load_trainer_config
-from ironcore.trainers import LanguageModelTrainer
-from ironcore.training_utils import forward_step, loss_func
+from __future__ import annotations
+
+import argparse
+
+from ironcore.train import load_full_config, train
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", required=True)
+    args = parser.parse_args()
+    config = load_full_config(args.config)
+    if config.data.task_type not in {"pretrain", "sft"}:
+        parser.error("This example requires data.task_type=pretrain or sft")
+    train(config)
+
 
 if __name__ == "__main__":
-    config = load_trainer_config()
-
-    with LanguageModelTrainer(config, forward_step_func=forward_step, loss_fn=loss_func) as trainer:
-        trainer.train()
+    main()

@@ -115,16 +115,19 @@ def test_changed_data_topology_is_rejected(tmp_path):
         restored.load_state_dict(ds.state_dict())
 
 
+class _PromptTokenizer:
+    """Module-level tokenizer so spawn/forkserver workers can pickle it."""
+
+    def __call__(self, text: str, **kwargs: object) -> dict[str, torch.Tensor]:
+        ids = torch.tensor([[int(text), 2]])
+        return {"input_ids": ids, "attention_mask": torch.ones_like(ids)}
+
+
 @pytest.mark.parametrize("workers", [0, 2])
 def test_grpo_loader_resumes_shuffled_epochs_and_prefetched_prompts(tmp_path, workers):
     import json
 
     from ironcore.alignment.dataset import GRPODataset, collate_grpo_samples
-
-    class Tokenizer:
-        def __call__(self, text, **kwargs):
-            ids = torch.tensor([[int(text), 2]])
-            return {"input_ids": ids, "attention_mask": torch.ones_like(ids)}
 
     path = tmp_path / "prompts.json"
     path.write_text(json.dumps([{"prompt": str(i), "answer": str(i)} for i in range(31)]))
@@ -132,7 +135,7 @@ def test_grpo_loader_resumes_shuffled_epochs_and_prefetched_prompts(tmp_path, wo
     def loader():
         return CheckpointableIterator(
             StatefulDataLoader(
-                GRPODataset(path, tokenizer=Tokenizer()),
+                GRPODataset(path, tokenizer=_PromptTokenizer()),
                 batch_size=3,
                 num_workers=workers,
                 collate_fn=collate_grpo_samples,

@@ -1,0 +1,146 @@
+{
+  "torch": "2.11.0+rocm7.2",
+  "device": "AMD Radeon Pro W7900",
+  "layer": [
+    {
+      "version": "before",
+      "rows": 1024,
+      "width": 1024,
+      "forward_backward_us": 95.77686309814453,
+      "peak_delta_bytes": 4198400,
+      "samples_us": [
+        104.96211051940918,
+        100.46653747558594,
+        94.53289985656738,
+        92.21821784973145,
+        95.77686309814453
+      ]
+    },
+    {
+      "version": "after",
+      "rows": 1024,
+      "width": 1024,
+      "forward_backward_us": 100.93930244445801,
+      "peak_delta_bytes": 4198400,
+      "samples_us": [
+        110.14425277709961,
+        105.36125183105469,
+        100.5949592590332,
+        100.93930244445801,
+        96.26912117004395
+      ]
+    },
+    {
+      "version": "before",
+      "rows": 1024,
+      "width": 2816,
+      "forward_backward_us": 96.12890243530273,
+      "peak_delta_bytes": 11538432,
+      "samples_us": [
+        99.60883140563965,
+        97.29134559631348,
+        96.12890243530273,
+        95.00935554504395,
+        92.54364967346191
+      ]
+    },
+    {
+      "version": "after",
+      "rows": 1024,
+      "width": 2816,
+      "forward_backward_us": 129.79839324951172,
+      "peak_delta_bytes": 11538432,
+      "samples_us": [
+        114.02974128723145,
+        131.70044898986816,
+        130.07433891296387,
+        129.21552658081055,
+        129.79839324951172
+      ]
+    }
+  ],
+  "trainer": [
+    {
+      "version": "before",
+      "batch": 2,
+      "sequence": 512,
+      "step_seconds": 0.014627035998273641,
+      "samples_seconds": [
+        0.014599982008803636,
+        0.014621203998103738,
+        0.014760363032110035,
+        0.014679511019494385,
+        0.014585633995011449,
+        0.014598428970202804,
+        0.014580273011233658,
+        0.01478463102830574,
+        0.014647506992332637,
+        0.014632867998443544
+      ],
+      "tflops_dense_formula": 7.519447809178925,
+      "memory_mib": {
+        "params_trainable": 0,
+        "params_frozen": 58,
+        "gradients": 0,
+        "optimizer_states": 0,
+        "optimizer_state_tensors": 16,
+        "cuda_allocated": 122,
+        "cuda_reserved": 258,
+        "cuda_peak_allocated": 241,
+        "estimated_activations": 64
+      },
+      "memory_bytes": {
+        "params_trainable": 106496,
+        "params_frozen": 60966912,
+        "gradients": 0,
+        "optimizer_states": 425984,
+        "optimizer_state_tensors": 16,
+        "cuda_allocated": 128790528,
+        "cuda_reserved": 270532608,
+        "cuda_peak_allocated": 253408256,
+        "estimated_activations": 67291136
+      }
+    },
+    {
+      "version": "after",
+      "batch": 2,
+      "sequence": 512,
+      "step_seconds": 0.014675703510874882,
+      "samples_seconds": [
+        0.01457276800647378,
+        0.014777306991163641,
+        0.014612866973038763,
+        0.014681013999506831,
+        0.014691014017444104,
+        0.014660322980489582,
+        0.014770183013752103,
+        0.014681554981507361,
+        0.014670393022242934,
+        0.01452461100416258
+      ],
+      "tflops_dense_formula": 7.494511844730174,
+      "memory_mib": {
+        "params_trainable": 0,
+        "params_frozen": 58,
+        "gradients": 0,
+        "optimizer_states": 0,
+        "optimizer_state_tensors": 16,
+        "cuda_allocated": 122,
+        "cuda_reserved": 258,
+        "cuda_peak_allocated": 241,
+        "estimated_activations": 64
+      },
+      "memory_bytes": {
+        "params_trainable": 106496,
+        "params_frozen": 60966912,
+        "gradients": 0,
+        "optimizer_states": 425984,
+        "optimizer_state_tensors": 16,
+        "cuda_allocated": 128791040,
+        "cuda_reserved": 270532608,
+        "cuda_peak_allocated": 253425152,
+        "estimated_activations": 67291648
+      }
+    }
+  ]
+}

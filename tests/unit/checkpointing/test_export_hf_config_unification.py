@@ -14,6 +14,9 @@ width), while save_checkpoint()'s HF config used the real config values —
 the two paths disagreed for any model with a non-4x FFN ratio.
 """
 
+from pathlib import Path
+
+import pytest
 import torch
 
 from ironcore.checkpointing.hf_interop import export_to_huggingface
@@ -92,3 +95,41 @@ def test_export_uses_authoritative_config_when_provided(tmp_path, monkeypatch):
     # intermediate_size = 4 * hidden_size = 32, not the real d_ffn = 20).
     assert exported == expected
     assert exported["intermediate_size"] == 20
+
+
+@pytest.mark.parametrize("shard_size", [None, 64])
+def test_safetensors_export_handles_transposed_and_shared_storage(
+    tmp_path, monkeypatch, shard_size
+):
+    from safetensors.torch import load_file
+
+    from ironcore.checkpointing.weight_mapping import Architecture, WeightMapper
+
+    monkeypatch.setattr(parallel_states, "get_data_parallel_group_rank", lambda: 0)
+    monkeypatch.setattr(parallel_states, "get_tensor_model_parallel_world_size", lambda: 1)
+    monkeypatch.setattr(parallel_states, "get_tensor_model_parallel_rank", lambda: 0)
+    model = torch.nn.Module()
+    model.embedding = torch.nn.Module()
+    model.embedding.word_embeddings = torch.nn.Embedding(7, 4)
+    model.output_layer = torch.nn.Linear(4, 7, bias=False)
+    model.output_layer.weight = model.embedding.word_embeddings.weight
+    layer = torch.nn.Module()
+    layer.linear_q = torch.nn.Linear(4, 4, bias=False)
+    model.model = torch.nn.Module()
+    model.model.layers = torch.nn.ModuleList([layer])
+    expected = WeightMapper(Architecture.LLAMA, 1).ironcore_to_hf(model.state_dict(), strict=False)
+    result = export_to_huggingface(
+        model,
+        tmp_path / "safe",
+        architecture="llama",
+        use_safetensors=True,
+        shard_size=shard_size,
+        ironcore_config=_make_config(tmp_path),
+    )
+    actual = {}
+    for path in result["files"]:
+        if Path(path).suffix == ".safetensors":
+            actual.update(load_file(path))
+    assert actual.keys() == expected.keys()
+    for name, value in expected.items():
+        torch.testing.assert_close(actual[name], value, atol=0, rtol=0)

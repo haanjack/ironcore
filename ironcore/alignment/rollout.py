@@ -472,6 +472,7 @@ def generate_rollouts_paged(
     do_sample: bool = True,
     eos_token_id: int | None = None,
     prompt_lengths: torch.Tensor | None = None,
+    prompt_attention_mask: torch.Tensor | None = None,
 ) -> RolloutBuffer:
     """Generate G completions per prompt using block-based paged KV cache.
 
@@ -484,8 +485,8 @@ def generate_rollouts_paged(
 
     Args:
         model: Language model with block_kv_cache_manager support
-        prompt_ids: [B, prompt_len] prompt token IDs. May be padded; pass
-            ``prompt_lengths`` to avoid caching padding tokens.
+        prompt_ids: [B, prompt_len] prompt token IDs. Padded inputs require
+            ``prompt_attention_mask`` or right-padded ``prompt_lengths``.
         group_size: Number of completions per prompt (G)
         metadata: List of metadata dicts for each prompt [B]
         max_new_tokens: Maximum tokens to generate
@@ -495,9 +496,10 @@ def generate_rollouts_paged(
         do_sample: If False, use greedy decoding
         eos_token_id: EOS token ID for early stopping
         prompt_lengths: Optional [B] int tensor of true (unpadded) prompt lengths.
-            When provided, each prompt is sliced to its true length before prefill
-            so padding tokens are never written into the KV cache. RoPE positions
-            are therefore computed over the actual token sequence only.
+            Without a mask, these lengths describe right-padded inputs.
+        prompt_attention_mask: Optional [B, prompt_len] mask of valid tokens.
+            Padding is excluded from prefill. The buffer stores left-padded
+            prompts and their mask for consistent training-time rescoring.
 
     Returns:
         RolloutBuffer with completions, log probs, and metadata
@@ -506,6 +508,42 @@ def generate_rollouts_paged(
     G = group_size
     device = prompt_ids.device
     total_samples = B * G
+    if B == 0 or prompt_len == 0 or G <= 0 or max_new_tokens <= 0:
+        raise ValueError("Paged rollout requires nonempty prompts and positive generation sizes")
+    if len(metadata) != B:
+        raise ValueError("Paged rollout metadata must contain one entry per prompt")
+    if prompt_lengths is not None:
+        if prompt_lengths.dtype == torch.bool or prompt_lengths.is_floating_point():
+            raise ValueError("Prompt lengths must be an integer tensor")
+        if prompt_lengths.shape != (B,) or bool(
+            ((prompt_lengths <= 0) | (prompt_lengths > prompt_len)).any()
+        ):
+            raise ValueError("Prompt lengths must be in [1, prompt width]")
+    if prompt_attention_mask is not None:
+        if prompt_attention_mask.shape != prompt_ids.shape:
+            raise ValueError("Prompt attention mask must match prompt IDs")
+        prompt_mask = prompt_attention_mask.to(device=device, dtype=torch.bool)
+        lengths = prompt_mask.sum(-1)
+        if prompt_lengths is not None and not torch.equal(lengths, prompt_lengths.to(device)):
+            raise ValueError("Prompt lengths disagree with the attention mask")
+    elif prompt_lengths is not None:
+        lengths = prompt_lengths.to(device=device, dtype=torch.long)
+        prompt_mask = torch.arange(prompt_len, device=device)[None, :] < lengths[:, None]
+    else:
+        lengths = torch.full((B,), prompt_len, device=device, dtype=torch.long)
+        prompt_mask = torch.ones_like(prompt_ids, dtype=torch.bool)
+    if bool((lengths == 0).any()):
+        raise ValueError("Paged rollout prompts must contain at least one valid token")
+    if not bool(prompt_mask.all()):
+        # Preserve the response boundary at prompt_len for loss masks and
+        # behavior-policy log probabilities, regardless of input padding side.
+        normalized = torch.zeros_like(prompt_ids)
+        for row, length in enumerate(lengths.tolist()):
+            normalized[row, -length:] = prompt_ids[row, prompt_mask[row]]
+        prompt_ids = normalized
+        prompt_mask = torch.arange(prompt_len, device=device)[None, :] >= (
+            prompt_len - lengths[:, None]
+        )
 
     unwrapped_model = model
     if hasattr(model, "module"):
@@ -516,12 +554,17 @@ def generate_rollouts_paged(
     if was_training:
         model.eval()
 
+    allocated_seq_ids = []
     try:
         bkv = unwrapped_model.block_kv_cache_manager
         if bkv is None or not bkv.is_initialized:
             raise RuntimeError(
                 "Block KV cache not available. Set kv_cache.use_paged=true in config."
             )
+        if bkv.block_tables.size(0) < B + total_samples:
+            raise ValueError("Paged rollout cache must hold B prompts plus B*G completions")
+        if bool(bkv.num_valid_blocks[: B + total_samples].any()):
+            raise ValueError("Paged rollout requires empty prompt and completion cache slots")
 
         # Get TP group if applicable
         tp_group = None
@@ -543,13 +586,12 @@ def generate_rollouts_paged(
         with profile_context("grpo_paged_prefill"):
             prefill_logits_list = []
             for i in range(B):
-                true_len = (
-                    int(prompt_lengths[i].item()) if prompt_lengths is not None else prompt_len
-                )
+                true_len = int(lengths[i].item())
                 blocks_needed = (true_len + block_size - 1) // block_size
+                allocated_seq_ids.append(i)
                 bkv.allocate_blocks(seq_id=i, count=blocks_needed)
 
-                single_prompt = prompt_ids[i : i + 1, :true_len]
+                single_prompt = prompt_ids[i : i + 1, -true_len:]
                 logits, _ = model(single_prompt, labels=None, seq_id=i)
 
                 bkv.advance_position(seq_id=i, tokens=true_len)
@@ -566,6 +608,7 @@ def generate_rollouts_paged(
             for i in range(B):
                 src = i
                 dsts = list(range(B + i * G, B + i * G + G))
+                allocated_seq_ids.extend(dsts)
                 unwrapped_model.share_prefix_cache(src, dsts)
 
         # === Step 3: Sample first tokens (batched) ===
@@ -648,12 +691,6 @@ def generate_rollouts_paged(
 
                 generated[:, t] = next_tokens.squeeze(-1)
 
-        # Free all sequences before building output
-        for sid in completion_seq_ids:
-            unwrapped_model.free_sequence_cache(sid)
-        for sid in range(B):
-            unwrapped_model.free_sequence_cache(sid)
-
         return _build_rollout_output(
             prompt_ids,
             generated,
@@ -661,7 +698,12 @@ def generate_rollouts_paged(
             response_lengths,
             group_size,
             metadata,
+            prompt_attention_mask=prompt_mask,
         )
     finally:
-        if was_training:
-            model.train()
+        try:
+            for sid in reversed(allocated_seq_ids):
+                unwrapped_model.free_sequence_cache(sid)
+        finally:
+            if was_training:
+                model.train()

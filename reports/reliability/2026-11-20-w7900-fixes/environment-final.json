@@ -1,0 +1,14 @@
+{
+  "python": "3.14.10 (main, Nov  5 2026, 07:57:36) [GCC 14.2.0]",
+  "torch": "2.11.0+rocm7.2",
+  "hip": "7.2.26015",
+  "packages": {
+    "triton": "3.9.0",
+    "transformers": "5.22.2",
+    "peft": "0.22.0",
+    "flash_attn": "2.8.4",
+    "pytest": "9.2.0",
+    "ruff": "0.15.17",
+    "torchdata": "0.11.0"
+  }
+}

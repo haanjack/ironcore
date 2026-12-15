@@ -18,6 +18,12 @@ from ironcore.training_utils import loss_func, loss_func_sft
 from ironcore.utils import Timer
 
 
+@pytest.fixture(autouse=True)
+def cpu_training_device(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep CPU numerical oracles independent of the host's GPU availability."""
+    monkeypatch.setattr("ironcore.trainers.base_trainer.get_device", lambda: "cpu")
+
+
 def make_trainer(model, batches, loss_fn=loss_func, accumulation=1, amp=False):
     trainer = object.__new__(LanguageModelTrainer)
     trainer.config = SimpleNamespace(

@@ -1,0 +1,17 @@
+[
+  {
+    "cell": 2,
+    "status": "passed",
+    "output": "Repository: ironcore\nTraining entrypoint: ironcore/train.py\n"
+  },
+  {
+    "cell": 4,
+    "status": "passed",
+    "output": "def train(config: MainConfig) -> None:\n    \"\"\"Run training with the given configuration.\n\n    Selects the appropriate trainer based on config.data.task_type.\n    \"\"\"\n    task_type = config.data.task_type\n    loss_fn = get_loss_func(task_type)\n    logger.info(\"Task type: %s, loss function: %s\", task_type, loss_fn.__name__)\n\n    if task_type in (\"pretrain\", \"sft\"):\n        trainer = LanguageModelTrainer(config, forward_step_func=forward_step, loss_fn=loss_fn)\n    elif task_type == \"dpo\":\n        if config.alignment is None or config.alignment == AlignmentConfig():\n            raise ValueError(\n                \"DPO requires 'alignment' configuration section. \"\n                \"Define alignment hyperparameters (e.g., beta, label_smoothing).\"\n            )\n        if config.alignment.dpo_beta <= 0:\n            raise ValueError(\n                f\"alignment.dpo_beta must be positive, got {config.alignment.dpo_beta}\"\n            )\n        trainer = DPOTrainer(config, forward_step_func=forward_"
+  },
+  {
+    "cell": 6,
+    "status": "passed",
+    "output": "{'input': '<user>', 'target': '2+2?', 'include_in_loss': False}\n{'input': '2+2?', 'target': '<assistant>', 'include_in_loss': False}\n{'input': '<assistant>', 'target': '4', 'include_in_loss': True}\n{'input': '4', 'target': '<eos>', 'include_in_loss': True}\n"
+  }
+]

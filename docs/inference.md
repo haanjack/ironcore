@@ -10,6 +10,23 @@
 processed in one forward pass, then tokens are generated one at a time reusing cached
 KV tensors.
 
+### Python entrypoint
+
+`ironcore.generate.generate(config, prompt, ...)` initializes a single-rank runtime,
+loads trained weights, and releases the runtime it owns when the call finishes.
+Existing caller-owned process groups and global state are preserved. Use an
+unsharded config (`world_size=TP=CP=EP=1`, without FSDP).
+
+Set `trainer.model_path` (or pass `checkpoint=`) to a native checkpoint root or a
+`step_N` directory. A native checkpoint takes precedence over `trainer.load_from_hf`.
+For direct Hugging Face inference, clear `trainer.model_path` and set
+`trainer.load_from_hf` to a local directory or Hub repository. Missing checkpoints
+raise an error. Generation does not silently substitute randomly initialized weights.
+
+`ironcore.export.export(config, output_dir, ...)` uses the same runtime and requires
+a native checkpoint. Safetensors export supports transposed and tied weights, in
+both single-file and sharded output.
+
 ### Sampling parameters
 
 ```yaml
@@ -22,7 +39,8 @@ alignment:
     do_sample: true        # false = greedy (argmax)
 ```
 
-These settings are used by both the GRPO rollout and any direct `generate()` call.
+These YAML settings configure GRPO rollouts. For direct `generate()` calls, pass
+the sampling parameters as function arguments.
 
 ## KV cache options
 
@@ -49,6 +67,13 @@ model:
 Stores prompt KV in fixed-size pages with reference counting. All G completions for a
 prompt share a single copy of the prompt's KV — avoids storing G identical copies.
 Activated automatically when using `generate_rollouts_paged()` in the GRPO rollout path.
+
+Padded prompt batches are supported. The trainer supplies an attention mask;
+direct callers may instead supply integer lengths for right-padded input.
+Only valid prompt tokens enter the cache. Rollouts retain a left-padded prompt
+and its mask so training-time log probabilities use the same positions. Cache
+slots must hold `B + B*G` sequences and be empty when generation starts. Allocated
+sequences are released even if generation raises an exception.
 
 The page size and block table dimensions are derived from `model.kv_cache.max_seq_length`.
 

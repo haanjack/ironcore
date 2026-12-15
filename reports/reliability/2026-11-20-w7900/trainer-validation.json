@@ -1,0 +1,177 @@
+{
+  "device": "AMD Radeon Pro W7900",
+  "torch": "2.11.0+rocm7.2",
+  "hip": "7.2.26015",
+  "scope": "Unmodified validate_trainers.py workers; single-GPU full/accum/resume and online GRPO",
+  "checks": [
+    {
+      "task": "pretrain",
+      "check": "resume",
+      "case": "full",
+      "max_abs_error": 0.0,
+      "losses": [
+        3.4673008918762207,
+        3.3992319107055664,
+        3.347656726837158,
+        3.336343288421631
+      ],
+      "max_weight_change": 0.0017513111233711243
+    },
+    {
+      "task": "pretrain",
+      "check": "accumulation",
+      "max_abs_errors": {
+        "initial": 0.0,
+        "gradient": 5.960464477539063e-08,
+        "final": 3.287568688392639e-07,
+        "reference": 0.0
+      }
+    },
+    {
+      "task": "pretrain",
+      "check": "resume",
+      "case": "accum",
+      "max_abs_error": 0.0,
+      "losses": [
+        3.4673011302948,
+        3.3992318511009216,
+        3.3476566672325134,
+        3.3363434076309204
+      ],
+      "max_weight_change": 0.0017513111233711243
+    },
+    {
+      "task": "sft",
+      "check": "resume",
+      "case": "full",
+      "max_abs_error": 0.0,
+      "losses": [
+        3.4573967456817627,
+        3.4067132472991943,
+        3.347043514251709,
+        3.3438291549682617
+      ],
+      "max_weight_change": 0.0017511285841464996
+    },
+    {
+      "task": "sft",
+      "check": "accumulation",
+      "max_abs_errors": {
+        "initial": 0.0,
+        "gradient": 5.960464477539063e-08,
+        "final": 1.0277144610881805e-06,
+        "reference": 0.0
+      }
+    },
+    {
+      "task": "sft",
+      "check": "resume",
+      "case": "accum",
+      "max_abs_error": 0.0,
+      "losses": [
+        3.4573967456817627,
+        3.40671306848526,
+        3.347043514251709,
+        3.343829035758972
+      ],
+      "max_weight_change": 0.0017511285841464996
+    },
+    {
+      "task": "dpo",
+      "check": "resume",
+      "case": "full",
+      "max_abs_error": 0.0,
+      "losses": [
+        0.6931471824645996,
+        0.4640272557735443,
+        0.3253018856048584,
+        0.30239295959472656
+      ],
+      "max_weight_change": 0.0017512999475002289
+    },
+    {
+      "task": "dpo",
+      "check": "accumulation",
+      "max_abs_errors": {
+        "initial": 0.0,
+        "gradient": 2.980232238769531e-07,
+        "final": 7.078051567077637e-08,
+        "reference": 0.0
+      }
+    },
+    {
+      "task": "dpo",
+      "check": "resume",
+      "case": "accum",
+      "max_abs_error": 0.0,
+      "losses": [
+        0.6931471824645996,
+        0.4640273377299309,
+        0.325301930308342,
+        0.3023930788040161
+      ],
+      "max_weight_change": 0.0017512999475002289
+    },
+    {
+      "task": "grpo",
+      "check": "resume",
+      "case": "full",
+      "max_abs_error": 0.0,
+      "losses": [
+        -0.052138131111860275,
+        -0.009541528183035553,
+        -0.002096614451147616,
+        -0.002119022887200117
+      ],
+      "max_weight_change": 0.0021526068449020386
+    },
+    {
+      "task": "grpo",
+      "check": "accumulation",
+      "max_abs_errors": {
+        "initial": 0.0,
+        "gradient": 2.384185791015625e-07,
+        "final": 7.96513631939888e-07,
+        "reference": 0.0
+      }
+    },
+    {
+      "task": "grpo",
+      "check": "resume",
+      "case": "accum",
+      "max_abs_error": 0.0,
+      "losses": [
+        -0.05213811807334423,
+        -0.009541520470520481,
+        -0.0020966213196516037,
+        -0.002119032316841185
+      ],
+      "max_weight_change": 0.0021526068449020386
+    },
+    {
+      "task": "grpo",
+      "check": "online_rollout",
+      "summary": {
+        "task": "grpo",
+        "case": "full",
+        "precision": "float32",
+        "device": "cuda:0",
+        "parameter_count_full": 22688,
+        "losses": [
+          -0.006190168205648661,
+          -0.0007642850041520433
+        ],
+        "evaluation": {
+          "eval/mean_reward": 0.5625,
+          "eval/positive_reward_rate": 1.0
+        },
+        "elapsed_seconds": 1.6301374019822106,
+        "peak_allocated_bytes": 77055488,
+        "peak_reserved_bytes": 92274688,
+        "max_weight_change": 0.0017516128718852997
+      }
+    }
+  ],
+  "failures": [],
+  "status": "passed"
+}

@@ -100,7 +100,16 @@ def test_cuda_bf16_grouped_matches_hf_expert_accumulation(monkeypatch, backend, 
     tokens = torch.randint(2, 32, (2, 64), device="cuda")
     native.eval()
     reference.eval()
-    with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+    from torch.nn.attention import SDPBackend, sdpa_kernel
+
+    # This oracle pins expert accumulation, so both decoders must use the
+    # same attention reduction. ROCm may otherwise dispatch GQA and repeated
+    # KV inputs to different fused SDPA kernels, changing BF16 rounding.
+    with (
+        sdpa_kernel(SDPBackend.MATH),
+        torch.no_grad(),
+        torch.autocast("cuda", dtype=torch.bfloat16),
+    ):
         actual, _ = native(tokens)
         expected = reference(tokens, use_cache=False).logits
     # Test this fixture exactly; this is not a general bitwise GEMM guarantee.

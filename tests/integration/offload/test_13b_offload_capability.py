@@ -10,6 +10,7 @@ Requires NGC container (flash attention). Marked e2e — excluded from default r
 import math
 from unittest.mock import patch
 
+import psutil
 import pytest
 import torch
 import torch.nn.functional as F
@@ -161,6 +162,13 @@ class Test13BOffloadCapability:
 
     def test_full_offload(self, tmp_path):
         """Full offload: optimizer_offload + weight_offload + activation_spill."""
+        available = psutil.virtual_memory().available
+        required = 92 * 1024**3
+        if available < required:
+            pytest.skip(
+                f"13B full offload needs approximately 92 GiB available host RAM; "
+                f"only {available / 1024**3:.1f} GiB is available"
+            )
         config = _make_13b_config(
             optimizer_offload=True,
             weight_offload=True,

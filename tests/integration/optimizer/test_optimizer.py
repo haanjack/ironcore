@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 import os
+from itertools import repeat
 from unittest.mock import patch
 
 import pytest
@@ -90,16 +91,13 @@ def create_mock_forward_step_func(deterministic: bool = False):
 
 
 def create_mock_data_iterator():
-    """Create a mock data iterator for testing."""
-
-    class MockIterator:
-        def __iter__(self):
-            return self
-
-        def __next__(self):
-            raise StopIteration
-
-    return {"train": MockIterator(), "eval": MockIterator(), "test": MockIterator()}
+    """Supply batches for trainer preloading without advancing the test RNG."""
+    tokens = torch.zeros(2, 16, dtype=torch.long)
+    return {
+        "train": repeat({"input_ids": tokens, "labels": tokens}),
+        "eval": iter([]),
+        "test": iter([]),
+    }
 
 
 def create_mock_evaluators():

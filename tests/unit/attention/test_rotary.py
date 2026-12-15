@@ -681,18 +681,16 @@ class TestRoPEHuggingFaceComparison(unittest.TestCase):
             base=self.base,
         ).to(self.device)
 
-        # Create HuggingFace RoPE with config object
-        try:
-            config = LlamaConfig(
-                hidden_size=self.head_dim * 8,
-                num_attention_heads=8,
-                num_key_value_heads=8,
-                max_position_embeddings=self.max_seq_len,
-                rope_theta=self.base,
-            )
-            hf_rope = LlamaRotaryEmbedding(config=config, device=self.device)
-        except Exception as e:
-            self.skipTest(f"Could not create LlamaRotaryEmbedding: {e}")
+        # Use the config API and ordinary module placement. Current
+        # Transformers versions no longer accept a device constructor argument.
+        config = LlamaConfig(
+            hidden_size=self.head_dim * 8,
+            num_attention_heads=8,
+            num_key_value_heads=8,
+            max_position_embeddings=self.max_seq_len,
+            rope_theta=self.base,
+        )
+        hf_rope = LlamaRotaryEmbedding(config=config).to(self.device)
 
         # Test input
         batch_size, seq_len, num_heads = 2, 16, 8
@@ -703,10 +701,7 @@ class TestRoPEHuggingFaceComparison(unittest.TestCase):
         x_our = our_rope(x.clone(), position_ids)
 
         # HuggingFace output
-        try:
-            cos_hf, sin_hf = hf_rope(x, position_ids)
-        except Exception as e:
-            self.skipTest(f"HuggingFace RoPE forward failed: {e}")
+        cos_hf, sin_hf = hf_rope(x, position_ids)
 
         # Apply HF rotation
         x_hf = x.transpose(1, 2)  # [batch, num_heads, seq_len, head_dim]

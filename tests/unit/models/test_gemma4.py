@@ -16,8 +16,14 @@ from ironcore.checkpointing.weight_mapping import Architecture, WeightMapper, ge
 from ironcore.config.config_gemma4 import model_config_from_gemma4, validate_gemma4_runtime
 
 
+@pytest.fixture
+def cpu_training_device(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tiny decoder tests intentionally keep both models on CPU."""
+    monkeypatch.setattr("ironcore.trainers.base_trainer.get_device", lambda: "cpu")
+
+
 @pytest.mark.parametrize("variant", ["E2B", "E4B", "31B"])
-def test_native_trainer_updates_dense_gemma4(monkeypatch, variant):
+def test_native_trainer_updates_dense_gemma4(monkeypatch, variant, cpu_training_device):
     from tests.unit.trainers.test_training_correctness import make_trainer
 
     from ironcore.training_utils import forward_step, loss_func
@@ -36,7 +42,9 @@ def test_native_trainer_updates_dense_gemma4(monkeypatch, variant):
     assert not torch.equal(before, native.embedding.word_embeddings.weight)
 
 
-def test_lora_starts_at_base_logits_and_native_trainer_updates_adapters(monkeypatch):
+def test_lora_starts_at_base_logits_and_native_trainer_updates_adapters(
+    monkeypatch, cpu_training_device
+):
     from tests.unit.trainers.test_training_correctness import make_trainer
 
     from ironcore.training_utils import forward_step, loss_func

@@ -6,6 +6,22 @@
 
 `LanguageModel.generate()`는 표준 prefill → decode 패턴을 따릅니다: 프롬프트를 하나의 순전파로 처리한 후, 캐싱된 KV 텐서를 재사용해 토큰을 하나씩 생성합니다.
 
+### Python API
+
+`ironcore.generate.generate(config, prompt, ...)`는 단일 rank 실행 상태를 준비하고
+체크포인트를 읽은 뒤, 호출이 끝나면 직접 만든 실행 상태를 정리합니다. 호출자가
+이미 만든 프로세스 그룹과 전역 상태는 보존합니다. `world_size=TP=CP=EP=1`이고
+FSDP를 사용하지 않는 설정이 필요합니다.
+
+`trainer.model_path` 또는 `checkpoint=`에는 native 체크포인트의 루트나 `step_N`
+디렉터리를 지정합니다. Native 경로가 있으면 `trainer.load_from_hf`보다 먼저
+사용합니다. HF 모델을 직접 읽으려면 native 경로를 비우고 `trainer.load_from_hf`에
+로컬 디렉터리 또는 Hub 저장소를 지정하세요. 체크포인트가 없으면 오류를 냅니다.
+
+`ironcore.export.export(config, output_dir, ...)`도 같은 실행 상태 관리 방식을
+사용하며 native 체크포인트가 필요합니다. 전치되거나 저장 공간을 공유하는 가중치도
+단일 파일 및 분할 safetensors 형식으로 내보낼 수 있습니다.
+
 ### 샘플링 파라미터
 
 ```yaml
@@ -18,7 +34,8 @@ alignment:
     do_sample: true        # false = greedy (argmax)
 ```
 
-이 설정은 GRPO 롤아웃과 직접 `generate()` 호출 모두에서 사용됩니다.
+이 YAML 설정은 GRPO 롤아웃에 사용됩니다. `generate()`를 직접 호출할 때는
+샘플링 설정을 함수 인자로 전달하세요.
 
 ## KV 캐시 옵션
 
@@ -42,6 +59,12 @@ model:
 ### GRPO용 Paged KV 캐시 (`BlockKVCacheManager`)
 
 고정 크기 페이지에 참조 카운팅을 사용해 프롬프트 KV를 저장합니다. 프롬프트의 G개 완성이 프롬프트의 KV 사본 하나를 공유합니다. G개의 동일한 사본을 저장하는 낭비를 피할 수 있습니다. GRPO 롤아웃 경로의 `generate_rollouts_paged()`를 사용할 때 자동으로 활성화됩니다.
+
+패딩이 있는 프롬프트도 지원합니다. 트레이너는 attention mask를 전달하고, 직접
+호출할 때는 오른쪽 패딩의 정수 길이를 전달할 수도 있습니다. 실제 토큰만 캐시에
+저장하며, 롤아웃에는 왼쪽 패딩과 마스크를 함께 남겨 학습 시 위치와 로그 확률이
+일치하도록 합니다. 캐시에는 빈 슬롯이 `B + B*G`개 필요합니다. 생성 중 예외가
+발생해도 할당한 시퀀스를 해제합니다.
 
 페이지 크기와 블록 테이블 차원은 `model.kv_cache.max_seq_length`에서 파생됩니다.
 

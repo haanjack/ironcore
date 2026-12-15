@@ -418,8 +418,12 @@ class BlockKVCacheManager:
         pos_in_blocks = positions % self.block_size  # [B]
 
         # Single GPU advanced-indexing op instead of B Python calls to _write_kv_to_blocks
-        self.physical_key_caches[layer_idx][physical_block_idxs, pos_in_blocks] = key
-        self.physical_value_caches[layer_idx][physical_block_idxs, pos_in_blocks] = value
+        # FP32 projection biases can leave FP32 keys under AMP with a low-precision cache.
+        # Advanced indexed assignment requires identical dtypes, unlike copy_.
+        key_cache = self.physical_key_caches[layer_idx]
+        value_cache = self.physical_value_caches[layer_idx]
+        key_cache[physical_block_idxs, pos_in_blocks] = key.to(key_cache)
+        value_cache[physical_block_idxs, pos_in_blocks] = value.to(value_cache)
 
         if layer_idx == 0:
             self.tokens_written[seq_id_tensor] = positions + 1

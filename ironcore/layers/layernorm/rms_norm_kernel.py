@@ -12,6 +12,11 @@ from torch.autograd.function import once_differentiable
 try:
     import triton
     import triton.language as tl
+
+    if torch.version.hip is not None:
+        from triton.language.extra.hip import libdevice
+    else:
+        from triton.language.extra.cuda import libdevice
 except ImportError:
     triton = None
 
@@ -29,6 +34,8 @@ if triton is not None:
         squared: tl.constexpr,
         with_scale: tl.constexpr,
         round_before_scale: tl.constexpr,
+        warp_size: tl.constexpr,
+        ascending: tl.constexpr,
     ):
         # ATen's contiguous FP32 row reduction loads vectors of four, keeps
         # four accumulators, combines them left-to-right, then reduces lanes.
@@ -56,9 +63,22 @@ if triton is not None:
         a, c = tl.split(even)
         b, d = tl.split(odd)
         combined = ((a + b) + c) + d
-        # ATen combines block.x groups of 32 before its intra-warp reduction.
-        if lanes > 32:
-            combined = tl.sum(combined.reshape(lanes // 32, 32), axis=0)
+        # ATen reduces blocks from the largest offset, then shuffles lanes.
+        if lanes > warp_size:
+            combined = tl.sum(combined.reshape(lanes // warp_size, warp_size), axis=0)
+        if ascending:
+            # Reduce.cuh uses increasing shuffle offsets on ROCm. Triton's
+            # default tree matches CUDA's decreasing offsets instead.
+            lane_ids = tl.arange(0, min(lanes, warp_size))
+            for offset in tl.static_range(1, min(lanes, warp_size)):
+                if offset & (offset - 1) == 0:
+                    other = tl.gather(
+                        combined,
+                        tl.minimum(lane_ids + offset, min(lanes, warp_size) - 1),
+                        axis=0,
+                    )
+                    combined = combined + other
+            return tl.sum(tl.where(lane_ids == 0, combined, 0.0), axis=0)
         return tl.sum(combined, axis=0)
 
     @triton.jit
@@ -74,15 +94,26 @@ if triton is not None:
         round_before_scale: tl.constexpr,
         torch_compatible: tl.constexpr,
         lanes: tl.constexpr,
+        warp_size: tl.constexpr,
+        ascending: tl.constexpr,
     ):
         row = tl.program_id(0)
         col = tl.arange(0, tile)
         value = tl.load(x + row * channels + col, mask=col < channels, other=0).to(tl.float32)
         if torch_compatible:
-            total = _torch_row_sum(x, x, weight, row, channels, lanes, True, False, False)
+            total = _torch_row_sum(
+                x, x, weight, row, channels, lanes, True, False, False, warp_size, ascending
+            )
         else:
             total = tl.sum(value * value, axis=0)
-        inverse = tl.rsqrt(total / channels + epsilon)
+        if torch_compatible and ascending:
+            # OCML's FP32 intrinsic can differ by one ULP from ATen's
+            # correctly rounded rsqrt. Only this row statistic needs FP64;
+            # activations and outputs remain in their original precision.
+            variance = total / channels + epsilon
+            inverse = libdevice.rsqrt(variance.to(tl.float64)).to(tl.float32)
+        else:
+            inverse = tl.rsqrt(total / channels + epsilon)
         normed = value * inverse
         if round_before_scale:
             normed = normed.to(x.dtype.element_ty).to(tl.float32)
@@ -107,6 +138,8 @@ if triton is not None:
         round_before_scale: tl.constexpr,
         torch_compatible: tl.constexpr,
         lanes: tl.constexpr,
+        warp_size: tl.constexpr,
+        ascending: tl.constexpr,
     ):
         row = tl.program_id(0)
         col = tl.arange(0, tile)
@@ -120,7 +153,17 @@ if triton is not None:
                 grad = grad.to(x.dtype.element_ty).to(tl.float32)
         if torch_compatible:
             d_inverse = _torch_row_sum(
-                x, gradient, weight, row, channels, lanes, False, with_scale, round_before_scale
+                x,
+                gradient,
+                weight,
+                row,
+                channels,
+                lanes,
+                False,
+                with_scale,
+                round_before_scale,
+                warp_size,
+                ascending,
             )
             # Preserve the rsqrt -> mean -> square autograd rounding boundaries.
             d_variance = (d_inverse * -0.5) * ((inverse * inverse) * inverse)
@@ -142,7 +185,8 @@ class _FrozenScaleRMSNorm(torch.autograd.Function):
         # retain the existing fused path rather than claiming exact ordering.
         compatible = torch_compatible and 128 <= channels < 8192 and channels % 4 == 0
         dim0 = 1 << (max(1, channels // 4).bit_length() - 1)
-        width = min(dim0, 32)
+        warp_size = getattr(torch.cuda.get_device_properties(x.device), "warp_size", 32)
+        width = min(dim0, warp_size)
         height = min(1 << (inverse.numel().bit_length() - 1), 512 // width)
         lanes = min(dim0, 512 // height)
         _forward[(inverse.numel(),)](
@@ -157,12 +201,16 @@ class _FrozenScaleRMSNorm(torch.autograd.Function):
             round_before_scale,
             compatible,
             lanes,
+            warp_size,
+            torch.version.hip is not None,
             enable_fp_fusion=False,
         )
         ctx.save_for_backward(contiguous, weight, inverse)
         ctx.round_before_scale = round_before_scale
         ctx.torch_compatible = compatible
         ctx.lanes = lanes
+        ctx.warp_size = warp_size
+        ctx.ascending = torch.version.hip is not None
         return output
 
     @staticmethod
@@ -182,6 +230,8 @@ class _FrozenScaleRMSNorm(torch.autograd.Function):
             ctx.round_before_scale,
             ctx.torch_compatible,
             ctx.lanes,
+            ctx.warp_size,
+            ctx.ascending,
             enable_fp_fusion=False,
         )
         return dx, None, None, None, None
