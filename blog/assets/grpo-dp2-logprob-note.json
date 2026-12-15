@@ -1,0 +1,78 @@
+{
+  "device": "AMD Radeon Pro W7900",
+  "model": "SmolLM2-135M-Instruct",
+  "transformers": "5.23.0",
+  "trl": "0.29.0",
+  "fp32_log_probability_errors_vs_fp64": {
+    "optimizer_step_1": {
+      "ironcore": {
+        "max_abs_error": 6.203422024952943e-07
+      },
+      "trl": {
+        "max_abs_error": 1.6511834877164233e-06
+      }
+    },
+    "optimizer_step_2": {
+      "ironcore": {
+        "max_abs_error": 3.0109555027024726e-07
+      },
+      "trl": {
+        "max_abs_error": 1.9886134685620505e-06
+      }
+    }
+  },
+  "matched_trl_scoring": {
+    "status": "passed",
+    "policy_batch_order_exact": true,
+    "updates": [
+      {
+        "optimizer_step": 1,
+        "gradient_max_abs_error": 1.4901161193847656e-08,
+        "weights_max_abs_error": 2.9802322387695312e-08,
+        "loss_abs_error": 0.0
+      },
+      {
+        "optimizer_step": 2,
+        "gradient_max_abs_error": 0.0,
+        "weights_max_abs_error": 5.960464477539063e-08,
+        "loss_abs_error": 1.30385160446167e-08
+      },
+      {
+        "optimizer_step": 3,
+        "gradient_max_abs_error": 2.9802322387695312e-08,
+        "weights_max_abs_error": 5.960464477539063e-08,
+        "loss_abs_error": 1.1990778148174286e-08
+      },
+      {
+        "optimizer_step": 4,
+        "gradient_max_abs_error": 4.470348358154297e-08,
+        "weights_max_abs_error": 5.960464477539063e-08,
+        "loss_abs_error": 2.60770320892334e-08
+      },
+      {
+        "optimizer_step": 5,
+        "gradient_max_abs_error": 4.470348358154297e-08,
+        "weights_max_abs_error": 5.960464477539063e-08,
+        "loss_abs_error": 2.421438694000244e-08
+      },
+      {
+        "optimizer_step": 6,
+        "gradient_max_abs_error": 2.9802322387695312e-08,
+        "weights_max_abs_error": 5.960464477539063e-08,
+        "loss_abs_error": 7.450580596923828e-09
+      },
+      {
+        "optimizer_step": 7,
+        "gradient_max_abs_error": 2.9802322387695312e-08,
+        "weights_max_abs_error": 1.1920928955078125e-07,
+        "loss_abs_error": 1.30385160446167e-08
+      },
+      {
+        "optimizer_step": 8,
+        "gradient_max_abs_error": 2.3283064365386963e-10,
+        "weights_max_abs_error": 1.1920928955078125e-07,
+        "loss_abs_error": 7.450580596923828e-09
+      }
+    ]
+  }
+}
