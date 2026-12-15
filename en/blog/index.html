@@ -16,7 +16,7 @@
         <link rel="prev" href="../">
       
       
-        <link rel="next" href="gemma4-26b-32k/">
+        <link rel="next" href="rtx-3090-training-capacity/">
       
       
         
@@ -301,6 +301,8 @@
       
         
       
+        
+      
     
     
     
@@ -353,6 +355,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/rtx-3090-training-capacity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    512K 컨텍스트와 26B LoRA 실측
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -508,6 +538,8 @@
       
         
       
+        
+      
     
     
     
@@ -557,6 +589,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="rtx-3090-training-capacity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    512K context and 26B LoRA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -2275,6 +2335,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#ironcore-training-capacity-on-rtx-3090s-512k-context-and-26b-lora" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IronCore training capacity on RTX 3090s — 512K context and 26B LoRA
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#training-gemma-4-26b-with-32k-context-lora-on-two-rtx-3090s" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2324,6 +2395,8 @@
 </nav>
 <h1 id="research-notes">Research notes<a class="headerlink" href="#research-notes" title="Permanent link">&para;</a></h1>
 <div class="portfolio-posts">
+<h2 id="ironcore-training-capacity-on-rtx-3090s-512k-context-and-26b-lora"><a href="rtx-3090-training-capacity/">IronCore training capacity on RTX 3090s — 512K context and 26B LoRA</a><a class="headerlink" href="#ironcore-training-capacity-on-rtx-3090s-512k-context-and-26b-lora" title="Permanent link">&para;</a></h2>
+<p>An 89.7M model at 512K and Gemma 4 26B at 128K each completed ten updates. See the measured GPU memory and update time against Hugging Face.</p>
 <h2 id="training-gemma-4-26b-with-32k-context-lora-on-two-rtx-3090s"><a href="gemma4-26b-32k/">Training Gemma 4 26B with 32K-context LoRA on two RTX 3090s</a><a class="headerlink" href="#training-gemma-4-26b-with-32k-context-lora-on-two-rtx-3090s" title="Permanent link">&para;</a></h2>
 <p>With the model and input held fixed, IronCore cut peak allocated memory per GPU from 15.12 GiB to 6.88 GiB compared with an optimized Hugging Face recipe.</p>
 <h2 id="training-53m-and-130m-language-models-on-tinystories"><a href="tinystories-training/">Training 53M and 130M language models on TinyStories</a><a class="headerlink" href="#training-53m-and-130m-language-models-on-tinystories" title="Permanent link">&para;</a></h2>

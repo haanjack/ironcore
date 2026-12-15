@@ -1,0 +1,451 @@
+{
+  "status": "complete",
+  "backend": "hf",
+  "arguments": {
+    "backend": "hf",
+    "context": 524288,
+    "steps": 10,
+    "tag": "cp-hf-llama90m-s524288-mlp512-n10",
+    "guard": false,
+    "mlp_chunk": 512,
+    "merge_bf16": false,
+    "accumulation": 2
+  },
+  "context": 524288,
+  "model": "random-initialized standardLlama dense",
+  "model_config": {
+    "transformers_version": "5.17.0",
+    "architectures": null,
+    "output_hidden_states": false,
+    "return_dict": true,
+    "dtype": null,
+    "chunk_size_feed_forward": 0,
+    "is_encoder_decoder": false,
+    "id2label": {
+      "0": "LABEL_0",
+      "1": "LABEL_1"
+    },
+    "label2id": {
+      "LABEL_0": 0,
+      "LABEL_1": 1
+    },
+    "problem_type": null,
+    "vocab_size": 49152,
+    "hidden_size": 384,
+    "intermediate_size": 5120,
+    "num_hidden_layers": 8,
+    "num_attention_heads": 6,
+    "num_key_value_heads": 6,
+    "hidden_act": "silu",
+    "max_position_embeddings": 524288,
+    "initializer_range": 0.02,
+    "rms_norm_eps": 1e-05,
+    "use_cache": false,
+    "pad_token_id": null,
+    "bos_token_id": 1,
+    "eos_token_id": 2,
+    "pretraining_tp": 1,
+    "tie_word_embeddings": false,
+    "rope_parameters": {
+      "rope_theta": 10000.0,
+      "rope_type": "default"
+    },
+    "attention_bias": false,
+    "attention_dropout": 0.0,
+    "mlp_bias": false,
+    "head_dim": 64,
+    "_name_or_path": "",
+    "model_type": "llama",
+    "output_attentions": false
+  },
+  "model_parameters": 89659776,
+  "initial_weights_sha256": "ddc9b5257cd9ba48ef8c6770de30f6a7227927b452e52e9e8e64800bbef1365f",
+  "input_sha256": "dd5daef2ce3c493c077615dcd5f05330870b09c406d5b800410cd21e6f334a06",
+  "gpus": 2,
+  "parallel": "CP2/TP1/DP1",
+  "global_batch": 2,
+  "precision": "FP32 trainable parameters/gradients/AdamW;BF16 autocast",
+  "offload": false,
+  "loss": "pre-shifted labels,alltokens,global token mean;chunk128 recomputedCE",
+  "checkpoint_policy": "No trained checkpoints",
+  "records": [
+    {
+      "step": 1,
+      "loss": 10.880126476287842,
+      "gradient_norm": 0.11352671682834625,
+      "seconds": 155.67831917200238,
+      "peak_allocated_bytes": 12505209856
+    },
+    {
+      "step": 2,
+      "loss": 10.81166934967041,
+      "gradient_norm": 0.12179727852344513,
+      "seconds": 154.92220564605668,
+      "peak_allocated_bytes": 13222488064
+    },
+    {
+      "step": 3,
+      "loss": 10.74694299697876,
+      "gradient_norm": 0.14860191941261292,
+      "seconds": 154.80949074903037,
+      "peak_allocated_bytes": 13222488064
+    },
+    {
+      "step": 4,
+      "loss": 10.68589162826538,
+      "gradient_norm": 0.18392989039421082,
+      "seconds": 154.71667920600157,
+      "peak_allocated_bytes": 13222488064
+    },
+    {
+      "step": 5,
+      "loss": 10.629173278808594,
+      "gradient_norm": 0.2064816653728485,
+      "seconds": 154.96026044199243,
+      "peak_allocated_bytes": 13222488064
+    },
+    {
+      "step": 6,
+      "loss": 10.573699474334717,
+      "gradient_norm": 0.14680767059326172,
+      "seconds": 154.68924350501038,
+      "peak_allocated_bytes": 13222488064
+    },
+    {
+      "step": 7,
+      "loss": 10.52314281463623,
+      "gradient_norm": 0.15940237045288086,
+      "seconds": 154.65858539403416,
+      "peak_allocated_bytes": 13222488064
+    },
+    {
+      "step": 8,
+      "loss": 10.474287033081055,
+      "gradient_norm": 0.14082953333854675,
+      "seconds": 154.8924317760393,
+      "peak_allocated_bytes": 13222488064
+    },
+    {
+      "step": 9,
+      "loss": 10.428536415100098,
+      "gradient_norm": 0.1401561051607132,
+      "seconds": 154.78600858396385,
+      "peak_allocated_bytes": 13222488064
+    },
+    {
+      "step": 10,
+      "loss": 10.384788990020752,
+      "gradient_norm": 0.1255684196949005,
+      "seconds": 154.73257815896068,
+      "peak_allocated_bytes": 13222488064
+    }
+  ],
+  "cp_execution": "PyTorch nativeCP,default head-tail load balance/allgather",
+  "attention_merge_fp32": true,
+  "stage": "complete",
+  "oracle_metrics": [],
+  "final_weights_sha256": "652990b523ba9e3906b00ed83080e05e70ea5eb7e3f59ea1b268c17881f09c62",
+  "trainable_parameters": 89659776,
+  "ranks": [
+    {
+      "status": "complete",
+      "backend": "hf",
+      "arguments": {
+        "backend": "hf",
+        "context": 524288,
+        "steps": 10,
+        "tag": "cp-hf-llama90m-s524288-mlp512-n10",
+        "guard": false,
+        "mlp_chunk": 512,
+        "merge_bf16": false,
+        "accumulation": 2
+      },
+      "context": 524288,
+      "model": "random-initialized standardLlama dense",
+      "model_config": {
+        "transformers_version": "5.17.0",
+        "architectures": null,
+        "output_hidden_states": false,
+        "return_dict": true,
+        "dtype": null,
+        "chunk_size_feed_forward": 0,
+        "is_encoder_decoder": false,
+        "id2label": {
+          "0": "LABEL_0",
+          "1": "LABEL_1"
+        },
+        "label2id": {
+          "LABEL_0": 0,
+          "LABEL_1": 1
+        },
+        "problem_type": null,
+        "vocab_size": 49152,
+        "hidden_size": 384,
+        "intermediate_size": 5120,
+        "num_hidden_layers": 8,
+        "num_attention_heads": 6,
+        "num_key_value_heads": 6,
+        "hidden_act": "silu",
+        "max_position_embeddings": 524288,
+        "initializer_range": 0.02,
+        "rms_norm_eps": 1e-05,
+        "use_cache": false,
+        "pad_token_id": null,
+        "bos_token_id": 1,
+        "eos_token_id": 2,
+        "pretraining_tp": 1,
+        "tie_word_embeddings": false,
+        "rope_parameters": {
+          "rope_theta": 10000.0,
+          "rope_type": "default"
+        },
+        "attention_bias": false,
+        "attention_dropout": 0.0,
+        "mlp_bias": false,
+        "head_dim": 64,
+        "_name_or_path": "",
+        "model_type": "llama",
+        "output_attentions": false
+      },
+      "model_parameters": 89659776,
+      "initial_weights_sha256": "ddc9b5257cd9ba48ef8c6770de30f6a7227927b452e52e9e8e64800bbef1365f",
+      "input_sha256": "dd5daef2ce3c493c077615dcd5f05330870b09c406d5b800410cd21e6f334a06",
+      "gpus": 2,
+      "parallel": "CP2/TP1/DP1",
+      "global_batch": 2,
+      "precision": "FP32 trainable parameters/gradients/AdamW;BF16 autocast",
+      "offload": false,
+      "loss": "pre-shifted labels,alltokens,global token mean;chunk128 recomputedCE",
+      "checkpoint_policy": "No trained checkpoints",
+      "records": [
+        {
+          "step": 1,
+          "loss": 10.880126476287842,
+          "gradient_norm": 0.11352671682834625,
+          "seconds": 155.67831917200238,
+          "peak_allocated_bytes": 12505209856
+        },
+        {
+          "step": 2,
+          "loss": 10.81166934967041,
+          "gradient_norm": 0.12179727852344513,
+          "seconds": 154.92220564605668,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 3,
+          "loss": 10.74694299697876,
+          "gradient_norm": 0.14860191941261292,
+          "seconds": 154.80949074903037,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 4,
+          "loss": 10.68589162826538,
+          "gradient_norm": 0.18392989039421082,
+          "seconds": 154.71667920600157,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 5,
+          "loss": 10.629173278808594,
+          "gradient_norm": 0.2064816653728485,
+          "seconds": 154.96026044199243,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 6,
+          "loss": 10.573699474334717,
+          "gradient_norm": 0.14680767059326172,
+          "seconds": 154.68924350501038,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 7,
+          "loss": 10.52314281463623,
+          "gradient_norm": 0.15940237045288086,
+          "seconds": 154.65858539403416,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 8,
+          "loss": 10.474287033081055,
+          "gradient_norm": 0.14082953333854675,
+          "seconds": 154.8924317760393,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 9,
+          "loss": 10.428536415100098,
+          "gradient_norm": 0.1401561051607132,
+          "seconds": 154.78600858396385,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 10,
+          "loss": 10.384788990020752,
+          "gradient_norm": 0.1255684196949005,
+          "seconds": 154.73257815896068,
+          "peak_allocated_bytes": 13222488064
+        }
+      ],
+      "cp_execution": "PyTorch nativeCP,default head-tail load balance/allgather",
+      "attention_merge_fp32": true,
+      "stage": "complete",
+      "oracle_metrics": [],
+      "final_weights_sha256": "652990b523ba9e3906b00ed83080e05e70ea5eb7e3f59ea1b268c17881f09c62",
+      "trainable_parameters": 89659776
+    },
+    {
+      "status": "complete",
+      "backend": "hf",
+      "arguments": {
+        "backend": "hf",
+        "context": 524288,
+        "steps": 10,
+        "tag": "cp-hf-llama90m-s524288-mlp512-n10",
+        "guard": false,
+        "mlp_chunk": 512,
+        "merge_bf16": false,
+        "accumulation": 2
+      },
+      "context": 524288,
+      "model": "random-initialized standardLlama dense",
+      "model_config": {
+        "transformers_version": "5.17.0",
+        "architectures": null,
+        "output_hidden_states": false,
+        "return_dict": true,
+        "dtype": null,
+        "chunk_size_feed_forward": 0,
+        "is_encoder_decoder": false,
+        "id2label": {
+          "0": "LABEL_0",
+          "1": "LABEL_1"
+        },
+        "label2id": {
+          "LABEL_0": 0,
+          "LABEL_1": 1
+        },
+        "problem_type": null,
+        "vocab_size": 49152,
+        "hidden_size": 384,
+        "intermediate_size": 5120,
+        "num_hidden_layers": 8,
+        "num_attention_heads": 6,
+        "num_key_value_heads": 6,
+        "hidden_act": "silu",
+        "max_position_embeddings": 524288,
+        "initializer_range": 0.02,
+        "rms_norm_eps": 1e-05,
+        "use_cache": false,
+        "pad_token_id": null,
+        "bos_token_id": 1,
+        "eos_token_id": 2,
+        "pretraining_tp": 1,
+        "tie_word_embeddings": false,
+        "rope_parameters": {
+          "rope_theta": 10000.0,
+          "rope_type": "default"
+        },
+        "attention_bias": false,
+        "attention_dropout": 0.0,
+        "mlp_bias": false,
+        "head_dim": 64,
+        "_name_or_path": "",
+        "model_type": "llama",
+        "output_attentions": false
+      },
+      "model_parameters": 89659776,
+      "initial_weights_sha256": "ddc9b5257cd9ba48ef8c6770de30f6a7227927b452e52e9e8e64800bbef1365f",
+      "input_sha256": "dd5daef2ce3c493c077615dcd5f05330870b09c406d5b800410cd21e6f334a06",
+      "gpus": 2,
+      "parallel": "CP2/TP1/DP1",
+      "global_batch": 2,
+      "precision": "FP32 trainable parameters/gradients/AdamW;BF16 autocast",
+      "offload": false,
+      "loss": "pre-shifted labels,alltokens,global token mean;chunk128 recomputedCE",
+      "checkpoint_policy": "No trained checkpoints",
+      "records": [
+        {
+          "step": 1,
+          "loss": 10.880126476287842,
+          "gradient_norm": 0.11352671682834625,
+          "seconds": 155.67811258498114,
+          "peak_allocated_bytes": 12505209856
+        },
+        {
+          "step": 2,
+          "loss": 10.81166934967041,
+          "gradient_norm": 0.12179727852344513,
+          "seconds": 154.92159072100185,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 3,
+          "loss": 10.74694299697876,
+          "gradient_norm": 0.14860191941261292,
+          "seconds": 154.81023799208924,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 4,
+          "loss": 10.68589162826538,
+          "gradient_norm": 0.18392989039421082,
+          "seconds": 154.71649898705073,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 5,
+          "loss": 10.629173278808594,
+          "gradient_norm": 0.2064816653728485,
+          "seconds": 154.96016662602779,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 6,
+          "loss": 10.573699474334717,
+          "gradient_norm": 0.14680767059326172,
+          "seconds": 154.6896779219387,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 7,
+          "loss": 10.52314281463623,
+          "gradient_norm": 0.15940237045288086,
+          "seconds": 154.6593580469489,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 8,
+          "loss": 10.474287033081055,
+          "gradient_norm": 0.14082953333854675,
+          "seconds": 154.89166466193274,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 9,
+          "loss": 10.428536415100098,
+          "gradient_norm": 0.1401561051607132,
+          "seconds": 154.78626012790482,
+          "peak_allocated_bytes": 13222488064
+        },
+        {
+          "step": 10,
+          "loss": 10.384788990020752,
+          "gradient_norm": 0.1255684196949005,
+          "seconds": 154.73274476302322,
+          "peak_allocated_bytes": 13222488064
+        }
+      ],
+      "cp_execution": "PyTorch nativeCP,default head-tail load balance/allgather",
+      "attention_merge_fp32": true,
+      "stage": "complete",
+      "oracle_metrics": [],
+      "final_weights_sha256": "652990b523ba9e3906b00ed83080e05e70ea5eb7e3f59ea1b268c17881f09c62",
+      "trainable_parameters": 89659776
+    }
+  ],
+  "peak_allocated_gib": 12.314401626586914,
+  "mean_update_seconds": 154.79665065799944
+}
