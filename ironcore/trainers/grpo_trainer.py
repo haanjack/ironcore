@@ -13,7 +13,8 @@ Reference:
 from __future__ import annotations
 
 import copy
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
+from functools import partial
 
 import torch
 from torch import distributed as dist
@@ -27,7 +28,7 @@ from ironcore.alignment.loss.dpo import _compute_log_softmax_tp_safe, _extract_l
 from ironcore.alignment.loss.grpo import compute_advantages, compute_entropy, grpo_loss
 from ironcore.alignment.loss.kl import kl_divergence_approx
 from ironcore.alignment.rewards import RewardManager, RewardWorkerPool
-from ironcore.alignment.rollout import generate_rollouts_batched
+from ironcore.alignment.rollout import generate_rollouts_batched, generate_rollouts_paged
 from ironcore.global_vars import log_metric
 from ironcore.parallel import parallel_states
 from ironcore.utils import is_first_rank
@@ -71,6 +72,9 @@ class GRPOTrainer(BaseTrainer):
         self.update_micro_batch_size = config.alignment.grpo_update_micro_batch_size
         self.rollout_chunks = self.group_size // self.rollout_micro_group_size
         self.use_paged_rollout = getattr(config.alignment, "grpo_use_paged_rollout", False)
+        self.use_preallocated_kv = getattr(config.alignment, "grpo_use_preallocated_kv", False)
+        if self.use_paged_rollout and self.use_preallocated_kv:
+            raise ValueError("Select either paged or preallocated KV for GRPO rollouts")
 
         # Generation config
         gen_config = config.alignment.generation
@@ -449,6 +453,30 @@ class GRPOTrainer(BaseTrainer):
         """Forward pass for a single micro-batch in GRPO training."""
         raise NotImplementedError("GRPO uses custom train_step, not _forward_micro_batch")
 
+    @contextmanager
+    def _rollout_generator(self, prompt_ids: torch.Tensor):
+        """Select the inference cache and scope any page pool to this rollout batch."""
+        if getattr(self, "use_preallocated_kv", False):
+            yield partial(generate_rollouts_batched, use_preallocated_kv=True)
+            return
+        if not self.use_paged_rollout:
+            yield generate_rollouts_batched
+            return
+
+        unwrapped = getattr(self.model, "module", self.model)
+        cache = unwrapped.block_kv_cache_manager
+        if cache is None:
+            raise RuntimeError(
+                "Block KV cache not available. Set kv_cache.use_paged=true in config."
+            )
+        try:
+            unwrapped.initialize_cache(
+                prompt_ids.size(0) * (1 + self.rollout_micro_group_size), prompt_ids.device
+            )
+            yield generate_rollouts_paged
+        finally:
+            cache.release()
+
     def train_step(self, step: int) -> tuple[float, float, float]:
         """GRPO training step.
 
@@ -487,49 +515,27 @@ class GRPOTrainer(BaseTrainer):
             raw_mask = self._prepared_prompt_mask
         prompt_ids, prompt_mask = self._left_pad_prompts(prompt_ids, raw_mask)
         self.model.eval()
-        with torch.no_grad(), self.context["autocast"]:
-            # Chunked rollout: generate rollout_micro_group_size completions per chunk
-            # chunks = group_size / micro_group_size (derived at init)
-            rollout = None
-            chunk_group_size = self.rollout_micro_group_size
-            chunk_metadata = metadata  # Same metadata for each chunk (will be expanded)
-
-            # Prefill uses the current policy every step. Paged storage can be
-            # reused after initialize_cache clears the previous sequence mappings.
-            if self.use_paged_rollout:
-                from ironcore.alignment.rollout import generate_rollouts_paged
-
-                unwrapped = getattr(self.model, "module", self.model)
-                unwrapped.initialize_cache(
-                    prompt_ids.size(0) + prompt_ids.size(0) * chunk_group_size,
-                    prompt_ids.device,
-                )
-
-            for chunk_idx in range(self.rollout_chunks):
-                if self.use_paged_rollout:
-                    chunk_rollout = generate_rollouts_paged(
+        try:
+            with (
+                torch.no_grad(),
+                self.context["autocast"],
+                self._rollout_generator(prompt_ids) as generate_rollouts,
+            ):
+                rollout = None
+                chunk_group_size = self.rollout_micro_group_size
+                for _ in range(self.rollout_chunks):
+                    chunk_rollout = generate_rollouts(
                         model=self.model,
                         prompt_ids=prompt_ids,
                         prompt_attention_mask=prompt_mask,
                         group_size=chunk_group_size,
-                        metadata=chunk_metadata,
+                        metadata=metadata,
                         eos_token_id=self._tokenizer.eos_token_id,
                         **self.gen_kwargs,
                     )
-                else:
-                    chunk_rollout = generate_rollouts_batched(
-                        model=self.model,
-                        prompt_ids=prompt_ids,
-                        prompt_attention_mask=prompt_mask,
-                        group_size=chunk_group_size,
-                        metadata=chunk_metadata,
-                        eos_token_id=self._tokenizer.eos_token_id,
-                        **self.gen_kwargs,
-                    )
-                if rollout is None:
-                    rollout = chunk_rollout
-                else:
-                    rollout = rollout.cat(chunk_rollout)
+                    rollout = chunk_rollout if rollout is None else rollout.cat(chunk_rollout)
+        finally:
+            self.model.train()
 
         # Release unused CUDA allocations before reference scoring and backprop.
         torch.cuda.empty_cache()
@@ -537,8 +543,6 @@ class GRPOTrainer(BaseTrainer):
         if is_first_rank() and torch.cuda.is_available():
             peak_after_rollout = torch.cuda.max_memory_allocated(device)
             self.logger.info(f"[VRAM] After rollout: peak={peak_after_rollout / 1024**3:.2f} GB")
-
-        self.model.train()
 
         # Safety check - rollout should never be None here
         if rollout is None:
@@ -923,32 +927,33 @@ class GRPOTrainer(BaseTrainer):
                         raw_mask = self._prepared_prompt_mask
                     prompt_ids, prompt_mask = self._left_pad_prompts(prompt_ids, raw_mask)
                     prompts = self._tokenizer.batch_decode(prompt_ids, skip_special_tokens=True)
-                    for _ in range(self.rollout_chunks):
-                        rollout = generate_rollouts_batched(
-                            model=self.model,
-                            prompt_ids=prompt_ids,
-                            prompt_attention_mask=prompt_mask,
-                            group_size=self.rollout_micro_group_size,
-                            metadata=batch["metadata"],
-                            eos_token_id=self._tokenizer.eos_token_id,
-                            **self.gen_kwargs,
-                        )
-                        rewards = self.reward_worker.score_batch(
-                            prompts=[
-                                p for p in prompts for _ in range(self.rollout_micro_group_size)
-                            ],
-                            completions=self._tokenizer.batch_decode(
-                                rollout.response_ids, skip_special_tokens=True
-                            ),
-                            metadata_list=rollout.metadata,
-                        ).to(device)
-                        totals += torch.stack(
-                            [
-                                rewards.sum(),
-                                (rewards > 0).sum(),
-                                rewards.new_tensor(rewards.numel()),
-                            ]
-                        )
+                    with self._rollout_generator(prompt_ids) as generate_rollouts:
+                        for _ in range(self.rollout_chunks):
+                            rollout = generate_rollouts(
+                                model=self.model,
+                                prompt_ids=prompt_ids,
+                                prompt_attention_mask=prompt_mask,
+                                group_size=self.rollout_micro_group_size,
+                                metadata=batch["metadata"],
+                                eos_token_id=self._tokenizer.eos_token_id,
+                                **self.gen_kwargs,
+                            )
+                            rewards = self.reward_worker.score_batch(
+                                prompts=[
+                                    p for p in prompts for _ in range(self.rollout_micro_group_size)
+                                ],
+                                completions=self._tokenizer.batch_decode(
+                                    rollout.response_ids, skip_special_tokens=True
+                                ),
+                                metadata_list=rollout.metadata,
+                            ).to(device)
+                            totals += torch.stack(
+                                [
+                                    rewards.sum(),
+                                    (rewards > 0).sum(),
+                                    rewards.new_tensor(rewards.numel()),
+                                ]
+                            )
             from ironcore.parallel.parallel_states import (
                 get_data_parallel_group,
                 get_data_parallel_world_size,

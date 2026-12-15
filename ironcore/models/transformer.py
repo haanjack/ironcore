@@ -15,6 +15,7 @@ from ironcore.layers import BaseModule
 from ironcore.layers.attention import Attention
 from ironcore.layers.layernorm import get_norm
 from ironcore.layers.mlp import MLP
+from ironcore.layers.paged_attention import try_paged_decode
 from ironcore.parallel import parallel_states
 from ironcore.parallel.random import checkpoint_with_tensor_parallel_rng, tensor_parallel_rng_fork
 from ironcore.parallel.tensor_parallel import ColumnParallelLinear, RowParallelLinear
@@ -279,26 +280,58 @@ class TransformerLayer(BaseModule):
         ):
             # Paged KV cache path (supports single int or batched list)
             is_batched = isinstance(seq_id, list)
-            if is_batched:
-                if seq_len > 1:
-                    for i, sid in enumerate(seq_id):
-                        block_kv_cache_manager.write_prefill(
-                            self.layer_idx, sid, key[i : i + 1], value[i : i + 1]
-                        )
-                else:
-                    block_kv_cache_manager.write_decode_batched(self.layer_idx, seq_id, key, value)
-                full_key, full_value = block_kv_cache_manager.get_layer_kv_gathered_batched(
-                    self.layer_idx, seq_id
-                )
-            else:
-                if seq_len > 1:
-                    block_kv_cache_manager.write_prefill(self.layer_idx, seq_id, key, value)
+            attn_output = None
+            if seq_len == 1:
+                if is_batched:
+                    decode_seq_ids = block_kv_cache_manager.write_decode_batched(
+                        self.layer_idx, seq_id, key, value
+                    )
                 else:
                     block_kv_cache_manager.write_decode(self.layer_idx, seq_id, key, value)
-                full_key, full_value = block_kv_cache_manager.get_layer_kv_gathered(
-                    self.layer_idx, seq_id
-                )
-            attn_output = self.self_attention(query, full_key, full_value, attention_mask)
+                    decode_seq_ids = seq_id
+                if (
+                    block_kv_cache_manager.cache_config.paged_decode_backend == "auto"
+                    and not self.training
+                    and not torch.is_grad_enabled()
+                    and not torch.compiler.is_compiling()
+                    and self.self_attention.context_attention is None
+                ):
+                    attn_output = try_paged_decode(
+                        query,
+                        block_kv_cache_manager.physical_key_caches[self.layer_idx],
+                        block_kv_cache_manager.physical_value_caches[self.layer_idx],
+                        block_kv_cache_manager.block_tables,
+                        block_kv_cache_manager.tokens_written,
+                        decode_seq_ids,
+                        attention_mask,
+                        self.self_attention.softmax_scale,
+                    )
+            elif is_batched:
+                for i, sid in enumerate(seq_id):
+                    block_kv_cache_manager.write_prefill(
+                        self.layer_idx, sid, key[i : i + 1], value[i : i + 1]
+                    )
+            else:
+                block_kv_cache_manager.write_prefill(self.layer_idx, seq_id, key, value)
+            if attn_output is None:
+                if is_batched:
+                    full_key, full_value = block_kv_cache_manager.get_layer_kv_gathered_batched(
+                        self.layer_idx, seq_id
+                    )
+                else:
+                    full_key, full_value = block_kv_cache_manager.get_layer_kv_gathered(
+                        self.layer_idx, seq_id
+                    )
+                if seq_len == 1 and attention_mask is None:
+                    if is_batched:
+                        lengths = block_kv_cache_manager.tokens_written[decode_seq_ids]
+                        key_positions = torch.arange(full_key.size(1), device=full_key.device)
+                        attention_mask = key_positions < lengths[:, None, None, None]
+                    elif full_key.size(1) > 1:
+                        attention_mask = torch.ones(
+                            (1, 1, 1, full_key.size(1)), dtype=torch.bool, device=full_key.device
+                        )
+                attn_output = self.self_attention(query, full_key, full_value, attention_mask)
             new_kv = None
         elif (
             kv_cache_manager is not None

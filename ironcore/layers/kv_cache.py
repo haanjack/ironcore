@@ -39,8 +39,8 @@ class KVCacheManager:
     It's TP-aware and stores only the local shard of KV groups on each rank.
 
     Cache structure per layer:
-        key_cache: [batch, num_local_kv_groups, max_seq_len, head_dim]
-        value_cache: [batch, num_local_kv_groups, max_seq_len, head_dim]
+        key_cache: [batch, max_seq_len, num_local_kv_groups, head_dim]
+        value_cache: [batch, max_seq_len, num_local_kv_groups, head_dim]
         cache_positions: [batch]  # Current fill position per sequence
 
     Position Tracking:
@@ -67,7 +67,7 @@ class KVCacheManager:
         self.head_dim = config.model.head_dim
 
         # Cache storage (initialized lazily)
-        self.key_caches = []  # List of [batch, num_local_kv_groups, max_seq_len, head_dim]
+        self.key_caches = []  # List of [batch, max_seq_len, num_local_kv_groups, head_dim]
         self.value_caches = []  # List of [batch, num_local_kv_groups, max_seq_len, head_dim]
         self.cache_positions = None  # [batch] - current position per sequence
 
@@ -149,6 +149,39 @@ class KVCacheManager:
             for value_cache in self.value_caches:
                 value_cache[batch_indices] = 0
 
+    def initialize_from_prefix(
+        self,
+        key_values: list[tuple[torch.Tensor, torch.Tensor]],
+        group_size: int,
+        capacity: int,
+    ):
+        """Seed a rollout cache from [batch, prompt, heads, dim] prefix tensors."""
+        if not key_values or group_size < 1:
+            raise ValueError("Rollout cache requires prefix KV and a positive group size")
+        first_key, _ = key_values[0]
+        batch, width, groups, head_dim = first_key.shape
+        if capacity < width:
+            raise ValueError("Cache capacity must fit the full prompt")
+        shape = (batch, group_size, capacity, groups, head_dim)
+        key_caches = []
+        value_caches = []
+        for key, value in key_values:
+            keys = key.new_empty(shape)
+            values = value.new_empty(shape)
+            keys[:, :, :width].copy_(key[:, None])
+            values[:, :, :width].copy_(value[:, None])
+            key_caches.append(keys.flatten(0, 1))
+            value_caches.append(values.flatten(0, 1))
+        positions = torch.full(
+            (batch * group_size,), width, device=first_key.device, dtype=torch.long
+        )
+        self.key_caches = key_caches
+        self.value_caches = value_caches
+        self.device = first_key.device
+        self.dtype = first_key.dtype
+        self.cache_positions = positions
+        self.is_initialized = True
+
     def update_layer(
         self,
         layer_idx: int,
@@ -188,12 +221,13 @@ class KVCacheManager:
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Internal implementation of update_layer."""
         batch_size, seq_len, num_groups, head_dim = key.shape
+        capacity = self.key_caches[layer_idx].size(1)
 
         # Determine write positions
         if positions is not None:
             # Per-sequence positions (continuous batching scenario)
             # Check bounds
-            if (positions + seq_len).max().item() > self.cache_config.max_seq_length:
+            if (positions + seq_len).max().item() > capacity:
                 raise RuntimeError("Cache overflow")
 
             # Vectorized update using scatter_
@@ -227,10 +261,8 @@ class KVCacheManager:
             start_pos = position if position is not None else self.cache_positions[0].item()
             end_pos = start_pos + seq_len
 
-            if end_pos > self.cache_config.max_seq_length:
-                raise RuntimeError(
-                    f"Cache overflow: {end_pos} > {self.cache_config.max_seq_length}"
-                )
+            if end_pos > capacity:
+                raise RuntimeError(f"Cache overflow: {end_pos} > {capacity}")
 
             # Direct slice assignment - NO TRANSPOSES
             self.key_caches[layer_idx][:, start_pos:end_pos] = key
@@ -326,7 +358,7 @@ class KVCacheManager:
 
         # Calculate utilization using shared helper
         current_pos = self.cache_positions.max().item()
-        max_pos = self.cache_config.max_seq_length
+        max_pos = self.key_caches[0].size(1)
         utilization = compute_utilization(current_pos, max_pos)
 
         return {

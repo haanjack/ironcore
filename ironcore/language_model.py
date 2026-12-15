@@ -13,6 +13,7 @@ from ironcore import get_tokenizer
 from ironcore.config import MainConfig
 from ironcore.layers import BaseModule, LanguageModelEmbedding
 from ironcore.layers.layernorm import get_norm
+from ironcore.layers.paged_attention import tilelang_paged_decode_backend
 from ironcore.layers.positional_embedding import RotaryPositionalEmbedding
 from ironcore.models import get_model_provider_func
 from ironcore.parallel import parallel_states
@@ -136,6 +137,8 @@ class LanguageModel(BaseModule):
         attention_mask=None,
         loss_sample_ids=None,
         pixel_values=None,
+        *,
+        kv_cache_manager=None,
     ):
         """
         Forward pass through language model.
@@ -158,6 +161,7 @@ class LanguageModel(BaseModule):
         if cp_active and (
             use_cache
             or past_key_values is not None
+            or kv_cache_manager is not None
             or block_kv_cache_manager is not None
             or seq_id is not None
             or attention_mask is not None
@@ -171,9 +175,37 @@ class LanguageModel(BaseModule):
                 "Context parallel currently supports causal full-sequence scoring without masks/caches"
             )
 
+        inference_only = not self.training and not torch.is_grad_enabled()
+        if kv_cache_manager is not None and not inference_only:
+            raise ValueError("A rollout KV cache requires eval mode with gradients disabled")
+        if kv_cache_manager is None and not self.training:
+            kv_cache_manager = self.kv_cache_manager
+        if not inference_only and (block_kv_cache_manager is not None or seq_id is not None):
+            raise ValueError("Paged KV cache requires eval mode with gradients disabled")
         bkv = block_kv_cache_manager
-        if bkv is None and self.block_kv_cache_manager is not None and not self.training:
+        if bkv is None and seq_id is not None:
             bkv = self.block_kv_cache_manager
+
+        # Paged decode can use the cache's device lengths directly. The layer builds
+        # a length mask only if it needs to fall back to dense attention.
+        defer_decode_mask = (
+            bkv is not None
+            and bkv.is_initialized
+            and bkv.cache_config.paged_decode_backend == "auto"
+            and seq_id is not None
+            and cache_position is None
+            and attention_mask is None
+            and not use_cache
+            and past_key_values is None
+            and input_ids.size(1) == 1
+            and not self.training
+            and not torch.is_grad_enabled()
+            and not torch.compiler.is_compiling()
+            and tilelang_paged_decode_backend(
+                input_ids.device, bkv.dtype, bkv.block_size, bkv.head_dim
+            )
+            is not None
+        )
 
         # Determine cache position
         # For batched paged decode, use per-sequence positions from block cache
@@ -182,6 +214,8 @@ class LanguageModel(BaseModule):
                 if isinstance(seq_id, list):
                     seq_id_t = torch.tensor(seq_id, dtype=torch.long, device=input_ids.device)
                     cache_position = bkv.token_positions[seq_id_t]
+                elif defer_decode_mask:
+                    cache_position = bkv.token_positions[seq_id]
                 else:
                     cache_position = int(bkv.token_positions[seq_id].item())
             else:
@@ -197,7 +231,11 @@ class LanguageModel(BaseModule):
                     cache_position = past_key.size(1)
 
         computed_attention_mask, computed_position_ids, loss_mask = self.get_masks_and_position_ids(
-            input_ids, labels, cache_position=cache_position, use_cache=use_cache
+            input_ids,
+            labels,
+            cache_position=cache_position,
+            use_cache=use_cache,
+            defer_decode_mask=defer_decode_mask,
         )
         if attention_mask is None:
             attention_mask = computed_attention_mask
@@ -265,18 +303,14 @@ class LanguageModel(BaseModule):
             position_ids=position_ids,
             use_cache=use_cache,
             past_key_values=past_key_values,
-            kv_cache_manager=self.kv_cache_manager if not self.training else None,
+            kv_cache_manager=kv_cache_manager,
             cache_position=cache_position if not self.training else None,
             block_kv_cache_manager=bkv,
             seq_id=seq_id,
             **model_kwargs,
         )
 
-        has_cache = (
-            use_cache
-            or (self.kv_cache_manager is not None and not self.training)
-            or (bkv is not None)
-        )
+        has_cache = use_cache or kv_cache_manager is not None or bkv is not None
         if has_cache:
             lm_output, new_key_values = model_out
         else:
@@ -470,35 +504,75 @@ class LanguageModel(BaseModule):
         """
         if self.config.trainer.context_parallel_size > 1:
             raise ValueError("Context parallel generation and KV caches are not supported")
+        if max_new_tokens <= 0:
+            return input_ids.clone()
+
+        paged_cache = self.block_kv_cache_manager if not self.training else None
+        if paged_cache is not None and input_ids.size(0) > 1:
+            raise ValueError(
+                "Paged KV cache generate() only supports batch_size=1. "
+                "For batched generation, use generate_rollouts_paged()."
+            )
+
+        try:
+            return self._generate_tokens(
+                input_ids,
+                max_new_tokens,
+                temperature,
+                top_p,
+                top_k,
+                do_sample,
+                eos_token_id,
+                paged_cache,
+            )
+        finally:
+            if paged_cache is not None:
+                paged_cache.release()
+
+    def _generate_tokens(
+        self,
+        input_ids,
+        max_new_tokens,
+        temperature,
+        top_p,
+        top_k,
+        do_sample,
+        eos_token_id,
+        paged_cache,
+    ) -> torch.Tensor:
         batch_size = input_ids.size(0)
+        device = input_ids.device
         generated = input_ids.clone()
         past_key_values = None
-        done = torch.zeros(batch_size, dtype=torch.bool, device=input_ids.device)
+        done = torch.zeros(batch_size, dtype=torch.bool, device=device)
         next_token = input_ids
         eos_tokens = (
-            torch.as_tensor(eos_token_id, device=input_ids.device).reshape(-1)
+            torch.as_tensor(eos_token_id, device=device).reshape(-1)
             if eos_token_id is not None
             else None
         )
 
-        use_stateful = self.kv_cache_manager is not None
-        use_paged = self.block_kv_cache_manager is not None and not use_stateful
-
-        if use_stateful:
-            self.initialize_cache(batch_size, input_ids.device)
-        elif use_paged:
-            self.initialize_cache(batch_size, input_ids.device)
-            assert self.block_kv_cache_manager is not None
-            prompt_len = input_ids.size(1)
-            blocks_needed = (
-                prompt_len + self.block_kv_cache_manager.block_size - 1
-            ) // self.block_kv_cache_manager.block_size
-            self.block_kv_cache_manager.allocate_blocks(0, blocks_needed)
+        if paged_cache is not None:
+            paged_cache.initialize(batch_size, len(self.model.layers), device)
+        elif self.kv_cache_manager is not None:
+            self.initialize_cache(batch_size, device)
 
         for step in range(max_new_tokens):
             cur_input = input_ids if step == 0 else next_token
 
-            if use_stateful:
+            if paged_cache is not None and step == 0:
+                logits, prefix_kv = self.forward(cur_input, labels=None, use_cache=True)
+                paged_cache.write_prefill_batched([0], [cur_input.size(1)], prefix_kv)
+                del prefix_kv
+            elif paged_cache is not None:
+                logits, _ = self.forward(
+                    cur_input,
+                    labels=None,
+                    seq_id=0,
+                    block_kv_cache_manager=paged_cache,
+                )
+                paged_cache.advance_position(0, cur_input.size(1))
+            elif self.kv_cache_manager is not None:
                 cur_cache_pos = self.kv_cache_manager.get_cache_position()
                 out = self.forward(
                     cur_input,
@@ -507,22 +581,6 @@ class LanguageModel(BaseModule):
                     cache_position=cur_cache_pos,
                 )
                 logits, _ = out
-            elif use_paged:
-                if batch_size > 1:
-                    raise ValueError(
-                        "Paged KV cache generate() only supports batch_size=1. "
-                        "For batched generation, use generate_rollouts_paged()."
-                    )
-                out = self.forward(
-                    cur_input,
-                    labels=None,
-                    use_cache=False,
-                    seq_id=0,
-                )
-                logits, _ = out
-                # Advance position after all layers have written
-                tokens_written = cur_input.size(1)
-                self.advance_cache_position(0, tokens_written)
             else:
                 out = self.forward(
                     cur_input,
@@ -580,10 +638,14 @@ class LanguageModel(BaseModule):
         probs = logits.softmax(dim=-1)
         return torch.multinomial(probs, num_samples=1)
 
-    def get_masks_and_position_ids(self, input_ids, labels=None, cache_position=0, use_cache=False):
+    def get_masks_and_position_ids(
+        self, input_ids, labels=None, cache_position=0, use_cache=False, *, defer_decode_mask=False
+    ):
         att_mask_batch = input_ids.size(0) if input_ids.dim() == 2 else 1
         seq_len = input_ids.size(1)
-        if isinstance(cache_position, torch.Tensor):
+        if defer_decode_mask:
+            position_ids = cache_position.reshape(-1, 1)
+        elif isinstance(cache_position, torch.Tensor):
             max_cache_pos = cache_position.max().item()
             total_len = int(max_cache_pos + seq_len)
             position_ids = cache_position.unsqueeze(1) + torch.arange(
@@ -599,36 +661,29 @@ class LanguageModel(BaseModule):
 
         # Standard training / full prefill: Attention uses is_causal=True, no mask needed.
         # Inference decode (use_cache or cache_position > 0): explicit mask required.
-        if not use_cache and not isinstance(cache_position, torch.Tensor) and cache_position == 0:
+        if defer_decode_mask or (
+            not use_cache and not isinstance(cache_position, torch.Tensor) and cache_position == 0
+        ):
             attention_mask = None
         elif seq_len == 1 and not isinstance(cache_position, torch.Tensor) and cache_position > 0:
             # Single-token decode: attend to all cached positions.
             attention_mask = torch.ones(
                 (att_mask_batch, 1, 1, total_len), dtype=torch.bool, device=input_ids.device
             )
+        elif isinstance(cache_position, torch.Tensor):
+            q_pos = position_ids.unsqueeze(-1)
+            kv_pos = torch.arange(total_len, device=input_ids.device).view(1, 1, -1)
+            attention_mask = (q_pos >= kv_pos).unsqueeze(1)
         else:
             full_causal_mask = torch.tril(
                 torch.ones((total_len, total_len), device=input_ids.device, dtype=torch.bool)
             )
-            if not isinstance(cache_position, torch.Tensor):
-                if cache_position == 0:
-                    # use_cache=True prefill: need explicit mask (Attention won't set is_causal).
-                    attention_mask = (
-                        full_causal_mask.unsqueeze(0)
-                        .unsqueeze(0)
-                        .expand(att_mask_batch, 1, total_len, total_len)
-                    )
-                else:
-                    attention_mask = (
-                        full_causal_mask[cache_position:total_len, :total_len]
-                        .unsqueeze(0)
-                        .unsqueeze(0)
-                        .expand(att_mask_batch, 1, seq_len, total_len)
-                    )
-            else:
-                q_pos = position_ids.unsqueeze(-1)
-                kv_pos = torch.arange(total_len, device=input_ids.device).view(1, 1, -1)
-                attention_mask = (q_pos >= kv_pos).unsqueeze(1)
+            attention_mask = (
+                full_causal_mask[cache_position:total_len, :total_len]
+                .unsqueeze(0)
+                .unsqueeze(0)
+                .expand(att_mask_batch, 1, seq_len, total_len)
+            )
 
         loss_mask = (
             (labels != -100).float()
@@ -642,6 +697,8 @@ class LanguageModel(BaseModule):
     ):
         if self.config.trainer.context_parallel_size > 1:
             raise ValueError("Context parallel generation and KV caches are not supported")
+        if self.block_kv_cache_manager is not None and self.training:
+            raise ValueError("Initialize the paged KV cache in eval mode")
         if self.kv_cache_manager is not None:
             self.kv_cache_manager.initialize(batch_size, len(self.model.layers), device, dtype)
         if self.block_kv_cache_manager is not None:
@@ -649,10 +706,16 @@ class LanguageModel(BaseModule):
                 batch_size, len(self.model.layers), device, dtype
             )
 
+    def train(self, mode: bool = True):
+        super().train(mode)
+        if mode and self.block_kv_cache_manager is not None:
+            self.block_kv_cache_manager.release()
+        return self
+
     def reset_cache(self, batch_indices: list[int] | None = None):
         if self.kv_cache_manager is not None:
             self.kv_cache_manager.reset(batch_indices)
-        if self.block_kv_cache_manager is not None:
+        if self.block_kv_cache_manager is not None and self.block_kv_cache_manager.is_initialized:
             bkv = self.block_kv_cache_manager
             if batch_indices is None:
                 for sid in range(bkv.block_tables.shape[0]):

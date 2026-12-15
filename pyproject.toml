@@ -32,6 +32,8 @@ dependencies = [
 cuda = [
     "flash-attn>=2.0",
 ]
+# Optional CUDA backend for single-token paged KV attention.
+tilelang = ["tilelang==0.1.16"]
 # AMD ROCm — install with: pip install -e ".[rocm]"
 # Requires: pip install torch --index-url https://download.pytorch.org/whl/rocm7.2
 # flash-attn for ROCm: pip install flash-attn --index-url https://repo.radeon.com/rocm/manylinux/rocm-rel-7.2/

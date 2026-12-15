@@ -78,6 +78,7 @@ alignment:
   method: grpo
   grpo_group_size: 2
   grpo_rollout_micro_group_size: 2
+  grpo_update_micro_batch_size: 1
   grpo_use_paged_rollout: true
   grpo_beta: 0.04
   grpo_eps: 1.0e-8
