@@ -26,6 +26,8 @@ from .buffer import RolloutBuffer
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from .paged_graph import PagedRolloutGraph
+
 
 def _build_rollout_output(
     prompt_ids: torch.Tensor,
@@ -168,34 +170,11 @@ def _sample_tokens_batched(
     if not do_sample:
         return logits.argmax(dim=-1, keepdim=True)
 
-    if temperature != 1.0:
-        logits = logits / temperature
+    return _sample_filtered_logits(_filter_logits(logits, temperature, top_p, top_k), tp_group)
 
-    # Top-k filtering
-    if top_k > 0:
-        top_k = min(top_k, logits.size(-1))
-        # Get k-th largest value for each batch element
-        kth_vals = logits.topk(top_k, dim=-1).values[..., -1].unsqueeze(-1)
-        logits = logits.masked_fill(logits < kth_vals, float("-inf"))
 
-    # Top-p (nucleus) filtering
-    if top_p < 1.0:
-        sorted_logits, sorted_idx = logits.sort(dim=-1, descending=True)
-        sorted_probs = sorted_logits.softmax(dim=-1)
-        cumprobs = sorted_probs.cumsum(dim=-1)
-
-        # Remove tokens whose cumulative probability exceeds top_p
-        # Keep the token that first pushes over the threshold
-        remove = cumprobs - sorted_probs > top_p
-        sorted_logits = sorted_logits.masked_fill(remove, float("-inf"))
-
-        # Scatter back to original order
-        logits = logits.scatter(-1, sorted_idx, sorted_logits)
-
-    # Sample from probability distribution
-    probs = logits.softmax(dim=-1)
-    sampled = torch.multinomial(probs, num_samples=1)
-
+def _sample_filtered_logits(logits: torch.Tensor, tp_group) -> torch.Tensor:
+    sampled = torch.multinomial(logits.softmax(dim=-1), num_samples=1)
     # Under TP with stochastic sampling, broadcast from rank 0
     # (greedy is deterministic so all ranks agree without communication)
     if tp_group is not None:
@@ -250,6 +229,16 @@ def _compute_token_log_probs_batched(
     """
     log_probs = F.log_softmax(logits.float(), dim=-1)
     return log_probs.gather(dim=-1, index=token_ids.unsqueeze(-1)).squeeze(-1)
+
+
+def _sample_with_log_probs(logits, temperature, top_p, top_k, do_sample, tp_group):
+    filtered = _filter_logits(logits, temperature, top_p, top_k)
+    tokens = (
+        _sample_filtered_logits(filtered, tp_group)
+        if do_sample
+        else logits.argmax(dim=-1, keepdim=True)
+    )
+    return tokens, _compute_token_log_probs_batched(filtered, tokens.squeeze(-1))
 
 
 def _left_padded_prefill_kwargs(mask: torch.Tensor) -> dict[str, torch.Tensor]:
@@ -479,6 +468,8 @@ def generate_rollouts_paged(
     eos_token_id: int | None = None,
     prompt_lengths: torch.Tensor | None = None,
     prompt_attention_mask: torch.Tensor | None = None,
+    *,
+    paged_graph: PagedRolloutGraph | None = None,
 ) -> RolloutBuffer:
     """Generate G completions per prompt using block-based paged KV cache.
 
@@ -506,6 +497,7 @@ def generate_rollouts_paged(
         prompt_attention_mask: Optional [B, prompt_len] mask of valid tokens.
             Padding is masked during prefill. The buffer stores left-padded
             prompts and their mask for consistent training-time rescoring.
+        paged_graph: Optional trainer-owned decode graph and persistent page pool.
 
     Returns:
         RolloutBuffer with completions, log probs, and metadata
@@ -563,8 +555,16 @@ def generate_rollouts_paged(
         model.eval()
 
     allocated_seq_ids = []
+    bkv = paged_graph.cache if paged_graph is not None else unwrapped_model.block_kv_cache_manager
+    share_prefix = (
+        bkv.share_prefix if paged_graph is not None else unwrapped_model.share_prefix_cache
+    )
+    free_sequence = (
+        bkv.free_sequence if paged_graph is not None else unwrapped_model.free_sequence_cache
+    )
+    decode_model = paged_graph.policy if paged_graph is not None else model
+    decode_kwargs = {"block_kv_cache_manager": bkv} if paged_graph is not None else {}
     try:
-        bkv = unwrapped_model.block_kv_cache_manager
         if was_training and bkv is not None and not bkv.is_initialized:
             unwrapped_model.initialize_cache(B + total_samples, device)
         if bkv is None or not bkv.is_initialized:
@@ -604,19 +604,15 @@ def generate_rollouts_paged(
                 src = i
                 dsts = list(range(B + i * G, B + i * G + G))
                 allocated_seq_ids.extend(dsts)
-                unwrapped_model.share_prefix_cache(src, dsts)
+                share_prefix(src, dsts)
 
         # === Step 3: Sample first tokens (batched) ===
         with profile_context("grpo_paged_sampling"):
             expanded_logits = (
                 prefill_logits.unsqueeze(1).expand(B, G, -1).reshape(total_samples, -1)
             )
-            first_tokens = _sample_tokens_batched(
+            first_tokens, first_log_probs = _sample_with_log_probs(
                 expanded_logits, temperature, top_p, top_k, do_sample, tp_group
-            )
-            filtered_prefill = _filter_logits(expanded_logits, temperature, top_p, top_k)
-            first_log_probs = _compute_token_log_probs_batched(
-                filtered_prefill, first_tokens.squeeze(-1)
             )
 
         # === Step 4: Autoregressive decode (all B×G in parallel) ===
@@ -631,12 +627,26 @@ def generate_rollouts_paged(
 
         if eos_token_id is not None:
             newly_done = first_tokens.squeeze(-1) == eos_token_id
-            response_lengths[newly_done] = 1
+            response_lengths.masked_fill_(newly_done, 1)
             done_mask = done_mask | newly_done
+
+        use_graph = False
+        if paged_graph is not None and max_new_tokens > 1:
+            device_seq_ids = torch.arange(B, B + total_samples, device=device)
+            use_graph = paged_graph.prepare(
+                device_seq_ids,
+                [length + max_new_tokens - 1 for length in true_lengths for _ in range(G)],
+            )
 
         with profile_context("grpo_paged_decode_loop"):
             for t in range(1, max_new_tokens):
-                done_result = _fsdp_done_check(done_mask, device)
+                if eos_token_id is None:
+                    done_result = None
+                elif paged_graph is not None:
+                    # The native replicated policy has no decode collectives.
+                    done_result = True if done_mask.all() else None
+                else:
+                    done_result = _fsdp_done_check(done_mask, device)
                 if done_result is True:
                     break
                 if done_result is False:
@@ -651,37 +661,45 @@ def generate_rollouts_paged(
                     continue
 
                 cur_tokens = generated[:, t - 1 : t]
-
-                # Forward the full batch to keep FSDP param-gather shapes
-                # consistent across ranks, but only advance cache for active.
-                logits, _ = model.forward(cur_tokens, labels=None, seq_id=completion_seq_ids)
-
-                active_seq_ids = [
-                    completion_seq_ids[i] for i in range(total_samples) if not done_mask[i]
-                ]
-                if active_seq_ids:
-                    unwrapped_model.advance_cache_position(active_seq_ids, 1)
-
-                # Mask out logits for done sequences (they attended to stale KV)
                 active_mask = ~done_mask
-                next_logits = logits[:, 0, :].clone()
-                next_logits[~active_mask] = 0.0
 
-                next_tokens = _sample_tokens_batched(
-                    next_logits, temperature, top_p, top_k, do_sample, tp_group
-                )
+                with profile_context("grpo_paged_decode_forward"):
+                    logits = paged_graph.decode(cur_tokens) if use_graph else None
+                    if logits is None:
+                        use_graph = False
+                        logits, _ = decode_model.forward(
+                            cur_tokens, labels=None, seq_id=completion_seq_ids, **decode_kwargs
+                        )
 
-                filtered_next = _filter_logits(next_logits, temperature, top_p, top_k)
-                next_log_probs = _compute_token_log_probs_batched(
-                    filtered_next, next_tokens.squeeze(-1)
-                )
+                    # Forward the full batch for FSDP and for static graph shapes.
+                    # Advance only sequences that were active for this token.
+                    if paged_graph is not None:
+                        bkv.token_positions.index_add_(0, device_seq_ids, active_mask.long())
+                    elif eos_token_id is None:
+                        unwrapped_model.advance_cache_position(completion_seq_ids, 1)
+                    else:
+                        active_seq_ids = [
+                            sid
+                            for sid, done in zip(completion_seq_ids, done_mask, strict=True)
+                            if not done
+                        ]
+                        if active_seq_ids:
+                            unwrapped_model.advance_cache_position(active_seq_ids, 1)
+
+                with profile_context("grpo_paged_sampling"):
+                    next_logits = logits[:, 0, :]
+                    if eos_token_id is not None:
+                        next_logits = next_logits.masked_fill(~active_mask[:, None], 0.0)
+                    next_tokens, next_log_probs = _sample_with_log_probs(
+                        next_logits, temperature, top_p, top_k, do_sample, tp_group
+                    )
 
                 # Always mask log probs for done sequences
                 log_probs_list.append(next_log_probs * active_mask.float())
 
                 if eos_token_id is not None:
                     newly_done = active_mask & (next_tokens.squeeze(-1) == eos_token_id)
-                    response_lengths[newly_done] = t + 1
+                    response_lengths.masked_fill_(newly_done, t + 1)
                     done_mask = done_mask | newly_done
 
                 generated[:, t] = next_tokens.squeeze(-1)
@@ -698,7 +716,7 @@ def generate_rollouts_paged(
     finally:
         try:
             for sid in reversed(allocated_seq_ids):
-                unwrapped_model.free_sequence_cache(sid)
+                free_sequence(sid)
         finally:
             if was_training:
                 model.train()

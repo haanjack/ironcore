@@ -446,12 +446,44 @@ class BlockKVCacheManager:
             return
         self.token_positions[seq_ids] += tokens
 
+    def reserve_decode_blocks(self, seq_ids: torch.Tensor, end_positions: list[int]) -> bool:
+        """Preallocate writable decode pages, or leave the tables unchanged on insufficient capacity."""
+        target_counts = [(end + self.block_size - 1) // self.block_size for end in end_positions]
+        if max(target_counts) > self.max_num_blocks_per_seq:
+            return False
+
+        current_counts = self.num_valid_blocks[seq_ids].tolist()
+        counts = [
+            max(end - start, 0) for start, end in zip(current_counts, target_counts, strict=True)
+        ]
+        total = sum(counts)
+        if total > len(self.free_blocks):
+            return False
+        if total == 0:
+            return True
+
+        rows = []
+        columns = []
+        for row, (start, count) in enumerate(zip(current_counts, counts, strict=True)):
+            rows.extend([row] * count)
+            columns.extend(range(start, start + count))
+        pages = seq_ids.new_tensor(self.free_blocks[-total:][::-1])
+        self.block_tables[seq_ids[seq_ids.new_tensor(rows)], seq_ids.new_tensor(columns)] = pages
+        self.ref_counts[pages] = 1
+        self.num_valid_blocks[seq_ids] = seq_ids.new_tensor(
+            [start + count for start, count in zip(current_counts, counts, strict=True)]
+        )
+        del self.free_blocks[-total:]
+        return True
+
     def write_decode_batched(
         self,
         layer_idx: int,
         seq_ids: list[int] | torch.Tensor,
         key: torch.Tensor,
         value: torch.Tensor,
+        *,
+        preallocated: bool = False,
     ) -> torch.Tensor:
         """Batched single-token decode write for multiple sequences.
 
@@ -460,6 +492,7 @@ class BlockKVCacheManager:
             seq_ids: Sequence IDs (list or 1D tensor).
             key: [batch, 1, num_local_kv_groups, head_dim]
             value: Same shape as key.
+            preallocated: Device sequence IDs and sufficient writable pages are already available.
 
         Returns:
             Device tensor containing sequence IDs in batch order.
@@ -475,15 +508,17 @@ class BlockKVCacheManager:
         if value.dim() == 4:
             value = value.squeeze(1)
 
-        if isinstance(seq_ids, torch.Tensor):
-            seq_ids = seq_ids.tolist()
-
-        seq_id_tensor = torch.tensor(seq_ids, dtype=torch.long, device=self.device)
+        if preallocated:
+            seq_id_tensor = seq_ids
+        else:
+            if isinstance(seq_ids, torch.Tensor):
+                seq_ids = seq_ids.tolist()
+            seq_id_tensor = torch.tensor(seq_ids, dtype=torch.long, device=self.device)
         positions = self.token_positions[seq_id_tensor]  # [B]
         logical_block_idxs = positions // self.block_size  # [B]
 
         # Block allocation — must remain a Python loop (modifies free_blocks list)
-        if layer_idx == 0:
+        if layer_idx == 0 and not preallocated:
             num_valid = self.num_valid_blocks[seq_id_tensor]
             allocation_rows = (logical_block_idxs >= num_valid).nonzero().flatten().tolist()
             for row in allocation_rows:

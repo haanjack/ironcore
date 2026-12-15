@@ -13,7 +13,10 @@ from ironcore import get_tokenizer
 from ironcore.config import MainConfig
 from ironcore.layers import BaseModule, LanguageModelEmbedding
 from ironcore.layers.layernorm import get_norm
-from ironcore.layers.paged_attention import tilelang_paged_decode_backend
+from ironcore.layers.paged_attention import (
+    PagedDecodeUnavailableError,
+    tilelang_paged_decode_backend,
+)
 from ironcore.layers.positional_embedding import RotaryPositionalEmbedding
 from ironcore.models import get_model_provider_func
 from ironcore.parallel import parallel_states
@@ -188,6 +191,7 @@ class LanguageModel(BaseModule):
 
         # Paged decode can use the cache's device lengths directly. The layer builds
         # a length mask only if it needs to fall back to dense attention.
+        reserved_decode = isinstance(seq_id, torch.Tensor) and seq_id.ndim == 1
         defer_decode_mask = (
             bkv is not None
             and bkv.is_initialized
@@ -206,6 +210,10 @@ class LanguageModel(BaseModule):
             )
             is not None
         )
+        if reserved_decode and not defer_decode_mask:
+            raise PagedDecodeUnavailableError(
+                "Reserved-page decode requires single-token TileLang decode"
+            )
 
         # Determine cache position
         # For batched paged decode, use per-sequence positions from block cache

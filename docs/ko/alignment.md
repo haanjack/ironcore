@@ -99,9 +99,13 @@ alignment:
     max_new_tokens: 1024
 ```
 
-사전 할당 dense KV의 용량은 패딩된 프롬프트 폭과 `max_new_tokens`에서 정해집니다. Paged KV는 청크 내에서 같은 프롬프트의 꽉 찬 페이지를 공유합니다. `kv_cache.max_seq_length`는 가장 긴 프롬프트와 생성 토큰 예산을 합한 길이 이상으로 설정하세요. 두 방식 모두 기존 정책 가중치를 사용하며 롤아웃과 생성 평가에서 캐시를 만들고 업데이트에 들어가기 전에 해제합니다. 두 KV 플래그 중 하나만 켤 수 있습니다. 명시적 KV 공유 레이아웃을 쓰는 Gemma 4는 기본 GRPO 모드를 사용합니다.
+사전 할당 dense KV의 용량은 패딩된 프롬프트 폭과 `max_new_tokens`에서 정해집니다. Paged KV는 청크 내에서 같은 프롬프트의 꽉 찬 페이지를 공유합니다. `kv_cache.max_seq_length`는 가장 긴 프롬프트와 생성 토큰 예산을 합한 길이 이상으로 설정하세요. 두 방식 모두 기존 정책 가중치를 사용합니다. Eager 실행에서는 업데이트 전에 캐시를 해제합니다. 두 KV 플래그 중 하나만 켤 수 있습니다. 명시적 KV 공유 레이아웃을 쓰는 Gemma 4는 기본 GRPO 모드를 사용합니다.
 
 TileLang의 단일 토큰 디코드는 16토큰 페이지, 헤드 차원 64 또는 128, KV 헤드당 최대 16개의 쿼리 헤드를 지원합니다. CUDA SM 8.x에서는 FP16·BF16, SM 7.5에서는 FP16을 지원합니다. CUDA Docker 이미지에는 TileLang이 포함됩니다. 로컬 설치에서는 `pip install -e '.[tilelang]'`을 사용하세요. `auto` 모드에서 TileLang을 사용할 수 없거나 입력이 지원 범위를 벗어나면 PyTorch paged attention을 사용합니다.
+
+`alignment.grpo_paged_cuda_graph: true`를 켜면 TP=1, CP=1인 native dense RoPE 정책의 paged TileLang decode를 CUDA Graph로 실행합니다. GPU 한 장이나 replicated DDP에서 사용할 수 있습니다. Trainer는 optimizer update 중에도 KV pool을 유지하고, 롤아웃마다 현재 weight로 prefill을 실행합니다. 배치 크기나 모델의 메모리 주소가 바뀌면 graph를 다시 capture합니다. 지원 조건을 벗어난 구성은 eager paged rollout으로 실행합니다. 학습 업데이트에 필요한 GPU 메모리 여유는 `model.kv_cache.gpu_memory_utilization`으로 조정합니다.
+
+`model.precision: bfloat16`인 LoRA 학습에서 `trainer.parameter_precision: model`을 설정하면 frozen base를 BF16으로 저장해 replay 중 FP32 weight를 매번 cast하는 비용을 줄입니다. `peft.lora.parameter_precision: float32`를 설정하면 학습 대상 adapter는 FP32로 유지됩니다.
 
 처리량과 피크 메모리는 [GRPO KV 캐시 벤치마크](../experiments/grpo_kv_cache.md)를 참고하세요.
 
@@ -167,6 +171,7 @@ alignment:
 | `alignment.grpo_update_micro_batch_size` | `null` | GPU당 참조 점수 계산과 정책 역전파에 사용하는 완성 수. 기본값은 생성 청크 크기와 같습니다. |
 | `alignment.grpo_use_preallocated_kv` | `false` | 사전 할당 dense KV 사용 |
 | `alignment.grpo_use_paged_rollout` | `false` | GRPO 생성에 paged KV 사용 |
+| `alignment.grpo_paged_cuda_graph` | `false` | Native paged TileLang decode에 CUDA Graph 사용 |
 | `alignment.grpo_beta` | `0.1` | KL 패널티 계수 |
 | `alignment.grpo_eps` | `1e-8` | 어드밴티지 정규화 ε |
 | `alignment.grpo_num_epochs` | `1` | 롤아웃당 그레이디언트 에폭 수 (>1 = 오프라인 리플레이) |
