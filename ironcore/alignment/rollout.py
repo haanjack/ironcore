@@ -17,6 +17,7 @@ import torch
 import torch.distributed as dist
 import torch.nn.functional as F
 
+from ironcore.layers.kv_cache import KVCacheManager
 from ironcore.parallel import parallel_states
 from ironcore.utils import profile_context
 
@@ -251,6 +252,15 @@ def _compute_token_log_probs_batched(
     return log_probs.gather(dim=-1, index=token_ids.unsqueeze(-1)).squeeze(-1)
 
 
+def _left_padded_prefill_kwargs(mask: torch.Tensor) -> dict[str, torch.Tensor]:
+    width = mask.size(1)
+    return {
+        "position_ids": (mask.long().cumsum(-1) - 1).clamp(min=0),
+        "attention_mask": mask[:, None, None, :]
+        & torch.ones(width, width, device=mask.device, dtype=torch.bool).tril(),
+    }
+
+
 @torch.no_grad()
 def generate_rollouts_batched(
     model: torch.nn.Module,
@@ -264,6 +274,8 @@ def generate_rollouts_batched(
     do_sample: bool = True,
     eos_token_id: int | None = None,
     prompt_attention_mask: torch.Tensor | None = None,
+    *,
+    use_preallocated_kv: bool = False,
 ) -> RolloutBuffer:
     """Generate G completions per prompt with BATCHED prefix KV-cache.
 
@@ -284,6 +296,7 @@ def generate_rollouts_batched(
         top_k: Top-k cutoff
         do_sample: If False, use greedy decoding
         eos_token_id: EOS token ID for early stopping
+        use_preallocated_kv: Seed a dense cache and append decode KV in place.
 
     Returns:
         RolloutBuffer with completions, log probs, and metadata
@@ -291,28 +304,20 @@ def generate_rollouts_batched(
     B, prompt_len = prompt_ids.shape
     G = group_size
     device = prompt_ids.device
+    cache = None
+    if use_preallocated_kv:
+        config = getattr(model, "module", model).config
+        if model.training or config.model.is_gemma4:
+            raise ValueError("Preallocated rollout KV requires an eval-mode non-Gemma4 model")
+        cache = KVCacheManager(config)
     padded = prompt_attention_mask is not None and not bool(prompt_attention_mask.all())
     prefix_kwargs = {}
     if padded:
         mask = prompt_attention_mask.to(device).bool()
         if (mask[:, 1:].int() < mask[:, :-1].int()).any() or (~mask[:, -1]).any():
             raise ValueError("Batched rollout requires nonempty, left-padded prompts")
-        prefix_kwargs = {
-            "position_ids": (mask.long().cumsum(-1) - 1).clamp(min=0),
-            "attention_mask": mask[:, None, None, :]
-            & torch.ones(prompt_len, prompt_len, device=device, dtype=torch.bool).tril(),
-        }
+        prefix_kwargs = _left_padded_prefill_kwargs(mask)
     total_samples = B * G
-
-    # Initialize KV cache if model supports it
-    # Handle wrapped models (DDP, FSDP)
-    # Note: Initialize with B (prompt batch size), not total_samples
-    # The expanded KV for group generation is handled via past_key_values
-    unwrapped_model = model
-    if hasattr(model, "module"):
-        unwrapped_model = model.module
-    if hasattr(unwrapped_model, "initialize_cache"):
-        unwrapped_model.initialize_cache(B, device)
 
     # Get TP group if applicable
     tp_group = None
@@ -336,7 +341,13 @@ def generate_rollouts_batched(
 
     # === Step 2: Expand KV-cache to [B×G, ...] ===
     with profile_context("grpo_kv_expand"):
-        expanded_kv = _expand_kv_cache(prefix_kv, G)
+        if cache is None:
+            past_kv = _expand_kv_cache(prefix_kv, G)
+        else:
+            if max_new_tokens > 1:
+                cache.initialize_from_prefix(prefix_kv, G, prompt_len + max_new_tokens - 1)
+            past_kv = None
+        del prefix_kv
 
     # === Step 3: Sample first tokens ===
     with profile_context("grpo_sampling"):
@@ -369,8 +380,6 @@ def generate_rollouts_batched(
     done_mask = torch.zeros(total_samples, dtype=torch.bool, device=device)
     # response_lengths[i] = number of tokens generated for sequence i (EOS inclusive, padding exclusive)
     response_lengths = torch.full((total_samples,), max_new_tokens, dtype=torch.long, device=device)
-    past_kv = expanded_kv
-
     # Check if any first tokens are EOS
     if eos_token_id is not None:
         newly_done = first_tokens.squeeze(-1) == eos_token_id
@@ -400,25 +409,20 @@ def generate_rollouts_batched(
             done_result = _fsdp_done_check(done_mask, device)
             if done_result is True:
                 break
-            if done_result is False:
-                # Dummy forward to keep FSDP collective ordering in sync
-                _, past_kv = model.forward(
-                    generated[:, t - 1 : t],
-                    labels=None,
-                    use_cache=True,
-                    past_key_values=past_kv,
-                    **decode_kwargs,
-                )
-                continue
 
-            # Forward with cached KV
+            if cache is None:
+                decode_kwargs.update(use_cache=True, past_key_values=past_kv)
+            else:
+                decode_kwargs.update(kv_cache_manager=cache, cache_position=prompt_len + t - 1)
+
             logits, past_kv = model.forward(
                 generated[:, t - 1 : t],  # Only last token
                 labels=None,
-                use_cache=True,
-                past_key_values=past_kv,
                 **decode_kwargs,
             )
+            if done_result is False:
+                # Dummy forward to keep FSDP collective ordering in sync.
+                continue
             # logits: [B×G, 1, vocab]
 
             next_logits = logits[:, 0, :]  # [B×G, vocab]
@@ -479,9 +483,9 @@ def generate_rollouts_paged(
     """Generate G completions per prompt using block-based paged KV cache.
 
     Algorithm:
-    1. Prefill each prompt into block cache (seq_id=0..B-1)
+    1. Prefill the batch and import valid KV into block cache (seq_id=0..B-1)
     2. Share prefix blocks: for each prompt, replicate block table to G destinations
-       (O(B * num_prefix_blocks) metadata ops, no tensor copies)
+        (full blocks are shared and partial tail blocks are copied)
     3. Autoregressively decode all B×G sequences in parallel
     4. Free all sequences
 
@@ -500,7 +504,7 @@ def generate_rollouts_paged(
         prompt_lengths: Optional [B] int tensor of true (unpadded) prompt lengths.
             Without a mask, these lengths describe right-padded inputs.
         prompt_attention_mask: Optional [B, prompt_len] mask of valid tokens.
-            Padding is excluded from prefill. The buffer stores left-padded
+            Padding is masked during prefill. The buffer stores left-padded
             prompts and their mask for consistent training-time rescoring.
 
     Returns:
@@ -534,13 +538,15 @@ def generate_rollouts_paged(
     else:
         lengths = torch.full((B,), prompt_len, device=device, dtype=torch.long)
         prompt_mask = torch.ones_like(prompt_ids, dtype=torch.bool)
-    if bool((lengths == 0).any()):
+    true_lengths = lengths.tolist()
+    if min(true_lengths) == 0:
         raise ValueError("Paged rollout prompts must contain at least one valid token")
-    if not bool(prompt_mask.all()):
+    padded = min(true_lengths) < prompt_len
+    if padded:
         # Preserve the response boundary at prompt_len for loss masks and
         # behavior-policy log probabilities, regardless of input padding side.
         normalized = torch.zeros_like(prompt_ids)
-        for row, length in enumerate(lengths.tolist()):
+        for row, length in enumerate(true_lengths):
             normalized[row, -length:] = prompt_ids[row, prompt_mask[row]]
         prompt_ids = normalized
         prompt_mask = torch.arange(prompt_len, device=device)[None, :] >= (
@@ -559,6 +565,8 @@ def generate_rollouts_paged(
     allocated_seq_ids = []
     try:
         bkv = unwrapped_model.block_kv_cache_manager
+        if was_training and bkv is not None and not bkv.is_initialized:
+            unwrapped_model.initialize_cache(B + total_samples, device)
         if bkv is None or not bkv.is_initialized:
             raise RuntimeError(
                 "Block KV cache not available. Set kv_cache.use_paged=true in config."
@@ -577,30 +585,15 @@ def generate_rollouts_paged(
         ):
             tp_group = parallel_states.get_tensor_model_parallel_group()
 
-        block_size = bkv.block_size
-
-        # === Step 1: Prefill each prompt into block cache ===
-        # Prompts are written at their true (unpadded) length so RoPE positions
-        # match training-time recomputation exactly. When prompt_lengths is given,
-        # each prompt is sliced before the forward pass — padding tokens are never
-        # written into the KV cache. Partial last blocks are handled correctly by
-        # tokens_written tracking in gather functions.
+        # === Step 1: Prefill the batch and write only valid KV into pages ===
         with profile_context("grpo_paged_prefill"):
-            prefill_logits_list = []
-            for i in range(B):
-                true_len = int(lengths[i].item())
-                blocks_needed = (true_len + block_size - 1) // block_size
-                allocated_seq_ids.append(i)
-                bkv.allocate_blocks(seq_id=i, count=blocks_needed)
-
-                single_prompt = prompt_ids[i : i + 1, -true_len:]
-                logits, _ = model(single_prompt, labels=None, seq_id=i)
-
-                bkv.advance_position(seq_id=i, tokens=true_len)
-
-                prefill_logits_list.append(logits[:, -1, :])
-
-            prefill_logits = torch.cat(prefill_logits_list, dim=0)
+            prefix_kwargs = _left_padded_prefill_kwargs(prompt_mask) if padded else {}
+            logits, prefix_kv = model(prompt_ids, labels=None, use_cache=True, **prefix_kwargs)
+            prompt_seq_ids = list(range(B))
+            allocated_seq_ids.extend(prompt_seq_ids)
+            bkv.write_prefill_batched(prompt_seq_ids, true_lengths, prefix_kv)
+            prefill_logits = logits[:, -1, :].clone()
+            del logits, prefix_kv
 
         # === Step 2: Share prefix blocks ===
         # Completion seq_ids live at [B, B+total_samples) so they don't collide

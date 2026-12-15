@@ -25,6 +25,21 @@ ADD ./requirements-dev.txt /tmp/requirements-dev.txt
 RUN pip install -r /tmp/requirements.txt -r /tmp/requirements-dev.txt &&\
     rm /tmp/requirements.txt /tmp/requirements-dev.txt
 
+# Install the optional paged decode backend in CUDA images and pin the base image's PyTorch.
+COPY pyproject.toml /tmp/ironcore-pyproject.toml
+RUN ironcore_cuda="$(python3 -c 'import torch; print(torch.version.cuda or "")')" && \
+    if [ -n "$ironcore_cuda" ]; then \
+        python3 -c 'from importlib.metadata import version; print("torch==" + version("torch"))' \
+            > /tmp/ironcore-torch-constraint.txt && \
+        python3 -c 'import tomllib; project = tomllib.load(open("/tmp/ironcore-pyproject.toml", "rb"))["project"]; print(*project["optional-dependencies"]["tilelang"], sep="\n")' \
+            > /tmp/ironcore-tilelang-requirements.txt && \
+        python3 -m pip install -c /tmp/ironcore-torch-constraint.txt \
+            -r /tmp/ironcore-tilelang-requirements.txt && \
+        python3 -c 'import tilelang' && \
+        rm /tmp/ironcore-torch-constraint.txt /tmp/ironcore-tilelang-requirements.txt; \
+    fi && \
+    rm /tmp/ironcore-pyproject.toml
+
 # Make the runtime-mounted workspace (/workspace) importable without PYTHONPATH.
 # The source is mounted at runtime; ./ironcore-run handles CLI dispatch.
 RUN python3 -c "import site; open(site.getsitepackages()[0]+'/ironcore-dev.pth','w').write('/workspace\n')"

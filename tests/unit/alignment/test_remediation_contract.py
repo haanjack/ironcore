@@ -97,7 +97,7 @@ def test_reward_error_policy_is_explicit_and_never_fabricates_success(result):
 
 
 @pytest.mark.parametrize("sampling", [(1.0, 1.0, 0), (0.7, 0.9, 8)])
-@pytest.mark.parametrize("backend", ["batched", "paged", "paged_lengths"])
+@pytest.mark.parametrize("backend", ["batched", "preallocated", "paged", "paged_lengths"])
 def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(
     sampling, backend, monkeypatch
 ):
@@ -126,9 +126,10 @@ def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(
         dropout_embd=0,
     )
     config.model.positional_embedding = PositionalEmbeddingConfig(type="rope")
+    paged = backend in ("paged", "paged_lengths")
     config.model.kv_cache = KVCacheConfig(
         enabled=backend != "batched",
-        use_paged=backend != "batched",
+        use_paged=paged,
         max_batch_size=4,
         max_seq_length=32,
         block_size=4,
@@ -142,7 +143,8 @@ def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(
         mask = torch.tensor([[0, 0, 1, 1], [1, 1, 1, 1]])
         generate = generate_rollouts_batched
         padding = {"prompt_attention_mask": mask}
-        if backend != "batched":
+        options = {"use_preallocated_kv": True} if backend == "preallocated" else {}
+        if paged:
             model.initialize_cache(4, next(model.parameters()).device, torch.float32)
             generate = generate_rollouts_paged
         if backend == "paged_lengths":
@@ -161,6 +163,7 @@ def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(
                 temperature=temperature,
                 top_p=top_p,
                 top_k=top_k,
+                **options,
                 **padding,
             )
             for row in range(2):
@@ -174,6 +177,7 @@ def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(
                     temperature=temperature,
                     top_p=top_p,
                     top_k=top_k,
+                    **options,
                 )
                 torch.testing.assert_close(
                     rollout.response_ids[row], single.response_ids[0], atol=0, rtol=0
@@ -194,20 +198,25 @@ def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(
                 .squeeze(-1)
             )
             torch.testing.assert_close(scored, rollout.old_token_log_probs, atol=1e-5, rtol=1e-5)
+        if backend == "preallocated":
+            args = (model, ids, 2, [{}, {}])
+            kwargs = {"max_new_tokens": 4, "do_sample": False, "prompt_attention_mask": mask}
+            reference = generate(*args, **kwargs)
+            actual = generate(*args, **kwargs, **options)
+            torch.testing.assert_close(actual.response_ids, reference.response_ids, atol=0, rtol=0)
+            torch.testing.assert_close(actual.old_token_log_probs, reference.old_token_log_probs)
+            assert not model.kv_cache_manager.is_initialized
         if backend == "paged":
             cache = model.block_kv_cache_manager
-            free_before = len(cache.free_blocks)
             original_forward = model.forward
-            calls = 0
 
             def interrupted_forward(*args, **kwargs):
-                nonlocal calls
-                calls += 1
-                if calls == 3:
+                if isinstance(kwargs.get("seq_id"), list):
                     raise RuntimeError("Interrupted after sharing prefixes")
                 return original_forward(*args, **kwargs)
 
             model.train()
+            assert not cache.is_initialized
             with monkeypatch.context() as patched:
                 patched.setattr(model, "forward", interrupted_forward)
                 with pytest.raises(RuntimeError, match="Interrupted after sharing"):
@@ -220,9 +229,8 @@ def test_padded_native_rollouts_match_unpadded_and_behaviour_rescoring(
                         prompt_attention_mask=mask,
                     )
             assert model.training
-            assert len(cache.free_blocks) == free_before
-            assert not cache.ref_counts.any()
-            assert not cache.num_valid_blocks.any()
+            assert not cache.is_initialized
+            assert cache.ref_counts is None and cache.block_tables is None
     finally:
         global_states_cleanup()
         parallel_states.destroy_model_parallel()

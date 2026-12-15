@@ -117,7 +117,7 @@ class BlockKVCacheManager:
         if self.is_initialized:
             # Re-initialize if batch_size changed (e.g., different prompt count per step).
             if batch_size != self.block_tables.shape[0]:
-                self._deallocate()
+                self.release()
             else:
                 # Same size — just reset state.
                 for sid in range(self.block_tables.shape[0]):
@@ -180,18 +180,17 @@ class BlockKVCacheManager:
 
         self.is_initialized = True
 
-    def _deallocate(self):
-        """Free all tensors and reset to uninitialized state."""
-        if not self.is_initialized:
-            return
-        del self.physical_key_caches
-        del self.physical_value_caches
-        del self.block_tables
-        del self.num_valid_blocks
-        del self.token_positions
-        del self.tokens_written
-        del self.ref_counts
-        self.free_blocks = []
+    def release(self) -> None:
+        """Drop the physical storage and the sequence state for this cache."""
+        self.physical_key_caches.clear()
+        self.physical_value_caches.clear()
+        self.block_tables = None
+        self.num_valid_blocks = None
+        self.token_positions = None
+        self.tokens_written = None
+        self.ref_counts = None
+        self.free_blocks.clear()
+        self.num_physical_blocks = 0
         self.is_initialized = False
 
     def _compute_pool_size(
@@ -284,6 +283,81 @@ class BlockKVCacheManager:
 
         self.num_valid_blocks[seq_id] = current_valid + count
         return allocated
+
+    @torch.no_grad()
+    def write_prefill_batched(
+        self,
+        seq_ids: list[int],
+        lengths: list[int],
+        key_values: list[tuple[torch.Tensor, torch.Tensor]],
+    ):
+        """Import left-padded [B, S, local_kv_heads, head_dim] KV into empty slots.
+
+        Only valid tokens are written. Publish the block tables and both position counters
+        once all layers have been copied, so the next forward can decode immediately.
+        """
+        if not self.is_initialized:
+            raise RuntimeError("Cache not initialized")
+        batch = len(seq_ids)
+        if (
+            batch == 0
+            or len(lengths) != batch
+            or len(set(seq_ids)) != batch
+            or min(seq_ids) < 0
+            or max(seq_ids) >= self.block_tables.size(0)
+        ):
+            raise ValueError("Prefill requires one valid, distinct slot per prompt")
+        if len(key_values) != len(self.physical_key_caches) or not key_values:
+            raise ValueError("Prefill KV must match the number of cache layers")
+        width = key_values[0][0].size(1)
+        shape = (batch, width, self.num_local_kv_groups, self.head_dim)
+        if any(tensor.shape != shape for pair in key_values for tensor in pair):
+            raise ValueError("Prefill KV must match the batch width and KV head layout")
+        if min(lengths) <= 0 or max(lengths) > width:
+            raise ValueError("Prefill lengths must be positive and within the batch width")
+
+        block_size = self.block_size
+        counts = [(length + block_size - 1) // block_size for length in lengths]
+        num_blocks = sum(counts)
+        if max(counts) > self.max_num_blocks_per_seq:
+            raise RuntimeError("Prefill exceeds the maximum blocks per sequence")
+        if num_blocks > len(self.free_blocks):
+            raise RuntimeError(f"Block pool exhausted: need {num_blocks} prefill blocks")
+        slots = torch.tensor(seq_ids, dtype=torch.long, device=self.device)
+        if self.num_valid_blocks[slots].any():
+            raise ValueError("Prefill requires empty cache slots")
+
+        block_counts = slots.new_tensor(counts)
+        block_starts = block_counts.cumsum(0) - block_counts
+        block_ids = slots.new_tensor(self.free_blocks[-num_blocks:][::-1])
+        block_indices = torch.arange(num_blocks, device=self.device)
+        block_rows = torch.bucketize(block_indices, block_starts[1:], right=True)
+
+        token_counts = slots.new_tensor(lengths)
+        token_starts = token_counts.cumsum(0) - token_counts
+        token_indices = torch.arange(sum(lengths), device=self.device)
+        token_rows = torch.bucketize(token_indices, token_starts[1:], right=True)
+        positions = token_indices - token_starts[token_rows]
+        source_cols = width - token_counts[token_rows] + positions
+        pages = block_ids[block_starts[token_rows] + positions // block_size]
+        destination = pages * block_size + positions % block_size
+
+        for (key, value), key_cache, value_cache in zip(
+            key_values, self.physical_key_caches, self.physical_value_caches, strict=True
+        ):
+            key_cache.flatten(0, 1).index_copy_(
+                0, destination, key[token_rows, source_cols].to(key_cache.dtype)
+            )
+            value_cache.flatten(0, 1).index_copy_(
+                0, destination, value[token_rows, source_cols].to(value_cache.dtype)
+            )
+
+        self.block_tables[slots[block_rows], block_indices - block_starts[block_rows]] = block_ids
+        self.ref_counts[block_ids] = 1
+        self.num_valid_blocks[slots] = block_counts
+        self.token_positions[slots] = token_counts
+        self.tokens_written[slots] = token_counts
+        del self.free_blocks[-num_blocks:]
 
     def write_prefill(
         self,
@@ -378,7 +452,7 @@ class BlockKVCacheManager:
         seq_ids: list[int] | torch.Tensor,
         key: torch.Tensor,
         value: torch.Tensor,
-    ):
+    ) -> torch.Tensor:
         """Batched single-token decode write for multiple sequences.
 
         Args:
@@ -386,6 +460,9 @@ class BlockKVCacheManager:
             seq_ids: Sequence IDs (list or 1D tensor).
             key: [batch, 1, num_local_kv_groups, head_dim]
             value: Same shape as key.
+
+        Returns:
+            Device tensor containing sequence IDs in batch order.
         """
         if not self.is_initialized:
             raise RuntimeError("Cache not initialized")
@@ -408,10 +485,9 @@ class BlockKVCacheManager:
         # Block allocation — must remain a Python loop (modifies free_blocks list)
         if layer_idx == 0:
             num_valid = self.num_valid_blocks[seq_id_tensor]
-            needs_alloc = logical_block_idxs >= num_valid
-            for i, sid in enumerate(seq_ids):
-                if needs_alloc[i]:
-                    self.allocate_blocks(sid, 1)
+            allocation_rows = (logical_block_idxs >= num_valid).nonzero().flatten().tolist()
+            for row in allocation_rows:
+                self.allocate_blocks(seq_ids[row], 1)
 
         # Resolve physical targets after potential allocation
         physical_block_idxs = self.block_tables[seq_id_tensor, logical_block_idxs]  # [B]
@@ -427,6 +503,7 @@ class BlockKVCacheManager:
 
         if layer_idx == 0:
             self.tokens_written[seq_id_tensor] = positions + 1
+        return seq_id_tensor
 
     def get_layer_kv_gathered_batched(
         self,

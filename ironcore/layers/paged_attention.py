@@ -4,17 +4,117 @@
 #
 # Paged attention utilities for block-based KV cache.
 
-"""
-Paged attention: gather non-contiguous physical blocks into contiguous tensors
-for use with standard attention implementations.
+"""Direct paged decode and dense KV gathering for standard attention."""
 
-Phase 1 approach: gather-then-attend. Physical blocks are gathered into a
-contiguous tensor, which is then fed to existing Attention methods.
-This avoids custom CUDA kernels while being correct and sufficiently
-performant for GRPO rollout workloads.
-"""
+import warnings
+from functools import cache
 
 import torch
+
+_DECODE_PAGE_SIZE = 16
+_DECODE_KV_TILE = 64
+
+
+@cache
+def _load_tilelang_compiler():
+    try:
+        from ironcore.layers.tilelang_paged_attention import compile_paged_decode
+    except (ImportError, OSError, RuntimeError) as exc:
+        if getattr(exc, "name", None) != "tilelang":
+            warnings.warn(f"TileLang paged decode unavailable, using PyTorch: {exc}", stacklevel=2)
+        return None
+    return compile_paged_decode
+
+
+@cache
+def tilelang_paged_decode_backend(device, dtype, page_size, head_dim):
+    """Resolve the optional compiler and CUDA target for a cache layout."""
+    if (
+        device.type != "cuda"
+        or torch.version.hip is not None
+        or dtype not in (torch.float16, torch.bfloat16)
+        or page_size != _DECODE_PAGE_SIZE
+        or head_dim not in (64, 128)
+    ):
+        return None
+    major, minor = torch.cuda.get_device_capability(device)
+    if major != 8 and ((major, minor) != (7, 5) or dtype != torch.float16):
+        return None
+    compiler = _load_tilelang_compiler()
+    return (compiler, f"sm_{major}{minor}") if compiler is not None else None
+
+
+def try_paged_decode(
+    query: torch.Tensor,
+    keys: torch.Tensor,
+    values: torch.Tensor,
+    block_tables: torch.Tensor,
+    tokens_written: torch.Tensor,
+    seq_ids: torch.Tensor | int,
+    attention_mask: torch.Tensor | None,
+    softmax_scale: float | None = None,
+) -> torch.Tensor | None:
+    """Return TileLang's [batch, 1, hidden] output if the input is supported."""
+    batch, q_len, heads, head_dim = query.shape
+    _, page_size, kv_heads, _ = keys.shape
+    heads_per_group, remainder = divmod(heads, kv_heads)
+    if q_len != 1 or batch == 0 or remainder or not 1 <= heads_per_group <= 16:
+        return None
+
+    backend = tilelang_paged_decode_backend(query.device, keys.dtype, page_size, head_dim)
+    if backend is None:
+        return None
+    compile_kernel, arch = backend
+    dtype = torch.get_autocast_dtype("cuda") if torch.is_autocast_enabled("cuda") else query.dtype
+    if dtype != keys.dtype:
+        return None
+
+    if attention_mask is not None:
+        if attention_mask.shape[:-1] != (batch, 1, 1) or attention_mask.dtype != torch.bool:
+            return None
+        max_length = attention_mask.size(-1)
+    else:
+        max_length = block_tables.size(1) * page_size
+
+    # More splits expose work to more SMs when the batch has few KV heads.
+    groups = batch * kv_heads
+    if groups <= 4:
+        target_splits = 32
+    elif groups <= 32:
+        target_splits = 16
+    elif groups <= 64:
+        target_splits = 8
+    else:
+        target_splits = 4
+    tiles = max(1, (max_length + _DECODE_KV_TILE - 1) // _DECODE_KV_TILE)
+    splits = min(target_splits, 1 << (tiles.bit_length() - 1))
+    scale = head_dim**-0.5 if softmax_scale is None else softmax_scale
+    dtype_name = "float16" if dtype == torch.float16 else "bfloat16"
+    kernel = compile_kernel(
+        arch,
+        kv_heads,
+        heads_per_group,
+        head_dim,
+        dtype_name,
+        splits,
+        scale,
+        attention_mask is not None,
+    )
+    if kernel is None:
+        return None
+
+    q = query.squeeze(1).to(dtype=dtype).contiguous()
+    if isinstance(seq_ids, int):
+        seq_ids = torch.tensor([seq_ids], device=query.device, dtype=torch.long)
+    mask = (
+        attention_mask.reshape(batch, -1).contiguous()
+        if attention_mask is not None
+        else torch.empty((batch, 1), device=query.device, dtype=torch.bool)
+    )
+    with torch.cuda.device(query.device):
+        return kernel(q, keys, values, block_tables, tokens_written, seq_ids, mask).reshape(
+            batch, 1, heads * head_dim
+        )
 
 
 def gather_kv_blocks(

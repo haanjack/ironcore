@@ -100,6 +100,22 @@ def test_batched_decode_casts_mixed_precision_kv_to_cache(cache_dtype: torch.dty
 
 
 class TestBlockAllocation:
+    def test_release_drops_pages_and_allows_reinitialization(self):
+        manager, layers = _make_paged_config()
+        manager.allocate_blocks(0, 1)
+
+        manager.release()
+        manager.release()
+
+        assert not manager.is_initialized
+        assert not manager.physical_key_caches and not manager.physical_value_caches
+        assert manager.block_tables is None and manager.ref_counts is None
+
+        manager.initialize(2, layers, torch.device("cpu"), torch.float32)
+        assert manager.is_initialized
+        assert manager.get_sequence_position(0) == 0
+        assert manager.allocate_blocks(0, 1)
+
     def test_allocate_single_block(self):
         mgr, _ = _make_paged_config()
         blocks = mgr.allocate_blocks(seq_id=0, count=1)
@@ -150,6 +166,30 @@ class TestBlockAllocation:
 
 
 class TestPrefillWrite:
+    def test_batched_prefill_imports_left_padded_kv_into_reused_blocks(self):
+        mgr, num_layers = _make_paged_config(dtype=torch.bfloat16)
+        mgr.allocate_blocks(0, 2)
+        mgr.allocate_blocks(1, 2)
+        mgr.free_sequence(0)
+        initial_free_count = len(mgr.free_blocks)
+        slots = [5, 2]
+        lengths = [7, 2]
+        keys = torch.arange(2 * 8 * 2 * 8, dtype=torch.float32).reshape(8, 2, 2, 8).transpose(0, 1)
+        prefix = [(keys + layer, -keys - layer) for layer in range(num_layers)]
+
+        mgr.write_prefill_batched(slots, lengths, prefix)
+
+        assert mgr.block_tables[5, :3].tolist() == [1, 0, -1]
+        assert mgr.block_tables[2, :2].tolist() == [4, -1]
+        assert mgr.token_positions[slots].tolist() == mgr.tokens_written[slots].tolist() == lengths
+        for row, (slot, length) in enumerate(zip(slots, lengths, strict=True)):
+            for layer, (key, value) in enumerate(prefix):
+                actual_k, actual_v = mgr.get_layer_kv_gathered(layer, slot)
+                torch.testing.assert_close(actual_k, key[row : row + 1, -length:].bfloat16())
+                torch.testing.assert_close(actual_v, value[row : row + 1, -length:].bfloat16())
+            mgr.free_sequence(slot)
+        assert len(mgr.free_blocks) == initial_free_count
+
     def test_write_and_gather(self):
         block_size = 4
         mgr, num_layers = _make_paged_config(block_size=block_size)

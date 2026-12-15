@@ -68,6 +68,43 @@ alignment:
   grpo_rollout_micro_group_size: 2   # 한 번에 2개 생성
 ```
 
+### 롤아웃 KV 캐시
+
+GPU 한 장에서 롤아웃 청크 하나가 동시에 처리하는 완성 수는 `로컬 프롬프트 수 × grpo_rollout_micro_group_size`입니다. `grpo_group_size`는 롤아웃 마이크로 그룹 크기의 배수여야 합니다. `grpo_update_micro_batch_size`로 참조 점수 계산과 정책 업데이트의 배치 크기를 따로 정합니다. 이 값을 생략하면 롤아웃 청크 하나의 완성 수를 사용합니다.
+
+| 롤아웃 KV 모드 | `alignment` 설정 | `model` 설정 |
+|---|---|---|
+| 이어 붙이는 dense KV (기본값) | 두 KV 플래그 모두 `false` | 별도 설정 없음 |
+| 사전 할당 dense KV | `grpo_use_preallocated_kv: true` | 별도 설정 없음 |
+| TileLang을 사용하는 paged KV | `grpo_use_paged_rollout: true` | `kv_cache.enabled: true`, `kv_cache.use_paged: true`, `kv_cache.paged_decode_backend: auto` |
+| PyTorch를 사용하는 paged KV | `grpo_use_paged_rollout: true` | 위 paged 설정에서 `kv_cache.paged_decode_backend: torch` |
+
+다음 예시는 한 청크에서 프롬프트당 완성 2개를 생성하고, 참조 점수 계산과 정책 업데이트에서는 GPU당 완성 4개씩 처리합니다.
+
+```yaml
+model:
+  kv_cache:
+    enabled: true
+    use_paged: true
+    block_size: 16
+    max_seq_length: 1280
+    paged_decode_backend: auto
+alignment:
+  grpo_group_size: 8
+  grpo_rollout_micro_group_size: 2
+  grpo_update_micro_batch_size: 4
+  grpo_use_paged_rollout: true
+  grpo_use_preallocated_kv: false
+  generation:
+    max_new_tokens: 1024
+```
+
+사전 할당 dense KV의 용량은 패딩된 프롬프트 폭과 `max_new_tokens`에서 정해집니다. Paged KV는 청크 내에서 같은 프롬프트의 꽉 찬 페이지를 공유합니다. `kv_cache.max_seq_length`는 가장 긴 프롬프트와 생성 토큰 예산을 합한 길이 이상으로 설정하세요. 두 방식 모두 기존 정책 가중치를 사용하며 롤아웃과 생성 평가에서 캐시를 만들고 업데이트에 들어가기 전에 해제합니다. 두 KV 플래그 중 하나만 켤 수 있습니다. 명시적 KV 공유 레이아웃을 쓰는 Gemma 4는 기본 GRPO 모드를 사용합니다.
+
+TileLang의 단일 토큰 디코드는 16토큰 페이지, 헤드 차원 64 또는 128, KV 헤드당 최대 16개의 쿼리 헤드를 지원합니다. CUDA SM 8.x에서는 FP16·BF16, SM 7.5에서는 FP16을 지원합니다. CUDA Docker 이미지에는 TileLang이 포함됩니다. 로컬 설치에서는 `pip install -e '.[tilelang]'`을 사용하세요. `auto` 모드에서 TileLang을 사용할 수 없거나 입력이 지원 범위를 벗어나면 PyTorch paged attention을 사용합니다.
+
+처리량과 피크 메모리는 [GRPO KV 캐시 벤치마크](../experiments/grpo_kv_cache.md)를 참고하세요.
+
 ### 멀티 에폭 리플레이 (오프라인 GRPO)
 
 `grpo_num_epochs > 1`로 설정하면 중요도 샘플링된 멀티 에폭 리플레이가 활성화됩니다: 같은 롤아웃 배치가 IS 비율 클리핑과 함께 여러 그레이디언트 업데이트 스텝에 사용됩니다. 약간 오래된 어드밴티지 추정치를 대가로 샘플 효율이 향상됩니다.
@@ -128,6 +165,8 @@ alignment:
 | `alignment.grpo_group_size` | `4` | 프롬프트당 총 완성 수 (G) |
 | `alignment.grpo_rollout_micro_group_size` | `1` | 청크당 병렬 생성 완성 수 |
 | `alignment.grpo_update_micro_batch_size` | `null` | GPU당 참조 점수 계산과 정책 역전파에 사용하는 완성 수. 기본값은 생성 청크 크기와 같습니다. |
+| `alignment.grpo_use_preallocated_kv` | `false` | 사전 할당 dense KV 사용 |
+| `alignment.grpo_use_paged_rollout` | `false` | GRPO 생성에 paged KV 사용 |
 | `alignment.grpo_beta` | `0.1` | KL 패널티 계수 |
 | `alignment.grpo_eps` | `1e-8` | 어드밴티지 정규화 ε |
 | `alignment.grpo_num_epochs` | `1` | 롤아웃당 그레이디언트 에폭 수 (>1 = 오프라인 리플레이) |

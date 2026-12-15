@@ -41,6 +41,11 @@ class _MockBlockKVCache:
     def allocate_blocks(self, seq_id: int, count: int) -> None:  # noqa: ARG002
         self.num_valid_blocks[seq_id] += count
 
+    def write_prefill_batched(self, seq_ids, lengths, key_values) -> None:  # noqa: ARG002
+        for seq_id, length in zip(seq_ids, lengths, strict=True):
+            self.allocate_blocks(seq_id, (length + self.block_size - 1) // self.block_size)
+            self.advance_position(seq_id, length)
+
     def advance_position(self, seq_id: int, tokens: int) -> None:
         self.token_positions[seq_id] += tokens
 

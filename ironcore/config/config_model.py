@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from dataclasses import dataclass, field
+from typing import Literal
 
 from .config import BaseConfig
 from .config_gemma4 import Gemma4Config
@@ -97,6 +98,14 @@ class KVCacheConfig(BaseConfig):
         default=0.9,
         metadata={"help": "Fraction of GPU memory available for KV cache pool"},
     )
+    paged_decode_backend: Literal["auto", "torch"] = field(
+        default="auto",
+        metadata={"help": "Use TileLang for supported paged decode inputs, or force PyTorch"},
+    )
+
+    def __post_init__(self):
+        if self.paged_decode_backend not in ("auto", "torch"):
+            raise ValueError("paged_decode_backend must be 'auto' or 'torch'")
 
 
 @dataclass
