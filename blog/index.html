@@ -414,7 +414,7 @@
   <span class="md-ellipsis">
     
   
-    512K 컨텍스트와 26B LoRA 실측
+    512K context와 26B LoRA 실측
   
 
     
@@ -2382,10 +2382,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#rtx-3090-ironcore-512k-26b-lora" class="md-nav__link">
+  <a href="#rtx-3090-ironcore-512k-context-26b-lora" class="md-nav__link">
     <span class="md-ellipsis">
       
-        RTX 3090에서 검증한 IronCore 학습 범위 — 512K 컨텍스트와 26B LoRA
+        RTX 3090에서 검증한 IronCore 학습 범위 — 512K context와 26B LoRA
       
     </span>
   </a>
@@ -2445,12 +2445,12 @@
 </div>
 <h1 id="_1">실험 노트<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
 <div class="portfolio-posts">
-<h2 id="rtx-3090-ironcore-512k-26b-lora"><a href="rtx-3090-training-capacity/">RTX 3090에서 검증한 IronCore 학습 범위 — 512K 컨텍스트와 26B LoRA</a><a class="headerlink" href="#rtx-3090-ironcore-512k-26b-lora" title="Permanent link">&para;</a></h2>
-<p>89.7M 모델은 512K, Gemma 4 26B는 128K에서 각각 열 번의 업데이트를 완료했습니다. GPU 메모리 사용량과 업데이트 시간을 Hugging Face 결과와 비교했습니다.</p>
+<h2 id="rtx-3090-ironcore-512k-context-26b-lora"><a href="rtx-3090-training-capacity/">RTX 3090에서 검증한 IronCore 학습 범위 — 512K context와 26B LoRA</a><a class="headerlink" href="#rtx-3090-ironcore-512k-context-26b-lora" title="Permanent link">&para;</a></h2>
+<p>89.7M 모델은 512K, Gemma 4 26B는 128K에서 각각 update를 10회 완료했습니다. GPU 메모리 사용량과 update time을 Hugging Face 결과와 비교했습니다.</p>
 <h2 id="rtx-3090-gemma-4-26b-32k-lora"><a href="gemma4-26b-32k/">RTX 3090 두 장에서 Gemma 4 26B의 32K LoRA 학습 비교</a><a class="headerlink" href="#rtx-3090-gemma-4-26b-32k-lora" title="Permanent link">&para;</a></h2>
-<p>같은 모델과 입력으로 최적화한 Hugging Face 레시피와 비교했습니다. GPU당 피크 할당 메모리는 15.12 GiB에서 6.88 GiB로 줄었습니다.</p>
+<p>같은 모델과 입력으로 최적화한 Hugging Face 레시피와 비교했습니다. GPU당 peak allocated memory는 15.12 GiB에서 6.88 GiB로 줄었습니다.</p>
 <h2 id="tinystories-53m130m"><a href="tinystories-training/">TinyStories로 53M·130M 언어 모델 학습하기</a><a class="headerlink" href="#tinystories-53m130m" title="Permanent link">&para;</a></h2>
-<p>RTX 3090 두 장에서 100스텝 학습한 뒤 검증 손실을 측정했습니다. 53M 모델은 배치 크기를 고정하고 GPU 한 장과 두 장의 처리량을 비교했습니다.</p>
+<p>RTX 3090 두 장에서 100 step을 학습한 뒤 validation loss를 측정했습니다. 53M 모델은 batch size를 고정하고 GPU 한 장과 두 장의 throughput을 비교했습니다.</p>
 </div>
 </div>
 

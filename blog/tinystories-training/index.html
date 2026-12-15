@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="TinyStories로 53M·130M 모델을 학습한 IronCore 실측. 평가 손실과 GPU 한 장·두 장의 처리량을 비교했습니다.">
+        <meta name="description" content="TinyStories로 53M·130M 모델을 학습한 IronCore 실측. validation loss과 GPU 한 장·두 장의 throughput을 비교했습니다.">
       
       
       
@@ -412,7 +412,7 @@
   <span class="md-ellipsis">
     
   
-    512K 컨텍스트와 26B LoRA 실측
+    512K context와 26B LoRA 실측
   
 
     
@@ -2519,21 +2519,21 @@
 </div>
 <h1 id="tinystories-53m130m">TinyStories로 53M·130M 언어 모델 학습하기<a class="headerlink" href="#tinystories-53m130m" title="Permanent link">&para;</a></h1>
 <p><strong>실측 기록 · 2026년 10월 7일</strong></p>
-<p>IronCore로 약 53M과 130M 파라미터의 언어 모델을 각각 100번 업데이트했습니다. RTX 3090 두 장에서 학습에 쓰지 않은 TinyStories 텍스트의 손실이 <strong>10.884 → 4.327</strong>, <strong>10.940 → 3.654</strong>로 낮아졌습니다. 53M 모델은 GPU 한 장에서도 실행해 같은 글로벌 배치에서 처리량을 비교했습니다.</p>
+<p>IronCore에서 약 53M과 130M parameter를 가진 두 언어 모델을 학습해 각각 optimizer update를 100회 완료했습니다. RTX 3090 두 장에서 TinyStories held-out loss가 <strong>10.884 → 4.327</strong>, <strong>10.940 → 3.654</strong>로 낮아졌습니다. 53M 모델은 GPU 한 장에서도 실행해 같은 global batch size에서 throughput을 비교했습니다.</p>
 <h2 id="_1">측정 조건<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
-<p>TinyStories에서 학습과 검증 데이터를 분리하고 학습용 부분집합 약 206만 토큰을 반복해서 사용했습니다. 각 업데이트에서 길이 1,024토큰인 입력 32개를 처리했습니다. 모든 실행에 BF16을 적용하고 시드 42와 학습률 일정을 동일하게 맞췄습니다.</p>
-<p>검증 손실은 토큰당 평균 음의 로그우도(NLL)로 측정했습니다. 각 실행에서 학습 전후에 같은 검증 위치를 평가했습니다. GPU 한 장을 쓴 실행은 8,192개, 두 장을 쓴 실행은 16,384개의 검증 토큰을 사용했습니다.</p>
+<p>TinyStories에서 학습과 검증 데이터를 분리하고 학습용 부분집합 약 206만 token을 반복해서 사용했습니다. 각 update에서 길이 1,024 token인 입력 32개를 처리했습니다. 모든 실행에 BF16을 적용하고 seed 42와 learning-rate schedule을 동일하게 맞췄습니다.</p>
+<p>validation loss는 token당 평균 negative log-likelihood(NLL)로 측정했습니다. 각 실행에서 학습 전후에 같은 검증 위치를 평가했습니다. GPU 한 장을 쓴 실행은 8,192개, 두 장을 쓴 실행은 16,384개의 validation token을 사용했습니다.</p>
 <h2 id="_2">결과<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p><img alt="RTX 3090 두 장에서 52.8M·130.4M 모델의 100스텝 학습 손실에 5스텝 이동 중앙값을 적용한 그래프. ×는 검증 NLL 실측값입니다." src="../assets/tinystories-learning-curves.png" /></p>
-<p><em>학습 손실은 각 스텝을 중심으로 5스텝의 이동 중앙값을 표시했습니다. ×는 학습 전과 100회 업데이트 후의 검증 NLL 실측값입니다.</em></p>
+<p><img alt="RTX 3090 두 장에서 52.8M·130.4M 모델의 100-step training loss에 5-step rolling median을 적용한 그래프. ×는 held-out NLL 실측값입니다." src="../assets/tinystories-learning-curves.png" /></p>
+<p><em>Training loss 곡선에는 centered 5-step rolling median을 적용했습니다. ×는 학습 전과 100회 update 후의 held-out NLL 실측값입니다.</em></p>
 <table>
 <thead>
 <tr>
 <th>모델</th>
 <th style="text-align: right;">RTX 3090</th>
-<th style="text-align: right;">초기 검증 NLL</th>
+<th style="text-align: right;">초기 held-out NLL</th>
 <th style="text-align: right;">100회 뒤 NLL</th>
-<th style="text-align: right;">전체 처리량</th>
+<th style="text-align: right;">global throughput</th>
 </tr>
 </thead>
 <tbody>
@@ -2542,32 +2542,32 @@
 <td style="text-align: right;">2장</td>
 <td style="text-align: right;">10.884</td>
 <td style="text-align: right;"><strong>4.327</strong></td>
-<td style="text-align: right;">175,874 토큰/초</td>
+<td style="text-align: right;">175,874 tokens/s</td>
 </tr>
 <tr>
 <td>130.4M</td>
 <td style="text-align: right;">2장</td>
 <td style="text-align: right;">10.940</td>
 <td style="text-align: right;"><strong>3.654</strong></td>
-<td style="text-align: right;">87,157 토큰/초</td>
+<td style="text-align: right;">87,157 tokens/s</td>
 </tr>
 <tr>
 <td>52.8M</td>
 <td style="text-align: right;">1장</td>
 <td style="text-align: right;">10.881</td>
 <td style="text-align: right;"><strong>4.463</strong></td>
-<td style="text-align: right;">89,829 토큰/초</td>
+<td style="text-align: right;">89,829 tokens/s</td>
 </tr>
 </tbody>
 </table>
-<p>글로벌 배치가 32일 때 53M 모델의 처리량은 GPU 두 장에서 한 장의 <strong>1.96배</strong>였습니다. 처리량은 첫 10회 업데이트를 빼고 계산했습니다.</p>
-<p>시드 하나로 학습하고 검증 데이터의 일부를 평가했습니다. 스텝별 CSV에는 원래 측정한 학습 손실을 담았습니다.</p>
+<p>global batch size가 32일 때 53M 모델의 throughput은 GPU 두 장에서 한 장의 <strong>1.96배</strong>였습니다. throughput은 첫 update를 10회 빼고 계산했습니다.</p>
+<p>seed 하나로 학습하고 검증 데이터의 일부를 평가했습니다. step별 CSV에는 원래 측정한 training loss를 담았습니다.</p>
 <h2 id="source-records">측정 기록<a class="headerlink" href="#source-records" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../assets/tinystories-measurements.csv">측정 원본 CSV</a></li>
-<li><a href="../assets/tinystories-learning-curves.csv">스텝별 NLL 원본 CSV</a></li>
-<li><a href="../assets/tinystories-corpus-manifest.json">데이터 출처와 토큰 파일 해시</a></li>
-<li><a href="../assets/tinystories-learning-and-context.png">학습 손실 추세와 컨텍스트 길이별 처리량 그래프</a></li>
+<li><a href="../assets/tinystories-learning-curves.csv">step별 NLL 원본 CSV</a></li>
+<li><a href="../assets/tinystories-corpus-manifest.json">데이터 출처와 token 파일 해시</a></li>
+<li><a href="../assets/tinystories-learning-and-context.png">Training loss 추세와 context length별 throughput 그래프</a></li>
 </ul>
 </div>
 

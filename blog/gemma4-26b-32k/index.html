@@ -412,7 +412,7 @@
   <span class="md-ellipsis">
     
   
-    512K 컨텍스트와 26B LoRA 실측
+    512K context와 26B LoRA 실측
   
 
     
@@ -518,7 +518,7 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        블록 단위 실행과 GPU 메모리
+        Block-wise execution과 GPU 메모리
       
     </span>
   </a>
@@ -2494,7 +2494,7 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        블록 단위 실행과 GPU 메모리
+        Block-wise execution과 GPU 메모리
       
     </span>
   </a>
@@ -2541,10 +2541,10 @@
 </div>
 <h1 id="rtx-3090-gemma-4-26b-32k-lora">RTX 3090 두 장에서 Gemma 4 26B의 32K LoRA 학습 비교<a class="headerlink" href="#rtx-3090-gemma-4-26b-32k-lora" title="Permanent link">&para;</a></h1>
 <p><strong>실측 기록 · 2026년 10월 12일 스냅샷</strong></p>
-<p>RTX 3090 두 장에서 Gemma 4 26B-A4B-IT의 LoRA 어댑터를 32,768토큰 시퀀스로 학습했습니다. GPU당 피크 할당 메모리는 최적화한 Hugging Face(HF) 레시피에서 15.12 GiB, IronCore에서 6.88 GiB였습니다. IronCore는 GPU 메모리를 54% 적게 썼습니다. 평균 업데이트 시간은 HF가 63.51초, IronCore가 62.54초였습니다.</p>
+<p>RTX 3090 두 장에서 Gemma 4 26B-A4B-IT의 LoRA adapter를 32,768 token sequence로 학습했습니다. GPU당 peak allocated memory는 최적화한 Hugging Face(HF) 레시피에서 15.12 GiB, IronCore에서 6.88 GiB였습니다. IronCore는 GPU 메모리를 54% 적게 썼습니다. 평균 update time은 HF가 63.51초, IronCore가 62.54초였습니다.</p>
 <p><a href="#results">측정값 보기</a> · <a href="#source-records">원본 JSON 보기</a></p>
 <h2 id="results">측정값<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
-<p><img alt="GPU당 피크 할당 메모리는 HF 15.12 GiB, IronCore 6.88 GiB입니다. 평균 업데이트 시간은 HF 63.51초, IronCore 62.54초입니다." src="../../validation/assets/trainer-comparison-32k.png" /></p>
+<p><img alt="GPU당 peak allocated memory는 HF 15.12 GiB, IronCore 6.88 GiB입니다. 평균 update time은 HF 63.51초, IronCore 62.54초입니다." src="../../validation/assets/trainer-comparison-32k.png" /></p>
 <table>
 <thead>
 <tr>
@@ -2555,23 +2555,23 @@
 </thead>
 <tbody>
 <tr>
-<td>GPU당 피크 할당 메모리</td>
+<td>GPU당 peak allocated memory</td>
 <td style="text-align: right;">15.12 GiB</td>
 <td style="text-align: right;"><strong>6.88 GiB</strong></td>
 </tr>
 <tr>
-<td>평균 업데이트 시간</td>
+<td>평균 update time</td>
 <td style="text-align: right;">63.51초</td>
 <td style="text-align: right;">62.54초</td>
 </tr>
 <tr>
-<td>입력 처리량</td>
-<td style="text-align: right;">515.99 토큰/초</td>
-<td style="text-align: right;">523.92 토큰/초</td>
+<td>input throughput</td>
+<td style="text-align: right;">515.99 tokens/s</td>
+<td style="text-align: right;">523.92 tokens/s</td>
 </tr>
 </tbody>
 </table>
-<p>각 레시피를 한 번씩 실행해 옵티마이저 업데이트 10회를 완료했습니다. 업데이트 시간은 2–10회 평균입니다. 메모리 수치는 PyTorch가 텐서에 할당한 용량의 피크를 GPU별로 구한 뒤 그중 큰 값을 사용했습니다. 예약 메모리와 드라이버 사용량을 포함하면 실제 장치 사용량은 더 높을 수 있습니다.</p>
+<p>각 레시피를 한 번씩 실행해 optimizer update 10회를 완료했습니다. update time은 2–10회 평균입니다. 메모리 수치는 PyTorch가 tensor에 할당한 메모리의 peak를 GPU별로 구한 뒤 그중 큰 값을 사용했습니다. allocator가 reserve한 메모리와 driver 사용량을 포함하면 실제 장치 사용량은 더 높을 수 있습니다.</p>
 <h2 id="_1">비교 조건<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2587,42 +2587,42 @@
 </tr>
 <tr>
 <td>모델</td>
-<td>Gemma 4 26B-A4B-IT 텍스트 디코더, 동결된 BF16 가중치</td>
+<td>Gemma 4 26B-A4B-IT text decoder, frozen BF16 weights</td>
 </tr>
 <tr>
-<td>입력과 배치</td>
-<td>같은 32,768토큰 입력, 글로벌 배치 1</td>
+<td>입력과 batch size</td>
+<td>같은 32,768 token 입력, global batch size 1</td>
 </tr>
 <tr>
 <td>병렬 실행</td>
-<td>두 GPU에 텐서를 나누는 TP2, 같은 튜닝된 FlexAttention 커널</td>
+<td>동일한 2-way tensor parallelism(TP2)과 튜닝된 FlexAttention kernel</td>
 </tr>
 <tr>
 <td>학습 설정</td>
-<td>동일한 초기 FP32 LoRA 어댑터, rank 8, FP32 AdamW</td>
+<td>동일한 초기 FP32 LoRA adapter, rank 8, FP32 AdamW</td>
 </tr>
 </tbody>
 </table>
-<p>HF 레시피는 공식 Transformers 모델, PEFT, DTensor 텐서 병렬화, CPU 가중치 스트리밍을 사용했습니다. 32K 실행을 마친 후보 6개 중 평균 업데이트 시간이 최단 기록의 1% 이내인 후보를 추렸습니다. 그중 GPU 메모리를 가장 적게 쓴 구성을 비교에 사용했습니다. <a href="../../validation/resources/#hf-recipe-selection">후보별 시간과 메모리</a></p>
-<h2 id="_2">블록 단위 실행과 GPU 메모리<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p>두 레시피 모두 가중치와 옵티마이저 상태를 CPU에 뒀습니다. 역전파에서는 저장한 레이어 입력을 사용해 활성값을 다시 계산했습니다. 중간 텐서의 크기를 제한하는 방식은 레시피마다 달랐습니다.</p>
-<p>IronCore는 공유 MLP를 512토큰씩 계산했습니다. 라우팅 경로에서는 토큰을 전문가에게 배정하고 그룹당 토큰 행 4,096개를 예산으로 삼았습니다. 블로킹 효과를 측정할 때는 모델, 32K 입력, 병렬화, 오프로딩, 어텐션 구현을 고정했습니다.</p>
+<p>HF 레시피는 공식 Transformers 모델, PEFT, DTensor tensor parallelism, CPU weight streaming을 사용했습니다. 32K 실행을 마친 후보 6개 중 평균 update time이 최단 기록의 1% 이내인 후보를 추렸습니다. 그중 GPU 메모리를 가장 적게 쓴 구성을 비교에 사용했습니다. <a href="../../validation/resources/#hf-recipe-selection">후보별 시간과 메모리</a></p>
+<h2 id="_2">Block-wise execution과 GPU 메모리<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<p>두 레시피 모두 weights와 optimizer state를 CPU에 뒀습니다. backward pass에서는 저장한 layer input을 사용해 activation을 recompute했습니다. intermediate tensor의 크기를 제한하는 방식은 레시피마다 달랐습니다.</p>
+<p>IronCore는 shared MLP를 512-token block으로 나눠 계산했습니다. routing 경로에서는 token을 전문가에게 배정하고 그룹당 4,096 token rows까지 처리하도록 제한했습니다. blocking 효과를 측정할 때는 모델, 32K 입력, 병렬화, offload, attention 구현을 고정했습니다.</p>
 <pre class="mermaid"><code>flowchart TB
-    I["레이어 입력"] --&gt; A["어텐션과 잔차 연결"]
-    I -.-&gt; K["입력 저장&lt;br/&gt;역전파 때 재계산"]
-    A --&gt; F["피드포워드 (MoE)"]
-    F --&gt; S["공유 MLP&lt;br/&gt;512토큰 블록"]
-    F --&gt; R["토큰을 전문가에게 라우팅"]
-    R --&gt; E["라우팅된 전문가 MLP&lt;br/&gt;그룹당 4,096 토큰 행 예산"]
-    S --&gt; C["공유·전문가 출력 결합"]
+    I["Layer input"] --&gt; A["Attention and residual connection"]
+    I -.-&gt; K["Save input for backward replay"]
+    A --&gt; F["Feed-forward (MoE)"]
+    F --&gt; S["Shared MLP&lt;br/&gt;512-token blocks"]
+    F --&gt; R["Route tokens to experts"]
+    R --&gt; E["Routed expert MLPs&lt;br/&gt;4,096 token rows per group"]
+    S --&gt; C["Combine shared and routed outputs"]
     E --&gt; C
-    C --&gt; O["레이어 출력"]</code></pre>
+    C --&gt; O["Layer output"]</code></pre>
 <table>
 <thead>
 <tr>
-<th>켠 블로킹</th>
-<th style="text-align: right;">GPU당 피크 할당 메모리</th>
-<th style="text-align: right;">평균 업데이트 시간</th>
+<th>Blocking 설정</th>
+<th style="text-align: right;">GPU당 peak allocated memory</th>
+<th style="text-align: right;">평균 update time</th>
 </tr>
 </thead>
 <tbody>
@@ -2648,7 +2648,7 @@
 </tr>
 </tbody>
 </table>
-<p>이 조건에서는 MoE 블로킹이 메모리를 가장 많이 줄였습니다. 블로킹을 모두 끈 구성은 GPU 메모리를 가장 많이 썼고 업데이트 시간은 가장 짧았습니다.</p>
+<p>이 조건에서는 MoE blocking이 메모리를 가장 많이 줄였습니다. blocking을 모두 끈 구성은 GPU 메모리를 가장 많이 썼고 update time은 가장 짧았습니다.</p>
 <h2 id="source-records">원본 기록과 재현<a class="headerlink" href="#source-records" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../assets/gemma4-26b-32k-hf.json">최적화한 HF 실행 원본 JSON</a></li>
@@ -2656,7 +2656,7 @@
 <li><a href="../../validation/assets/trainer-comparison.json">측정 스냅샷과 SHA-256</a></li>
 <li><a href="../../validation/resources/">실험 조건, 8K·64K·128K 결과와 그래프 재생성 방법</a></li>
 </ul>
-<p>두 실행의 JSON에는 업데이트 10회의 기록이 담겨 있습니다. 두 파일의 SHA-256은 측정 스냅샷에 기록한 값과 일치합니다. 그래프는 스냅샷에서 다시 그릴 수 있습니다.</p>
+<p>두 실행의 JSON에는 update 10회의 기록이 담겨 있습니다. 두 파일의 SHA-256은 측정 스냅샷에 기록한 값과 일치합니다. 그래프는 스냅샷에서 다시 그릴 수 있습니다.</p>
 <p>이 수치는 해당 하드웨어와 레시피의 시스템 성능입니다. 학습 품질은 별도 실험의 <a href="../../validation/learning/">SFT 평가 기록</a>에서 볼 수 있습니다.</p>
 </div>
 
