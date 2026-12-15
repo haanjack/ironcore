@@ -324,6 +324,8 @@ def generate_rollouts_batched(
         tp_group = parallel_states.get_tensor_model_parallel_group()
 
     # === Step 1: Prefill all prompts ===
+    # The cache is local to this call. Always prefill from the live policy,
+    # so an optimizer step cannot leave a reusable prefix from older weights.
     with profile_context("grpo_prefill"):
         prefill_logits, prefix_kv = model.forward(
             prompt_ids, labels=None, use_cache=True, past_key_values=None, **prefix_kwargs

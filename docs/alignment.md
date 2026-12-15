@@ -129,6 +129,7 @@ alignment:
 |---|---|---|
 | `alignment.grpo_group_size` | `4` | Total completions per prompt (G) |
 | `alignment.grpo_rollout_micro_group_size` | `1` | Parallel completions generated per chunk |
+| `alignment.grpo_update_micro_batch_size` | `null` | Completions per GPU for reference scoring and policy backpropagation. Uses the rollout chunk size by default. |
 | `alignment.grpo_beta` | `0.1` | KL penalty coefficient |
 | `alignment.grpo_eps` | `1e-8` | Advantage normalization ε |
 | `alignment.grpo_num_epochs` | `1` | Gradient epochs per rollout (>1 = offline replay) |

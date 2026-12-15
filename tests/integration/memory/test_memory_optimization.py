@@ -253,6 +253,40 @@ class TestConfigValidation:
         with pytest.raises(ValueError, match="must be divisible"):
             AlignmentConfig(method="grpo", grpo_group_size=4, grpo_rollout_micro_group_size=3)
 
+    def test_update_micro_batch_does_not_follow_rollout_group_size(self):
+        from types import SimpleNamespace
+
+        from ironcore.config.config_alignment import AlignmentConfig, RewardManagerConfig
+        from ironcore.trainers.grpo_trainer import GRPOTrainer
+
+        config = AlignmentConfig(
+            method="grpo",
+            grpo_group_size=8,
+            grpo_rollout_micro_group_size=8,
+            grpo_update_micro_batch_size=7,
+            reward_manager=RewardManagerConfig(functions=[]),
+        )
+        trainer = GRPOTrainer.__new__(GRPOTrainer)
+        trainer.rollout_micro_group_size = config.grpo_rollout_micro_group_size
+        trainer.update_micro_batch_size = config.grpo_update_micro_batch_size
+        rollout = SimpleNamespace(batch_size=4)
+        assert trainer._get_update_micro_batch_size(rollout) == 7
+        trainer.update_micro_batch_size = None
+        assert trainer._get_update_micro_batch_size(rollout) == 32
+
+    @pytest.mark.parametrize("size", [0, -1, 1.5, True])
+    def test_invalid_update_micro_batch_in_config_overlay(self, size):
+        from types import SimpleNamespace
+
+        from ironcore.config.config_alignment import AlignmentConfig
+        from ironcore.trainers.grpo_trainer import GRPOTrainer
+
+        config = AlignmentConfig(grpo_update_micro_batch_size=size)
+        with pytest.raises(
+            ValueError, match="grpo_update_micro_batch_size must be a positive integer"
+        ):
+            GRPOTrainer(SimpleNamespace(alignment=config), None, None)
+
 
 class TestTransformerModelActivationCheckpointing:
     """Tests for TransformerModel activation checkpointing configuration."""
