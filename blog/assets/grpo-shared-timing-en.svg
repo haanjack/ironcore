@@ -7,26 +7,26 @@
 <rect x="162.00" y="65.00" width="29.00" height="16.00" fill="#dbe6ef" rx="3"/>
 <text x="200.00" y="79.00" fill="#485f72" font-size="17" font-weight="600" text-anchor="start">Scoring, update and other work</text>
 <text x="27.00" y="134.00" fill="#08786b" font-size="19" font-weight="700" text-anchor="start">IronCore</text>
-<rect x="141.00" y="105.00" width="140.15" height="46.00" fill="#08786b" rx="0"/>
-<text x="211.07" y="135.00" fill="#fff" font-size="19" font-weight="700" text-anchor="middle">2.75</text>
-<rect x="281.15" y="105.00" width="97.95" height="46.00" fill="#c6e9e1" rx="0"/>
-<text x="330.12" y="135.00" fill="#102842" font-size="19" font-weight="700" text-anchor="middle">1.92</text>
-<text x="391.09" y="135.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">4.67 s</text>
+<rect x="141.00" y="105.00" width="141.83" height="46.00" fill="#08786b" rx="0"/>
+<text x="211.92" y="135.00" fill="#fff" font-size="19" font-weight="700" text-anchor="middle">2.47</text>
+<rect x="282.83" y="105.00" width="100.29" height="46.00" fill="#c6e9e1" rx="0"/>
+<text x="332.97" y="135.00" fill="#102842" font-size="19" font-weight="700" text-anchor="middle">1.75</text>
+<text x="395.12" y="135.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">4.22 s</text>
 <text x="27.00" y="212.00" fill="#365fb3" font-size="19" font-weight="700" text-anchor="start">veRL</text>
-<rect x="141.00" y="183.00" width="214.19" height="46.00" fill="#365fb3" rx="0"/>
-<text x="248.09" y="213.00" fill="#fff" font-size="19" font-weight="700" text-anchor="middle">4.20</text>
-<rect x="355.19" y="183.00" width="205.27" height="46.00" fill="#d3e2fb" rx="0"/>
-<text x="457.82" y="213.00" fill="#102842" font-size="19" font-weight="700" text-anchor="middle">4.02</text>
-<text x="572.45" y="213.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">8.22 s</text>
+<rect x="141.00" y="183.00" width="202.23" height="46.00" fill="#365fb3" rx="0"/>
+<text x="242.11" y="213.00" fill="#fff" font-size="19" font-weight="700" text-anchor="middle">3.52</text>
+<rect x="343.23" y="183.00" width="199.78" height="46.00" fill="#d3e2fb" rx="0"/>
+<text x="443.12" y="213.00" fill="#102842" font-size="19" font-weight="700" text-anchor="middle">3.48</text>
+<text x="555.01" y="213.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">7.01 s</text>
 <polyline points="141.00,253.00 600.00,253.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
 <polyline points="141.00,253.00 141.00,261.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
 <text x="141.00" y="285.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">0 s</text>
-<polyline points="243.00,253.00 243.00,261.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
-<text x="243.00" y="285.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">2 s</text>
-<polyline points="345.00,253.00 345.00,261.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
-<text x="345.00" y="285.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">4 s</text>
-<polyline points="447.00,253.00 447.00,261.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
-<text x="447.00" y="285.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">6 s</text>
-<polyline points="549.00,253.00 549.00,261.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
-<text x="549.00" y="285.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">8 s</text>
+<polyline points="255.75,253.00 255.75,261.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="255.75" y="285.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">2 s</text>
+<polyline points="370.50,253.00 370.50,261.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="370.50" y="285.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">4 s</text>
+<polyline points="485.25,253.00 485.25,261.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="485.25" y="285.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">6 s</text>
+<polyline points="600.00,253.00 600.00,261.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="600.00" y="285.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">8 s</text>
 </svg>

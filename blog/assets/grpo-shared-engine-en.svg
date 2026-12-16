@@ -9,7 +9,7 @@
 <rect x="40.00" y="165.00" width="33.00" height="33.00" fill="#08786b" rx="8"/>
 <text x="56.00" y="188.00" fill="#fff" font-size="19" font-weight="700" text-anchor="middle">1</text>
 <text x="89.00" y="175.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">Rollout</text>
-<text x="89.00" y="200.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">2 prompts × 8 responses</text>
+<text x="89.00" y="200.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">Shared policy weights</text>
 <polyline points="330.00,158.00 330.00,205.00" fill="none" stroke="#c7d8e0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
 <text x="347.00" y="175.00" fill="#102842" font-size="17" font-weight="500" text-anchor="start">Fresh prefix in paged KV</text>
 <text x="347.00" y="200.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">CUDA Graph replay</text>
@@ -18,7 +18,7 @@
 <rect x="40.00" y="249.00" width="33.00" height="33.00" fill="#365fb3" rx="8"/>
 <text x="56.00" y="272.00" fill="#fff" font-size="19" font-weight="700" text-anchor="middle">2</text>
 <text x="89.00" y="259.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">Reward and advantage</text>
-<text x="89.00" y="284.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">Score 16 responses</text>
+<text x="89.00" y="284.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">Score responses</text>
 <polyline points="330.00,242.00 330.00,289.00" fill="none" stroke="#c7d8e0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
 <text x="347.00" y="259.00" fill="#102842" font-size="17" font-weight="500" text-anchor="start">Normalize within each group</text>
 <text x="347.00" y="284.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">Compute reference log-probs</text>
@@ -27,7 +27,7 @@
 <rect x="40.00" y="333.00" width="33.00" height="33.00" fill="#365fb3" rx="8"/>
 <text x="56.00" y="356.00" fill="#fff" font-size="19" font-weight="700" text-anchor="middle">3</text>
 <text x="89.00" y="343.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">GRPO update</text>
-<text x="89.00" y="368.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">4 microbatches of 4</text>
+<text x="89.00" y="368.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">Microbatch backpropagation</text>
 <polyline points="330.00,326.00 330.00,373.00" fill="none" stroke="#c7d8e0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
 <text x="347.00" y="343.00" fill="#102842" font-size="17" font-weight="500" text-anchor="start">Sync gradients, then run AdamW</text>
 <text x="347.00" y="368.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">Update FP32 LoRA</text>

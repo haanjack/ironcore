@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Numeric reward로 500 step을 학습한 뒤 GSM8K에서 IronCore는 661문항, veRL은 669문항을 맞혔습니다. 별도로 측정한 IronCore의 처리량은 초당 2,054 tokens로, veRL의 1.70배였습니다.">
+        <meta name="description" content="GSM8K에서 IronCore는 정답률 50.11%, veRL은 50.72%를 기록했습니다. Gradient checkpointing을 양쪽 모두 끈 속도 비교에서 IronCore의 처리량은 veRL의 1.63배였습니다.">
       
       
       
@@ -431,7 +431,7 @@
   <a href="#weight" class="md-nav__link">
     <span class="md-ellipsis">
       
-        같은 초기 weight에서 출발한 두 실험
+        같은 초기 weight에서 비교한 학습 곡선과 정답률
       
     </span>
   </a>
@@ -450,15 +450,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#grpotrainer-update" class="md-nav__link">
+  <a href="#grpotrainer" class="md-nav__link">
     <span class="md-ellipsis">
       
-        GRPOTrainer가 한 번의 update를 처리하는 방식
+        GRPOTrainer의 학습 구조
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="GRPOTrainer가 한 번의 update를 처리하는 방식">
+    <nav class="md-nav" aria-label="GRPOTrainer의 학습 구조">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -486,10 +486,27 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="RTX 3090 두 장에서 측정한 학습 속도">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        처리량 측정 조건
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
-  <a href="#_1" class="md-nav__link">
+  <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         실험 기록
@@ -657,7 +674,7 @@
   <a href="#weight" class="md-nav__link">
     <span class="md-ellipsis">
       
-        같은 초기 weight에서 출발한 두 실험
+        같은 초기 weight에서 비교한 학습 곡선과 정답률
       
     </span>
   </a>
@@ -676,15 +693,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#grpotrainer-update" class="md-nav__link">
+  <a href="#grpotrainer" class="md-nav__link">
     <span class="md-ellipsis">
       
-        GRPOTrainer가 한 번의 update를 처리하는 방식
+        GRPOTrainer의 학습 구조
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="GRPOTrainer가 한 번의 update를 처리하는 방식">
+    <nav class="md-nav" aria-label="GRPOTrainer의 학습 구조">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -712,10 +729,27 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="RTX 3090 두 장에서 측정한 학습 속도">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        처리량 측정 조건
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
-  <a href="#_1" class="md-nav__link">
+  <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         실험 기록
@@ -753,10 +787,10 @@
 </nav>
 </div>
 <h1 id="ironcore-grpotrainer-rtx-3090">IronCore GRPOTrainer 검증과 RTX 3090 두 장의 학습 성능<a class="headerlink" href="#ironcore-grpotrainer-rtx-3090" title="이 섹션의 링크">&para;</a></h1>
-<p>Qwen2.5-0.5B-Instruct에 같은 LoRA를 붙이고 IronCore와 veRL로 각각 500 step을 학습했습니다. GSM8K test 1,319문항에서 두 모델의 정답 수 차이는 첫 번째 reward 설정에서 5문항, 두 번째 설정에서 8문항이었습니다. 별도로 두 GPU에서 gradient를 다시 합산해 보니 100번 모두 IronCore가 AdamW에 전달한 값과 원소별로 일치했습니다.</p>
-<h2 id="weight">같은 초기 weight에서 출발한 두 실험<a class="headerlink" href="#weight" title="이 섹션의 링크">&para;</a></h2>
-<p>두 실험 모두 별도 SFT 없이 시작했습니다. 초기 LoRA의 B 행렬 168개는 모두 0이어서 첫 rollout의 출발점은 원래의 Instruct 모델입니다. 각 step에서 두 학습기에 같은 문제 4개를 주고 문제당 응답 8개를 독립적으로 생성했습니다. 각 학습기는 실험 한 번에 응답 16,000개를 학습에 썼습니다.</p>
-<p>첫 실험에서는 정해진 형식을 갖춘 답에 정답 점수를 줬습니다. 두 번째 실험에서는 numeric reward를 썼습니다. 최종 숫자가 맞으면 0.9점, 형식까지 갖추면 최대 1점을 줍니다. 각 실험에서 두 학습기에 같은 reward 함수를 적용했습니다.</p>
+<p>Qwen2.5-0.5B-Instruct를 IronCore와 veRL로 학습한 뒤 GSM8K test에서 정답률을 비교했습니다. Numeric reward를 적용했을 때 IronCore는 50.11%, veRL은 50.72%를 기록했습니다. 학습 전보다 각각 4.55%p와 5.16%p 올랐습니다.</p>
+<h2 id="weight">같은 초기 weight에서 비교한 학습 곡선과 정답률<a class="headerlink" href="#weight" title="이 섹션의 링크">&para;</a></h2>
+<p>두 학습기에 같은 초기 LoRA를 적용했습니다. B 행렬을 모두 0으로 초기화해 별도 SFT 없이 원래 Instruct 모델에서 출발했습니다. 학습에는 같은 순서로 GSM8K 문제를 제공했습니다.</p>
+<p>형식 조건을 둔 reward는 지정한 형식으로 답해야 정답 점수를 줍니다. Numeric reward는 최종 숫자가 맞으면 0.9점, 형식까지 갖추면 최대 1점을 줍니다.</p>
 <table>
 <thead>
 <tr>
@@ -789,11 +823,10 @@
 </table>
 <p>평가에는 같은 greedy decoding과 1,024 token 출력 상한을 적용했습니다. 마지막 <code>&lt;answer&gt;</code> 안의 숫자를 정답과 대조했습니다. 이 태그가 없으면 응답에 나온 마지막 숫자를 썼습니다. 채점 기준은 두 실험 모두 동일합니다.</p>
 <p><img alt="Numeric reward로 학습하기 전과 500 step 후의 GSM8K test 정답률" src="../assets/grpo-shared-test-ko.svg" /></p>
-<p>Numeric reward로 학습한 IronCore는 학습 전보다 60문항을 더 맞혔습니다. 학습 전에 틀렸던 178문항을 새로 맞혔습니다. 반대로 118문항은 정답에서 오답으로 바뀌었습니다. veRL의 정답 수는 68문항 늘었습니다.</p>
 <p><img alt="Numeric reward 실험에서 IronCore와 veRL의 500 step 학습 곡선" src="../assets/grpo-shared-reward-ko.svg" /></p>
-<p>가로축은 각 구간의 마지막 step입니다. 한 점은 25 step 동안 생성한 응답 800개의 평균 reward입니다. 처음 50 step에서 IronCore는 0.395, veRL은 0.435를 기록했습니다. 마지막 50 step의 평균은 각각 0.469와 0.466이었습니다. 각 조건에서 seed 3407로 한 번씩 학습했습니다.</p>
+<p>그래프는 25 step 단위로 평균 reward를 표시합니다. 처음 50 step에서 IronCore 0.395, veRL 0.435였고 마지막 50 step에서는 각각 0.469와 0.466으로 차이가 좁혀졌습니다.</p>
 <h2 id="gradient-adamw">Gradient와 AdamW 검산<a class="headerlink" href="#gradient-adamw" title="이 섹션의 링크">&para;</a></h2>
-<p>학습 곡선에는 sampling의 영향도 반영됩니다. 계산을 검증할 때는 IronCore와 veRL이 생성한 응답을 각각 고정했습니다. 두 응답 묶음에 K3 clamp 설정을 두 가지씩 적용하고 조합마다 25 step을 실행했습니다.</p>
+<p>Sampling이 달라지면 같은 prompt에서도 다른 응답이 나옵니다. Gradient 검산에는 각 학습기가 생성한 응답을 고정해 사용했습니다.</p>
 <table>
 <thead>
 <tr>
@@ -805,31 +838,31 @@
 <tbody>
 <tr>
 <td>Loss backward</td>
-<td>유효 token 906,550개의 log-prob gradient를 직접 미분한 값과 비교</td>
+<td>유효 token의 log-prob gradient를 직접 미분한 값과 비교</td>
 <td>최대 relative L2 오차 6.11 × 10⁻⁸ 이하</td>
 </tr>
 <tr>
 <td>DP2 gradient</td>
-<td>GPU마다 microbatch 4개의 LoRA gradient를 더한 뒤 두 GPU의 평균을 계산</td>
-<td>100회 모두 AdamW 입력과 원소별 일치</td>
+<td>GPU별 LoRA gradient를 독립적으로 합산한 뒤 GPU 간 평균을 계산</td>
+<td>AdamW 입력과 원소별 일치</td>
 </tr>
 <tr>
 <td>AdamW</td>
 <td>같은 FP32 gradient로 CPU에서 FP64 update를 재계산</td>
-<td>2~25 step 누적 LoRA 변화량의 최대 relative L2 오차 0.00841% 이하</td>
+<td>누적 LoRA 변화량의 최대 relative L2 오차 0.00841% 이하</td>
 </tr>
 </tbody>
 </table>
-<p>IronCore 내부에서 gradient를 독립적으로 합산해 실제 optimizer 입력과 비교했습니다. 100회 모두 값이 일치했습니다.<sup id="fnref:logprob"><a class="footnote-ref" href="#fn:logprob">1</a></sup></p>
-<h2 id="grpotrainer-update">GRPOTrainer가 한 번의 update를 처리하는 방식<a class="headerlink" href="#grpotrainer-update" title="이 섹션의 링크">&para;</a></h2>
-<p><code>GRPOTrainer</code>는 같은 prompt에서 나온 응답 8개를 한 group으로 묶어 reward를 정규화하고 advantage를 구합니다. 생성 시점의 policy log-prob는 고정하고 reference log-prob는 rollout마다 한 번 계산합니다. 응답별로 유효 token의 loss를 먼저 평균한 뒤 응답 간 평균을 구합니다.</p>
-<p>생성과 학습의 batch 크기는 독립적으로 설정합니다. GPU 한 장에서 응답 16개를 한 번에 생성하고 backward는 4개씩 네 번 수행합니다. 두 GPU의 gradient를 동기화하면 AdamW가 LoRA를 한 번 갱신합니다.</p>
+<p>DP2에서 독립적으로 합산한 gradient가 IronCore의 AdamW에 전달된 값과 원소별로 일치했습니다.<sup id="fnref:logprob"><a class="footnote-ref" href="#fn:logprob">1</a></sup></p>
+<h2 id="grpotrainer">GRPOTrainer의 학습 구조<a class="headerlink" href="#grpotrainer" title="이 섹션의 링크">&para;</a></h2>
+<p><code>GRPOTrainer</code>는 같은 prompt에서 나온 응답을 한 group으로 묶어 reward를 정규화하고 advantage를 구합니다. 생성 시점의 policy log-prob는 고정하고 reference log-prob는 rollout마다 한 번 계산합니다. 응답별로 유효 token의 loss를 먼저 평균한 뒤 응답 간 평균을 구합니다.</p>
+<p>생성과 학습의 batch 크기는 독립적으로 설정합니다. Rollout에서 모은 응답을 작은 microbatch로 나눠 backward를 수행합니다. GPU 간 gradient를 동기화한 뒤 AdamW가 LoRA를 갱신합니다.</p>
 <p><img alt="GPU 한 장에서 rollout, reward 계산, GRPO update, BF16 buffer 갱신이 이어지는 구조" src="../assets/grpo-shared-engine-ko.svg" /></p>
 <h3 id="rollout-weight">학습과 rollout이 공유하는 weight<a class="headerlink" href="#rollout-weight" title="이 섹션의 링크">&para;</a></h3>
-<p>IronCore 자체 엔진에서는 학습과 rollout이 같은 policy를 참조합니다. BF16 base는 고정하고 FP32 LoRA를 학습합니다. Decode에 필요한 BF16 LoRA buffer는 GPU에 미리 할당해 두고 optimizer update 직후 같은 주소에 새 값을 씁니다. 500 step 동안 같은 CUDA Graph를 재사용했습니다. 매 step policy와 buffer의 주소가 그대로인지 확인했습니다.</p>
+<p>IronCore 자체 엔진에서는 학습과 rollout이 같은 policy를 참조합니다. BF16 base는 고정하고 FP32 LoRA를 학습합니다. Decode에 필요한 BF16 LoRA buffer는 GPU에 미리 할당해 두고 optimizer update 직후 같은 주소에 새 값을 씁니다. Policy와 buffer의 주소를 고정해 update 후에도 같은 CUDA Graph를 재사용했습니다.</p>
 <p>24개 layer에서 Q/K/V와 gate/up의 LoRA 연산을 각각 묶어 총 48개 group을 구성했습니다. Paged decode 경로에는 RoPE와 residual·RMSNorm 연산을 결합한 kernel을 적용했습니다. 다음 rollout에서는 갱신된 policy로 새 prompt의 KV를 계산해 기존에 할당한 page에 기록합니다.</p>
 <h2 id="rtx-3090">RTX 3090 두 장에서 측정한 학습 속도<a class="headerlink" href="#rtx-3090" title="이 섹션의 링크">&para;</a></h2>
-<p>앞의 정확도 실험에는 IronCore의 HF backbone을 썼습니다. 속도 실험에서는 IronCore 자체 엔진과 veRL의 vLLM rollout을 비교했습니다. 이때 두 학습기는 같은 SFT adapter에서 시작했습니다. 학습률은 5 step 동안 3 × 10⁻⁵까지 올린 뒤 500 step 일정에 맞춰 cosine decay를 적용했습니다.</p>
+<p>IronCore 자체 엔진은 초당 유효 응답 token 2,075개, veRL과 vLLM 조합은 1,271개를 처리했습니다. 이 구성에서 IronCore의 처리량은 veRL의 <strong>1.63배</strong>였고 step당 시간은 <strong>39.8%</strong> 짧았습니다.</p>
 <table>
 <thead>
 <tr>
@@ -841,29 +874,83 @@
 <tbody>
 <tr>
 <td>Rollout</td>
-<td style="text-align: right;">2.75초</td>
-<td style="text-align: right;">4.20초</td>
+<td style="text-align: right;">2.47초</td>
+<td style="text-align: right;">3.52초</td>
 </tr>
 <tr>
 <td>채점과 update 등</td>
-<td style="text-align: right;">1.92초</td>
-<td style="text-align: right;">4.02초</td>
+<td style="text-align: right;">1.75초</td>
+<td style="text-align: right;">3.48초</td>
 </tr>
 <tr>
 <td>전체 step</td>
-<td style="text-align: right;">4.67초</td>
-<td style="text-align: right;">8.22초</td>
+<td style="text-align: right;">4.22초</td>
+<td style="text-align: right;">7.01초</td>
+</tr>
+<tr>
+<td>응답당 평균 token 수</td>
+<td style="text-align: right;">273.6</td>
+<td style="text-align: right;">278.3</td>
 </tr>
 <tr>
 <td>초당 유효 응답 token</td>
-<td style="text-align: right;">2,054</td>
-<td style="text-align: right;">1,207</td>
+<td style="text-align: right;">2,075</td>
+<td style="text-align: right;">1,271</td>
 </tr>
 </tbody>
 </table>
-<p><img alt="학습 한 step의 평균 시간. IronCore 4.67초, veRL 8.22초" src="../assets/grpo-shared-timing-ko.svg" /></p>
-<p>같은 250 step 구간에서 warmup 5 step을 제외한 245회를 집계했습니다. 두 GPU에서 생성한 유효 응답 token 수를 rollout부터 다음 policy 준비까지 걸린 총시간으로 나눴습니다. 모델 로딩, checkpoint 저장, 평가 시간은 제외했습니다. 이 조건에서 IronCore의 처리량은 veRL의 <strong>1.70배</strong>였고 step당 시간은 <strong>43.2%</strong> 짧았습니다.</p>
-<h2 id="_1">실험 기록<a class="headerlink" href="#_1" title="이 섹션의 링크">&para;</a></h2>
+<p><img alt="Rollout과 나머지 학습 구간의 평균 소요 시간" src="../assets/grpo-shared-timing-ko.svg" /></p>
+<h3 id="_1">처리량 측정 조건<a class="headerlink" href="#_1" title="이 섹션의 링크">&para;</a></h3>
+<p>앞의 정확도 비교에는 IronCore의 HF backbone을 썼습니다. 속도 비교에는 IronCore 자체 엔진을 사용했고, 양쪽 모두 같은 SFT adapter에서 출발했습니다. 두 GPU에 같은 순서로 GSM8K 문제를 배정하고 <strong>양쪽 모두 gradient checkpointing을 껐습니다.</strong></p>
+<table>
+<thead>
+<tr>
+<th>설정</th>
+<th>IronCore</th>
+<th>veRL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>학습 병렬화</td>
+<td>DP 2</td>
+<td>FSDP 2 GPU</td>
+</tr>
+<tr>
+<td>Rollout</td>
+<td>자체 엔진, TP 1</td>
+<td>vLLM 0.34.0, TP 1</td>
+</tr>
+<tr>
+<td>Rollout precision</td>
+<td>BF16</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>Update microbatch / GPU</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr>
+<td>KV cache</td>
+<td>Paged, block 16 tokens</td>
+<td>Prefix caching, chunked prefill</td>
+</tr>
+<tr>
+<td>CUDA Graph</td>
+<td>고정 주소에서 decode 재생</td>
+<td>Full, piecewise capture</td>
+</tr>
+<tr>
+<td>PyTorch</td>
+<td>2.15.0a0</td>
+<td>2.14.0</td>
+</tr>
+</tbody>
+</table>
+<p>두 구성 모두 Qwen2.5-0.5B-Instruct의 Q/K/V/O와 gate/up/down에 rank 32, alpha 64인 LoRA를 적용했습니다. 최대 context는 1,280 tokens, 출력 상한은 1,024 tokens입니다. Temperature와 top-p는 1.0으로 맞추고 top-k는 껐습니다. 응답은 EOS에서 끝납니다.</p>
+<p>Warmup을 마친 뒤 양쪽 모두 6~25 step 구간을 측정했습니다. 두 GPU에서 생성한 유효 응답 token 수를 해당 구간의 step 시간 합계로 나눴습니다. 각 step은 rollout 시작부터 갱신한 policy가 준비될 때까지입니다. Padding, 모델 로딩, checkpoint 저장, 평가는 집계에서 제외했습니다. <a href="../assets/grpo-shared-results.json">Batch, 메모리, CUDA Graph 세부 설정</a></p>
+<h2 id="_2">실험 기록<a class="headerlink" href="#_2" title="이 섹션의 링크">&para;</a></h2>
 <ul>
 <li><a href="../assets/grpo-shared-results.json">실험별 설정과 검산 결과 JSON</a></li>
 <li><a href="../assets/grpo-shared-training.csv">Numeric reward 실험의 500 step 학습 기록 CSV</a></li>

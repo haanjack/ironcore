@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="After 500 updates with numeric reward, IronCore answered 661 GSM8K questions correctly and veRL answered 669. In a separate timing run, IronCore processed 2,054 response tokens per second, 1.70 times the throughput of veRL.">
+        <meta name="description" content="IronCore reached 50.11% accuracy on GSM8K and veRL reached 50.72%. In a separate benchmark with gradient checkpointing off for both trainers, IronCore delivered 1.63 times the throughput of veRL.">
       
       
       
@@ -428,10 +428,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#two-reward-functions-one-starting-point" class="md-nav__link">
+  <a href="#learning-curves-and-accuracy-from-the-same-initial-weights" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Two reward functions, one starting point
+        Learning curves and accuracy from the same initial weights
       
     </span>
   </a>
@@ -485,6 +485,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Training throughput on two RTX 3090s">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#benchmark-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Benchmark configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -654,10 +671,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#two-reward-functions-one-starting-point" class="md-nav__link">
+  <a href="#learning-curves-and-accuracy-from-the-same-initial-weights" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Two reward functions, one starting point
+        Learning curves and accuracy from the same initial weights
       
     </span>
   </a>
@@ -712,6 +729,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Training throughput on two RTX 3090s">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#benchmark-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Benchmark configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -753,9 +787,9 @@
 </nav>
 </div>
 <h1 id="validating-ironcore-grpotrainer-on-two-rtx-3090s">Validating IronCore GRPOTrainer on two RTX 3090s<a class="headerlink" href="#validating-ironcore-grpotrainer-on-two-rtx-3090s" title="Permanent link">&para;</a></h1>
-<p>We trained Qwen2.5-0.5B-Instruct with IronCore and veRL for 500 updates per run. On the 1,319 questions in the GSM8K test set, five correct answers separated the two models under one reward function and eight under the other. In a separate check, we reconstructed the LoRA gradients on two GPUs. They matched the gradients that IronCore passed to AdamW element for element on all 100 updates.</p>
-<h2 id="two-reward-functions-one-starting-point">Two reward functions, one starting point<a class="headerlink" href="#two-reward-functions-one-starting-point" title="Permanent link">&para;</a></h2>
-<p>Both experiments started from the same LoRA adapter with all 168 B matrices set to zero. The first rollout used the original Instruct model with no additional SFT. At each update, the trainers saw the same four questions and independently sampled eight responses per question. Each run produced 16,000 responses.</p>
+<p>On GSM8K, Qwen2.5-0.5B-Instruct reached 50.11% accuracy with IronCore and 50.72% with veRL under the numeric reward. Those scores represent gains of 4.55 and 5.16 percentage points over the base model.</p>
+<h2 id="learning-curves-and-accuracy-from-the-same-initial-weights">Learning curves and accuracy from the same initial weights<a class="headerlink" href="#learning-curves-and-accuracy-from-the-same-initial-weights" title="Permanent link">&para;</a></h2>
+<p>Both trainers started with the same LoRA adapter. All B matrices were zero, so the initial policy matched the Instruct model without additional SFT. Both trainers received the GSM8K prompts in the same order.</p>
 <p>The first reward function required the prescribed format for correctness credit. The second awarded 0.9 points for the correct final number and up to 1 point with formatting credit. Both trainers used the same reward function in each comparison.</p>
 <table>
 <thead>
@@ -789,11 +823,10 @@
 </table>
 <p>For every evaluation, we used greedy decoding with a limit of 1,024 new tokens. The scorer took the last number in the final <code>&lt;answer&gt;</code> tag or, if the tag was absent, the last number in the response. It compared the normalized value with the reference answer.</p>
 <p><img alt="GSM8K test accuracy before training and after 500 updates with numeric reward" src="../../../blog/assets/grpo-shared-test-en.svg" /></p>
-<p>With numeric reward, IronCore answered 178 questions correctly that the base model had missed. It missed 118 that the base model had answered correctly, for a net gain of 60. The corresponding gain for veRL was 68.</p>
 <p><img alt="Mean training reward for IronCore and veRL over 500 updates with numeric reward" src="../../../blog/assets/grpo-shared-reward-en.svg" /></p>
-<p>Each point averages 800 responses over 25 consecutive updates. The horizontal axis marks the last update in each window. Over the first 50 updates, mean reward was 0.395 for IronCore and 0.435 for veRL. Over the last 50, the means were 0.469 and 0.466. We ran each configuration once with seed 3407.</p>
+<p>Each point shows mean reward over 25 updates. Mean reward for IronCore and veRL was 0.395 and 0.435 over the first 50 updates. The respective means were 0.469 and 0.466 over the last 50.</p>
 <h2 id="checking-gradients-and-adamw">Checking gradients and AdamW<a class="headerlink" href="#checking-gradients-and-adamw" title="Permanent link">&para;</a></h2>
-<p>To isolate the calculation from sampling, we replayed two sets of saved responses, one from each trainer. We ran 25 updates per response set under each of two K3 clamp settings.</p>
+<p>Sampling can produce different responses to the same prompt. We held responses from each trainer fixed to check the gradients independently.</p>
 <table>
 <thead>
 <tr>
@@ -805,31 +838,31 @@
 <tbody>
 <tr>
 <td>Loss backward pass</td>
-<td>Analytic log-prob gradients for 906,550 valid tokens</td>
+<td>Analytic log-prob gradients for valid tokens</td>
 <td>Maximum relative L2 error at most 6.11 × 10⁻⁸</td>
 </tr>
 <tr>
 <td>DP2 gradient</td>
-<td>Sum LoRA gradients from four microbatches per GPU, then average across the two GPUs</td>
-<td>Elementwise match with the optimizer input on all 100 updates</td>
+<td>Sum LoRA gradients per GPU, then average across the two GPUs</td>
+<td>Elementwise match with the optimizer input</td>
 </tr>
 <tr>
 <td>AdamW</td>
 <td>Recompute each update in FP64 on the CPU from the same FP32 gradients</td>
-<td>Relative L2 error in cumulative LoRA changes at most 0.00841% over updates 2–25</td>
+<td>Relative L2 error in cumulative LoRA changes at most 0.00841%</td>
 </tr>
 </tbody>
 </table>
-<p>The 100 matches compare independently accumulated gradients with the gradients entering IronCore’s optimizer.<sup id="fnref:logprob"><a class="footnote-ref" href="#fn:logprob">1</a></sup></p>
+<p>The gradients we accumulated independently matched the inputs to IronCore’s AdamW optimizer element for element.<sup id="fnref:logprob"><a class="footnote-ref" href="#fn:logprob">1</a></sup></p>
 <h2 id="how-grpotrainer-runs-an-update">How GRPOTrainer runs an update<a class="headerlink" href="#how-grpotrainer-runs-an-update" title="Permanent link">&para;</a></h2>
-<p><code>GRPOTrainer</code> normalizes the rewards of the eight responses to each prompt to compute advantages. It keeps the policy log-probabilities recorded during generation and computes the reference log-probabilities once per rollout. It averages loss over valid tokens within each response, then over responses.</p>
-<p>Generation and training have separate batch sizes. Each GPU generates 16 responses together and processes four at a time during backpropagation. After the two GPUs synchronize gradients, AdamW updates the LoRA weights once.</p>
+<p><code>GRPOTrainer</code> normalizes the rewards of the responses to each prompt to compute advantages. It keeps the policy log-probabilities recorded during generation and computes the reference log-probabilities once per rollout. It averages loss over valid tokens within each response, then over responses.</p>
+<p>Generation and training have separate batch sizes. The trainer divides the rollout into smaller microbatches for backpropagation. After the GPUs synchronize gradients, AdamW updates the LoRA weights.</p>
 <p><img alt="One GPU generates responses, scores them, updates the policy and refreshes BF16 buffers" src="../../../blog/assets/grpo-shared-engine-en.svg" /></p>
 <h3 id="sharing-weights-between-training-and-rollout">Sharing weights between training and rollout<a class="headerlink" href="#sharing-weights-between-training-and-rollout" title="Permanent link">&para;</a></h3>
-<p>In IronCore’s native engine, training and rollout reference the same policy. The BF16 base stays frozen while AdamW updates the FP32 LoRA weights. After each update, IronCore writes the new values into preallocated BF16 buffers for decoding. We checked the policy and buffer addresses at every update and verified that the engine reused the same CUDA Graph across all 500 updates.</p>
+<p>In IronCore’s native engine, training and rollout reference the same policy. The BF16 base stays frozen while AdamW updates the FP32 LoRA weights. After each update, IronCore writes the new values into preallocated BF16 buffers for decoding. The policy and buffer addresses stayed fixed, so the engine could reuse the same CUDA Graph after each update.</p>
 <p>Each of the 24 layers groups the LoRA operations for Q/K/V and for gate/up, giving 48 groups. Paged decoding uses fused kernels for RoPE and residual addition with RMSNorm. The next rollout computes fresh KV entries for the new prompts with the updated policy and writes them to the reserved pages.</p>
 <h2 id="training-throughput-on-two-rtx-3090s">Training throughput on two RTX 3090s<a class="headerlink" href="#training-throughput-on-two-rtx-3090s" title="Permanent link">&para;</a></h2>
-<p>The accuracy experiments used IronCore’s Hugging Face backbone. For timing, we compared IronCore’s native engine with veRL using vLLM for rollout. Both started from the same SFT adapter. The learning rate rose to 3 × 10⁻⁵ over five updates and followed a cosine schedule planned for 500 updates.</p>
+<p>IronCore's native engine processed 2,075 response tokens per second. veRL with vLLM processed 1,271. In this configuration, IronCore delivered <strong>1.63 times the throughput</strong> and took <strong>39.8% less time per update</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -841,28 +874,82 @@
 <tbody>
 <tr>
 <td>Rollout</td>
-<td style="text-align: right;">2.75 s</td>
-<td style="text-align: right;">4.20 s</td>
+<td style="text-align: right;">2.47 s</td>
+<td style="text-align: right;">3.52 s</td>
 </tr>
 <tr>
 <td>Scoring, update and other work</td>
-<td style="text-align: right;">1.92 s</td>
-<td style="text-align: right;">4.02 s</td>
+<td style="text-align: right;">1.75 s</td>
+<td style="text-align: right;">3.48 s</td>
 </tr>
 <tr>
 <td>Full update</td>
-<td style="text-align: right;">4.67 s</td>
-<td style="text-align: right;">8.22 s</td>
+<td style="text-align: right;">4.22 s</td>
+<td style="text-align: right;">7.01 s</td>
+</tr>
+<tr>
+<td>Tokens per response</td>
+<td style="text-align: right;">273.6</td>
+<td style="text-align: right;">278.3</td>
 </tr>
 <tr>
 <td>Response tokens per second</td>
-<td style="text-align: right;">2,054</td>
-<td style="text-align: right;">1,207</td>
+<td style="text-align: right;">2,075</td>
+<td style="text-align: right;">1,271</td>
 </tr>
 </tbody>
 </table>
-<p><img alt="Mean time per update, 4.67 seconds for IronCore and 8.22 seconds for veRL" src="../../../blog/assets/grpo-shared-timing-en.svg" /></p>
-<p>We measured updates 6 through 250, a common window of 245 updates after warmup. We divided the non-padding response tokens from both GPUs by the total time from rollout through policy refresh. The timers excluded model loading, checkpoint writes and evaluation. IronCore delivered <strong>1.70 times the throughput</strong> of veRL and took <strong>43.2% less time per update</strong> in this configuration.</p>
+<p><img alt="Mean time per update split into rollout and the rest of the training step" src="../../../blog/assets/grpo-shared-timing-en.svg" /></p>
+<h3 id="benchmark-configuration">Benchmark configuration<a class="headerlink" href="#benchmark-configuration" title="Permanent link">&para;</a></h3>
+<p>The accuracy comparison used IronCore's Hugging Face backbone. For timing, we used IronCore's native engine. Both trainers started from the same SFT adapter and processed the GSM8K prompts in the same order, with <strong>gradient checkpointing disabled on both sides</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>IronCore</th>
+<th>veRL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Training</td>
+<td>DP across 2 GPUs</td>
+<td>FSDP across 2 GPUs</td>
+</tr>
+<tr>
+<td>Rollout</td>
+<td>Native engine, TP 1</td>
+<td>vLLM 0.34.0, TP 1</td>
+</tr>
+<tr>
+<td>Rollout precision</td>
+<td>BF16</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>Update microbatch per GPU</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr>
+<td>KV cache</td>
+<td>Paged, 16 tokens per block</td>
+<td>Prefix caching, chunked prefill</td>
+</tr>
+<tr>
+<td>CUDA Graph</td>
+<td>Fixed-address decode replay</td>
+<td>Full and piecewise capture</td>
+</tr>
+<tr>
+<td>PyTorch</td>
+<td>2.15.0a0</td>
+<td>2.14.0</td>
+</tr>
+</tbody>
+</table>
+<p>Both trainers used Qwen2.5-0.5B-Instruct with rank-32 LoRA and alpha 64 on Q/K/V/O and gate/up/down. The context limit was 1,280 tokens, with up to 1,024 new tokens. Both used temperature 1.0 and top-p 1.0, disabled top-k and stopped each response at EOS.</p>
+<p>For updates 6 through 25 after warmup, we divided non-padding response tokens from both GPUs by the time from the start of rollout until the updated policy was ready. The timers excluded model loading, checkpoint writes and evaluation. <a href="../../../blog/assets/grpo-shared-results.json">Batch, memory and CUDA Graph settings</a></p>
 <h2 id="experiment-records">Experiment records<a class="headerlink" href="#experiment-records" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../../../blog/assets/grpo-shared-results.json">Configurations and numerical checks, JSON</a></li>

@@ -625,7 +625,7 @@
 <h1 id="_1">실험 노트<a class="headerlink" href="#_1" title="이 섹션의 링크">&para;</a></h1>
 <div class="portfolio-posts">
 <h2 id="ironcore-grpotrainer-rtx-3090"><a href="grpo-shared-weights/">IronCore GRPOTrainer 검증과 RTX 3090 두 장의 학습 성능</a><a class="headerlink" href="#ironcore-grpotrainer-rtx-3090" title="이 섹션의 링크">&para;</a></h2>
-<p>Numeric reward로 500 step을 학습한 뒤 GSM8K에서 IronCore는 661문항, veRL은 669문항을 맞혔습니다. 별도로 측정한 IronCore의 처리량은 초당 2,054 tokens로, veRL의 1.70배였습니다.</p>
+<p>GSM8K에서 IronCore는 정답률 50.11%, veRL은 50.72%를 기록했습니다. Gradient checkpointing을 양쪽 모두 끈 속도 비교에서 IronCore의 처리량은 veRL의 1.63배였습니다.</p>
 <h2 id="rtx-3090-grpo-500-step"><a href="grpo-gsm8k-dp2/">RTX 3090 두 장에서 비교한 GRPO 500-step 학습</a><a class="headerlink" href="#rtx-3090-grpo-500-step" title="이 섹션의 링크">&para;</a></h2>
 <p>GSM8K test 1,319문항에서 baseline 45.56%, veRL 48.82%, IronCore 48.45%를 기록했습니다.</p>
 <h2 id="rtx-3090-ironcore-512k-context-26b-lora"><a href="rtx-3090-training-capacity/">RTX 3090에서 검증한 IronCore 학습 범위 — 512K context와 26B LoRA</a><a class="headerlink" href="#rtx-3090-ironcore-512k-context-26b-lora" title="이 섹션의 링크">&para;</a></h2>
