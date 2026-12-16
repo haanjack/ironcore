@@ -13,7 +13,7 @@ from ironcore.config import MainConfig
 from ironcore.config.recompute import recompute_segments
 from ironcore.layers import BaseModule
 from ironcore.layers.attention import Attention
-from ironcore.layers.layernorm import get_norm
+from ironcore.layers.layernorm import RmsNorm, get_norm
 from ironcore.layers.mlp import MLP
 from ironcore.layers.paged_attention import PagedDecodeUnavailableError, try_paged_decode
 from ironcore.parallel import parallel_states
@@ -114,7 +114,6 @@ class TransformerLayer(BaseModule):
         """Attention sub-block: layernorm + attention + output proj + residual."""
         batch_size = hidden_states.size(0)
         seq_len = hidden_states.size(1)
-
         norm_output = self.input_layernorm(hidden_states)
         query = self.linear_q(norm_output)
         key_value = self.linear_kv(norm_output)
@@ -240,8 +239,12 @@ class TransformerLayer(BaseModule):
         # Standard forward path (no spilling)
         batch_size = hidden_states.size(0)
         seq_len = hidden_states.size(1)
+        reserved_decode = isinstance(seq_id, torch.Tensor) and seq_id.ndim == 1
 
-        norm_output = self.input_layernorm(hidden_states)
+        if reserved_decode and isinstance(self.input_layernorm, RmsNorm):
+            _, norm_output = self.input_layernorm.forward_paged_decode(hidden_states)
+        else:
+            norm_output = self.input_layernorm(hidden_states)
 
         # QKV projection
         query = self.linear_q(norm_output)  # [b, sq, hn * hd]
@@ -256,15 +259,12 @@ class TransformerLayer(BaseModule):
         )
 
         # apply rotary positional embedding if provided
-        reserved_decode = isinstance(seq_id, torch.Tensor) and seq_id.ndim == 1
         if rotary_pos_emb:
-            apply_rotary = (
-                rotary_pos_emb.forward_with_cached_positions
-                if reserved_decode
-                else rotary_pos_emb.forward
-            )
-            query = apply_rotary(query, position_ids)
-            key = apply_rotary(key, position_ids)
+            if reserved_decode:
+                query, key = rotary_pos_emb.forward_decode_pair(query, key, position_ids)
+            else:
+                query = rotary_pos_emb.forward(query, position_ids)
+                key = rotary_pos_emb.forward(key, position_ids)
 
         # KV cache handling:
         # 1. Explicit cache (use_cache=True / past_key_value)
@@ -370,8 +370,13 @@ class TransformerLayer(BaseModule):
         residual = hidden_states
         if self.config.model.is_granitemoe:
             attention_output = attention_output * self.config.model.granitemoe.residual_multiplier
-        norm_input = residual + attention_output
-        norm_output = self.post_attn_layernorm(norm_input)
+        if reserved_decode and isinstance(self.post_attn_layernorm, RmsNorm):
+            norm_input, norm_output = self.post_attn_layernorm.forward_paged_decode(
+                residual, attention_output
+            )
+        else:
+            norm_input = residual + attention_output
+            norm_output = self.post_attn_layernorm(norm_input)
         mlp_output = (
             self.mlp(norm_output, token_mask=moe_token_mask)
             if self.config.model.moe.use_moe

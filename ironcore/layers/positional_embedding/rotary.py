@@ -80,6 +80,19 @@ class RotaryPositionalEmbedding(nn.Module):
         cos = self.cos_emb[position_ids].unsqueeze(2).to(x.dtype)
         return self.apply_rotary_pos_emb(x, sin, cos)
 
+    def forward_decode_pair(
+        self, query: torch.Tensor, key: torch.Tensor, position_ids: torch.Tensor
+    ):
+        from ironcore.layers.decode_fusion import try_fused_decode_rope
+
+        fused = try_fused_decode_rope(query, key, position_ids, self.sin_emb, self.cos_emb)
+        if fused is not None:
+            return fused
+        return (
+            self.forward_with_cached_positions(query, position_ids),
+            self.forward_with_cached_positions(key, position_ids),
+        )
+
     def apply_rotary_pos_emb(self, x: torch.Tensor, sin_emb: torch.Tensor, cos_emb: torch.Tensor):
         # x: [batch_size, seq_len, num_heads, head_dim]
         # sin_emb/cos_emb: [batch, seq_len, 1, head_dim//2]

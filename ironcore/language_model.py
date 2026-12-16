@@ -12,7 +12,7 @@ import torch.nn.functional as F
 from ironcore import get_tokenizer
 from ironcore.config import MainConfig
 from ironcore.layers import BaseModule, LanguageModelEmbedding
-from ironcore.layers.layernorm import get_norm
+from ironcore.layers.layernorm import RmsNorm, get_norm
 from ironcore.layers.paged_attention import (
     PagedDecodeUnavailableError,
     tilelang_paged_decode_backend,
@@ -325,7 +325,10 @@ class LanguageModel(BaseModule):
             lm_output = model_out
             new_key_values = None
 
-        lm_output = self.output_layernorm(lm_output)
+        if reserved_decode and isinstance(self.output_layernorm, RmsNorm):
+            _, lm_output = self.output_layernorm.forward_paged_decode(lm_output)
+        else:
+            lm_output = self.output_layernorm(lm_output)
 
         if labels is not None and self.config.trainer.recompute_linear_ce:
             from ironcore.layers.linear_cross_entropy import linear_cross_entropy

@@ -111,6 +111,8 @@ For BF16 LoRA training, `trainer.parameter_precision: model` stores the frozen b
 
 During BF16 graph decode, GRPO keeps transposed BF16 operands for FP32 LoRA adapters and copies the updated adapter values into those buffers after each optimizer step. The policy and optimizer continue to share the original FP32 parameters. The extra storage is two bytes per cached LoRA weight element.
 
+When Triton is available, BF16 paged decode fuses RoPE for Q and K. Qwen2 also fuses attention residual addition with RMSNorm and runs the other decode RMSNorms through the same kernel. The kernels preserve eager BF16 rounding and the FP32 reduction order used by CUDA RMSNorm.
+
 See the [GRPO KV cache benchmarks](experiments/grpo_kv_cache.md) for throughput and peak allocation.
 
 ### Multi-epoch replay (offline GRPO)
