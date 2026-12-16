@@ -109,6 +109,8 @@ TileLang의 단일 토큰 디코드는 16토큰 페이지, 헤드 차원 64 또�
 
 BF16 graph decode에서는 FP32 LoRA의 transpose layout을 BF16 buffer에 보관하고, optimizer step 직후 해당 buffer에 새 값을 복사합니다. Policy와 optimizer는 기존 FP32 parameter를 공유합니다. 추가 메모리는 buffer에 들어가는 LoRA weight 원소당 2바이트입니다.
 
+Qwen2의 rank-32 Q/K/V와 gate/up adapter는 지원되는 구성에서 BF16 decode operand를 한 storage에 묶습니다. 각 adapter의 decode buffer는 이 storage의 slice입니다. Graph는 LoRA A projection을 묶고, LoRA B expansion부터 scaling과 base projection 출력 덧셈까지 한 kernel에서 처리합니다.
+
 Triton을 사용할 수 있는 BF16 paged decode는 Q와 K의 RoPE를 한 kernel에서 처리합니다. Qwen2는 attention residual 덧셈과 RMSNorm을 합치고, decode의 다른 RMSNorm에도 같은 kernel을 사용합니다. 기존 eager의 BF16 반올림과 CUDA RMSNorm의 FP32 reduction 순서를 유지합니다.
 
 처리량과 피크 메모리는 [GRPO KV 캐시 벤치마크](../experiments/grpo_kv_cache.md)를 참고하세요.

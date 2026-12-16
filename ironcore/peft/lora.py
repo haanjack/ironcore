@@ -18,16 +18,96 @@ from ironcore.parallel.random import tensor_parallel_rng_fork
 _DECODE_LAYOUTS: ContextVar[dict[LoRALinear, tuple[torch.Tensor, torch.Tensor]] | None] = (
     ContextVar("_DECODE_LAYOUTS", default=None)
 )
+_GROUPED_DECODE_LAYOUTS: ContextVar[
+    dict[tuple[LoRALinear, ...], tuple[torch.Tensor, torch.Tensor]] | None
+] = ContextVar("_GROUPED_DECODE_LAYOUTS", default=None)
 
 
 @contextmanager
-def use_lora_decode_layouts(layouts: dict[LoRALinear, tuple[torch.Tensor, torch.Tensor]]):
+def use_lora_decode_layouts(
+    layouts: dict[LoRALinear, tuple[torch.Tensor, torch.Tensor]],
+    grouped: dict[tuple[LoRALinear, ...], tuple[torch.Tensor, torch.Tensor]] | None = None,
+):
     """Bind pretransposed LoRA operands for rank-local graph capture."""
     token = _DECODE_LAYOUTS.set(layouts)
+    grouped_token = _GROUPED_DECODE_LAYOUTS.set(grouped)
     try:
         yield
     finally:
+        _GROUPED_DECODE_LAYOUTS.reset(grouped_token)
         _DECODE_LAYOUTS.reset(token)
+
+
+def grouped_decode_layout(adapters: tuple[LoRALinear, ...]):
+    """Allocate packed operands whose slices serve as the existing adapter layouts."""
+    from ironcore.peft.grouped_decode import available
+
+    if len(adapters) not in (2, 3):
+        return None
+    first = adapters[0]
+    if not available() or not all(
+        adapter.rank == 32
+        and adapter.scaling == first.scaling
+        and adapter.in_features == first.in_features
+        and adapter.out_features > 0
+        and adapter.out_features % 32 == 0
+        and all(
+            p.is_cuda
+            and p.dtype == torch.float32
+            and p.device == first.lora_A.device
+            and not p.is_inference()
+            for p in (adapter.lora_A, adapter.lora_B)
+        )
+        for adapter in adapters
+    ):
+        return None
+    widths = [adapter.out_features for adapter in adapters]
+    options = {"device": first.lora_A.device, "dtype": torch.bfloat16}
+    a = torch.empty((len(adapters) * 32, first.in_features), **options)
+    b = torch.empty((sum(widths), 32), **options)
+    slices = dict(zip(adapters, zip(a.split(32), b.split(widths), strict=True), strict=True))
+    return (a, b), slices
+
+
+def _expand_decode_group(x, adapters, weights, base, remaining=None):
+    from ironcore.peft.grouped_decode import expand_grouped_lora
+
+    if (
+        base.dtype != torch.bfloat16
+        or base.numel() == 0
+        or not base.is_contiguous()
+        or (
+            remaining is not None
+            and (remaining.dtype != base.dtype or not remaining.is_contiguous())
+        )
+    ):
+        return None
+    a, b = weights
+    return expand_grouped_lora(
+        F.linear(x, a),
+        b,
+        [adapter.out_features for adapter in adapters],
+        adapters[0].scaling,
+        base,
+        remaining,
+    )
+
+
+def try_grouped_qkv(query, key_value, x):
+    """Keep the base Q and KV projections and group their three LoRA updates."""
+    grouped = _GROUPED_DECODE_LAYOUTS.get()
+    if (
+        not grouped
+        or not isinstance(query, LoRAColumnParallelLinear)
+        or not isinstance(key_value, LoRAConcatenatedColumnParallel)
+        or len(key_value.lora_adapters) != 2
+    ):
+        return None
+    adapters = (query.lora, *key_value.lora_adapters)
+    weights = grouped.get(adapters)
+    if weights is None:
+        return None
+    return _expand_decode_group(x, adapters, weights, query.base_layer(x), key_value.base_layer(x))
 
 
 class LoRALinear(nn.Module):
@@ -303,6 +383,15 @@ class LoRAConcatenatedColumnParallel(nn.Module):
             return output
         # Base computation
         base_output = self.base_layer(x)  # [batch, seq, total_out/tp_size]
+
+        if not self.training and not torch.is_grad_enabled() and not torch.compiler.is_compiling():
+            grouped = _GROUPED_DECODE_LAYOUTS.get()
+            if grouped:
+                adapters = tuple(self.lora_adapters)
+                if (weights := grouped.get(adapters)) is not None:
+                    decoded = _expand_decode_group(x, adapters, weights, base_output)
+                    if decoded is not None:
+                        return decoded[0]
 
         # Apply LoRA to targeted portions
         combined_splits = []

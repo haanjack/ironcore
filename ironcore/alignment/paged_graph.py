@@ -17,7 +17,13 @@ from ironcore.layers.paged_attention import (
     tilelang_paged_decode_backend,
 )
 from ironcore.layers.positional_embedding.rotary import RotaryPositionalEmbedding
-from ironcore.peft.lora import LoRALinear, use_lora_decode_layouts
+from ironcore.peft.lora import (
+    LoRAColumnParallelLinear,
+    LoRAConcatenatedColumnParallel,
+    LoRALinear,
+    grouped_decode_layout,
+    use_lora_decode_layouts,
+)
 from ironcore.utils import profile_context
 
 
@@ -31,6 +37,9 @@ class PagedRolloutGraph:
         self._capture_key = None
         self._unavailable = False
         self._lora_layouts: dict[LoRALinear, tuple[torch.Tensor, torch.Tensor]] = {}
+        self._grouped_lora_layouts: dict[
+            tuple[LoRALinear, ...], tuple[torch.Tensor, torch.Tensor]
+        ] = {}
         self._lora_versions: tuple[int, ...] = ()
 
     @staticmethod
@@ -73,6 +82,7 @@ class PagedRolloutGraph:
         self._sequence_ids = None
         self._logits = None
         self._lora_layouts.clear()
+        self._grouped_lora_layouts.clear()
         self._lora_versions = ()
 
     def _adapter_versions(self) -> tuple[int, ...]:
@@ -84,9 +94,12 @@ class PagedRolloutGraph:
 
     def _prepare_lora_layouts(self, enabled: bool, dtype: torch.dtype) -> None:
         self._lora_layouts.clear()
+        self._grouped_lora_layouts.clear()
         if enabled and dtype == torch.bfloat16:
+            if self.policy.config.model.hf_model_type == "qwen2":
+                self._prepare_grouped_lora_layouts()
             for adapter in self.policy.modules():
-                if not isinstance(adapter, LoRALinear):
+                if not isinstance(adapter, LoRALinear) or adapter in self._lora_layouts:
                     continue
                 parameters = (adapter.lora_A, adapter.lora_B)
                 if all(p.dtype == torch.float32 and not p.is_inference() for p in parameters):
@@ -96,6 +109,31 @@ class PagedRolloutGraph:
                         torch.empty(b.T.shape, device=b.device, dtype=dtype),
                     )
         self.refresh_lora_layouts()
+
+    def _prepare_grouped_lora_layouts(self) -> None:
+        for layer in self.policy.model.layers:
+            query, kv, up = layer.linear_q, layer.linear_kv, layer.mlp.up_proj
+            if (
+                isinstance(query, LoRAColumnParallelLinear)
+                and isinstance(kv, LoRAConcatenatedColumnParallel)
+                and len(kv.lora_adapters) == kv.num_concatenated == 2
+            ):
+                self._add_grouped_lora_layout((query.lora, *kv.lora_adapters))
+            if isinstance(up, LoRAConcatenatedColumnParallel) and (
+                len(up.lora_adapters) == up.num_concatenated == 2
+            ):
+                self._add_grouped_lora_layout(tuple(up.lora_adapters))
+
+    def _add_grouped_lora_layout(self, adapters: tuple[LoRALinear, ...]) -> None:
+        if len(set(adapters)) != len(adapters) or any(
+            adapter in self._lora_layouts for adapter in adapters
+        ):
+            return
+        prepared = grouped_decode_layout(adapters)
+        if prepared is not None:
+            packed, views = prepared
+            self._grouped_lora_layouts[adapters] = packed
+            self._lora_layouts.update(views)
 
     @torch.no_grad()
     def refresh_lora_layouts(self) -> None:
@@ -151,7 +189,7 @@ class PagedRolloutGraph:
         # Cache only explicitly refreshed LoRA operands. Other FP32 parameters
         # must still be cast inside capture so replay sees in-place updates.
         with (
-            use_lora_decode_layouts(self._lora_layouts),
+            use_lora_decode_layouts(self._lora_layouts, self._grouped_lora_layouts),
             torch.autocast("cuda", dtype=dtype, enabled=enabled, cache_enabled=False),
         ):
             return self.policy(

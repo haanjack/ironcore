@@ -20,6 +20,7 @@ from ironcore.parallel import parallel_states
 from ironcore.parallel.random import checkpoint_with_tensor_parallel_rng, tensor_parallel_rng_fork
 from ironcore.parallel.tensor_parallel import ColumnParallelLinear, RowParallelLinear
 from ironcore.peft import wrap_with_lora_if_target
+from ironcore.peft.lora import try_grouped_qkv
 
 
 class TransformerLayer(BaseModule):
@@ -247,8 +248,14 @@ class TransformerLayer(BaseModule):
             norm_output = self.input_layernorm(hidden_states)
 
         # QKV projection
-        query = self.linear_q(norm_output)  # [b, sq, hn * hd]
-        key_value = self.linear_kv(norm_output)  # [b, sk, 2 * gn * hd]
+        grouped = (
+            try_grouped_qkv(self.linear_q, self.linear_kv, norm_output) if reserved_decode else None
+        )
+        if grouped is None:
+            query = self.linear_q(norm_output)  # [b, sq, hn * hd]
+            key_value = self.linear_kv(norm_output)  # [b, sk, 2 * gn * hd]
+        else:
+            query, key_value = grouped
         key, value = torch.chunk(key_value, 2, dim=-1)  # 2 * [b, sk, gn * hd]
 
         # reshape to add head dimension
