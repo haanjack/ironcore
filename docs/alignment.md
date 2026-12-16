@@ -109,6 +109,8 @@ Set `alignment.grpo_paged_cuda_graph: true` to capture paged TileLang decode on 
 
 For BF16 LoRA training, `trainer.parameter_precision: model` stores the frozen base in BF16 when `model.precision: bfloat16`. This avoids re-casting frozen FP32 matrices during replay. `peft.lora.parameter_precision: float32` keeps the trainable adapters in FP32.
 
+During BF16 graph decode, GRPO keeps transposed BF16 operands for FP32 LoRA adapters and copies the updated adapter values into those buffers after each optimizer step. The policy and optimizer continue to share the original FP32 parameters. The extra storage is two bytes per cached LoRA weight element.
+
 See the [GRPO KV cache benchmarks](experiments/grpo_kv_cache.md) for throughput and peak allocation.
 
 ### Multi-epoch replay (offline GRPO)

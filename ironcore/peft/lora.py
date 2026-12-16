@@ -2,7 +2,11 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+from __future__ import annotations
+
 import math
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 import torch
 from torch import nn
@@ -10,6 +14,20 @@ from torch.nn import functional as F
 
 from ironcore.config import LoRAConfig
 from ironcore.parallel.random import tensor_parallel_rng_fork
+
+_DECODE_LAYOUTS: ContextVar[dict[LoRALinear, tuple[torch.Tensor, torch.Tensor]] | None] = (
+    ContextVar("_DECODE_LAYOUTS", default=None)
+)
+
+
+@contextmanager
+def use_lora_decode_layouts(layouts: dict[LoRALinear, tuple[torch.Tensor, torch.Tensor]]):
+    """Bind pretransposed LoRA operands for rank-local graph capture."""
+    token = _DECODE_LAYOUTS.set(layouts)
+    try:
+        yield
+    finally:
+        _DECODE_LAYOUTS.reset(token)
 
 
 class LoRALinear(nn.Module):
@@ -100,9 +118,22 @@ class LoRALinear(nn.Module):
                 hidden = self.dropout(hidden)
         return hidden
 
+    def _forward_decode_layout(self, x: torch.Tensor) -> torch.Tensor | None:
+        if self.training or torch.is_grad_enabled() or torch.compiler.is_compiling():
+            return None
+        layouts = _DECODE_LAYOUTS.get()
+        if layouts is None or (operands := layouts.get(self)) is None:
+            return None
+        weight_a, weight_b = operands
+        return self.scaling * F.linear(F.linear(x, weight_a), weight_b)
+
     def forward_column(self, x: torch.Tensor, seed: int) -> torch.Tensor:
         """Split B's compute view; sum low-rank gradients before replicated A."""
         from ironcore.parallel.tensor_parallel import comm
+
+        decoded = self._forward_decode_layout(x)
+        if decoded is not None:
+            return decoded
 
         # Match nn.Linear's [output, input] operand layout. Algebraically
         # equivalent transposed GEMMs can choose different BF16 kernels.
@@ -114,6 +145,10 @@ class LoRALinear(nn.Module):
     def forward_row(self, x: torch.Tensor, seed: int) -> torch.Tensor:
         """Reduce partial low-rank activations before dropout and replicated B."""
         from ironcore.parallel.tensor_parallel import comm
+
+        decoded = self._forward_decode_layout(x)
+        if decoded is not None:
+            return decoded
 
         local_a = comm.scatter_input_to_model_parallel_workers(self.lora_A.T).T
         hidden = comm.reduce_inputs_from_model_parallel_workers(F.linear(x, local_a.T.contiguous()))

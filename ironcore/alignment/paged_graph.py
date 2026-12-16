@@ -17,6 +17,7 @@ from ironcore.layers.paged_attention import (
     tilelang_paged_decode_backend,
 )
 from ironcore.layers.positional_embedding.rotary import RotaryPositionalEmbedding
+from ironcore.peft.lora import LoRALinear, use_lora_decode_layouts
 from ironcore.utils import profile_context
 
 
@@ -29,6 +30,8 @@ class PagedRolloutGraph:
         self.graph = None
         self._capture_key = None
         self._unavailable = False
+        self._lora_layouts: dict[LoRALinear, tuple[torch.Tensor, torch.Tensor]] = {}
+        self._lora_versions: tuple[int, ...] = ()
 
     @staticmethod
     def supports(policy: torch.nn.Module, device: torch.device) -> bool:
@@ -69,6 +72,38 @@ class PagedRolloutGraph:
         self._input_ids = None
         self._sequence_ids = None
         self._logits = None
+        self._lora_layouts.clear()
+        self._lora_versions = ()
+
+    def _adapter_versions(self) -> tuple[int, ...]:
+        return tuple(
+            parameter._version
+            for adapter in self._lora_layouts
+            for parameter in (adapter.lora_A, adapter.lora_B)
+        )
+
+    def _prepare_lora_layouts(self, enabled: bool, dtype: torch.dtype) -> None:
+        self._lora_layouts.clear()
+        if enabled and dtype == torch.bfloat16:
+            for adapter in self.policy.modules():
+                if not isinstance(adapter, LoRALinear):
+                    continue
+                parameters = (adapter.lora_A, adapter.lora_B)
+                if all(p.dtype == torch.float32 and not p.is_inference() for p in parameters):
+                    a, b = parameters
+                    self._lora_layouts[adapter] = (
+                        torch.empty(a.T.shape, device=a.device, dtype=dtype),
+                        torch.empty(b.T.shape, device=b.device, dtype=dtype),
+                    )
+        self.refresh_lora_layouts()
+
+    @torch.no_grad()
+    def refresh_lora_layouts(self) -> None:
+        """Update only the graph's BF16 operands after the policy optimizer runs."""
+        for adapter, (weight_a, weight_b) in self._lora_layouts.items():
+            weight_a.copy_(adapter.lora_A.T)
+            weight_b.copy_(adapter.lora_B.T)
+        self._lora_versions = self._adapter_versions()
 
     def prepare(self, sequence_ids: torch.Tensor, end_positions: list[int]) -> bool:
         cache = self.cache
@@ -96,8 +131,11 @@ class PagedRolloutGraph:
             self._input_ids = sequence_ids.new_empty((sequence_ids.numel(), 1))
             self._sequence_ids = sequence_ids.clone()
             self._autocast = autocast
+            self._prepare_lora_layouts(*autocast)
         else:
             self._sequence_ids.copy_(sequence_ids)
+            if self._adapter_versions() != self._lora_versions:
+                self.refresh_lora_layouts()
         return True
 
     def decode(self, tokens: torch.Tensor) -> torch.Tensor | None:
@@ -110,9 +148,12 @@ class PagedRolloutGraph:
 
     def _forward(self) -> torch.Tensor:
         enabled, dtype = self._autocast
-        # Cast trainable FP32 weights inside capture so replay sees updates to
-        # the original parameters instead of stale autocast copies.
-        with torch.autocast("cuda", dtype=dtype, enabled=enabled, cache_enabled=False):
+        # Cache only explicitly refreshed LoRA operands. Other FP32 parameters
+        # must still be cast inside capture so replay sees in-place updates.
+        with (
+            use_lora_decode_layouts(self._lora_layouts),
+            torch.autocast("cuda", dtype=dtype, enabled=enabled, cache_enabled=False),
+        ):
             return self.policy(
                 self._input_ids,
                 seq_id=self._sequence_ids,

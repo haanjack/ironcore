@@ -107,6 +107,8 @@ TileLang의 단일 토큰 디코드는 16토큰 페이지, 헤드 차원 64 또�
 
 `model.precision: bfloat16`인 LoRA 학습에서 `trainer.parameter_precision: model`을 설정하면 frozen base를 BF16으로 저장해 replay 중 FP32 weight를 매번 cast하는 비용을 줄입니다. `peft.lora.parameter_precision: float32`를 설정하면 학습 대상 adapter는 FP32로 유지됩니다.
 
+BF16 graph decode에서는 FP32 LoRA의 transpose layout을 BF16 buffer에 보관하고, optimizer step 직후 해당 buffer에 새 값을 복사합니다. Policy와 optimizer는 기존 FP32 parameter를 공유합니다. 추가 메모리는 buffer에 들어가는 LoRA weight 원소당 2바이트입니다.
+
 처리량과 피크 메모리는 [GRPO KV 캐시 벤치마크](../experiments/grpo_kv_cache.md)를 참고하세요.
 
 ### 멀티 에폭 리플레이 (오프라인 GRPO)

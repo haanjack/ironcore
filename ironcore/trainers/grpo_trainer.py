@@ -493,12 +493,6 @@ class GRPOTrainer(BaseTrainer):
         finally:
             cache.release()
 
-    def _finalize_process(self, destroy_process_group: bool = True):
-        if self._paged_rollout_graph is not None:
-            self._paged_rollout_graph.close()
-            self._paged_rollout_graph = None
-        super()._finalize_process(destroy_process_group)
-
     def train_step(self, step: int) -> tuple[float, float, float]:
         """GRPO training step.
 
@@ -831,8 +825,10 @@ class GRPOTrainer(BaseTrainer):
         return super()._compute_grad_and_param_norms(step)
 
     def _optimizer_step(self) -> None:
-        """Perform optimizer step with gradient scaling."""
+        """Update the policy and refresh any cached graph operands in place."""
         super()._optimizer_step()
+        if self._paged_rollout_graph is not None:
+            self._paged_rollout_graph.refresh_lora_layouts()
 
     def _log_grpo_metrics(
         self, step: int, metrics: dict, rewards: torch.Tensor, advantages: torch.Tensor
@@ -999,6 +995,9 @@ class GRPOTrainer(BaseTrainer):
             self.model.train(was_training)
 
     def _finalize_process(self, destroy_process_group: bool = True):
+        if self._paged_rollout_graph is not None:
+            self._paged_rollout_graph.close()
+            self._paged_rollout_graph = None
         if self.reward_worker is not None:
             self.reward_worker.shutdown()
             self.reward_worker = None
