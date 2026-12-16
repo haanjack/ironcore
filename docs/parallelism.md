@@ -193,8 +193,7 @@ The default leaves the existing attention dispatch in place. On the standard
 native path, sequences longer than the configured block size use chunked SDPA
 and single-token paged decode follows its existing path. This option controls
 attention within a model forward. It does not split and schedule prefill work
-across requests. Gemma 4 also accepts its existing `model.gemma4.attention_chunk_size`
-setting. The trainer setting takes precedence when both are supplied.
+across requests.
 
 ## Block-wise MLP
 

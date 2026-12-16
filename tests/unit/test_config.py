@@ -48,6 +48,23 @@ class TestTrainerConfig:
         )
 
 
+def test_gemma4_a4b_experiment_loads_the_common_attention_chunk_size():
+    from tests.fixtures.config_fixtures import create_small_test_config
+
+    from ironcore.config import _load_config_from_yaml
+    from ironcore.config.config_blockwise import validate_attention_chunk_size
+
+    config = create_small_test_config()
+    args = SimpleNamespace(config_path="configs/experiments/gemma4-26b-a4b.yaml")
+    _load_config_from_yaml(config, args)
+
+    assert config.model.is_gemma4
+    assert config.model.name == "gemma4-26b-a4b"
+    assert config.trainer.attention_chunk_size == 128
+    assert not hasattr(config.model.gemma4, "attention_chunk_size")
+    validate_attention_chunk_size(config)
+
+
 class TestAlignmentConfig:
     """Regression tests for AlignmentConfig fields."""
 

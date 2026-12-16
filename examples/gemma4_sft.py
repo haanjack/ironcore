@@ -590,7 +590,6 @@ def main() -> None:
     model_config = model_config_from_gemma4(json.loads((checkpoint / "config.json").read_text()))
     model_config.max_seq_len = args.sequence_length
     model_config.vocab_name_or_path = str(tokenizer_path)
-    model_config.gemma4.attention_chunk_size = args.attention_chunk
     model_config.moe.expert_backend = "grouped"
     model_config.moe.blockwise_backend = "triton"
     model_config.moe.grouped_token_budget = args.grouped_budget
@@ -652,6 +651,7 @@ def main() -> None:
             eval_batch_size=1,
             recompute_linear_ce=True,
             loss_chunk_size=128,
+            attention_chunk_size=args.attention_chunk,
             mlp_chunk_size=args.mlp_chunk,
             log_interval=1,
         ),

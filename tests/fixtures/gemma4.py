@@ -74,7 +74,7 @@ def gemma4_pair(
     config.parallel.world_size = tp_size * cp_size
     if cp_size > 1:
         config.trainer.context_parallel_backend = "sdpa"
-        config.model.gemma4.attention_chunk_size = 2
+        config.trainer.attention_chunk_size = 2
         config.data.task_type = "sft"
         config.data.sft_packing = False
     config.data.vocab_size = 32

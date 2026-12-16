@@ -17,7 +17,6 @@ import torch
 import torch.distributed as dist
 import torch.nn.functional as F
 
-from ironcore.config.config_blockwise import get_attention_chunk_size
 from ironcore.language_model import LanguageModel
 from ironcore.layers.kv_cache import KVCacheManager
 from ironcore.parallel import parallel_states
@@ -263,7 +262,7 @@ def _prefill_rollout(model, prompt_ids, padding_mask=None, **kwargs):
     policy = getattr(model, "module", model)
     chunk_size = None
     if isinstance(policy, LanguageModel):
-        chunk_size = get_attention_chunk_size(policy.config)
+        chunk_size = policy.config.trainer.attention_chunk_size
         if not policy.training:
             kwargs["last_token_logits"] = True
     if padding_mask is not None:

@@ -31,9 +31,9 @@ def test_a4b_rejects_non_native_router_options(monkeypatch, option, value):
 
 
 @pytest.mark.parametrize("backend", ["loop", "grouped"])
-@pytest.mark.parametrize("chunk_setting", ["unchunked", "common", "legacy"])
+@pytest.mark.parametrize("chunk_size", [None, 2])
 def test_a4b_bounded_execution_matches_reference_logits_and_gradients(
-    monkeypatch, backend, chunk_setting
+    monkeypatch, backend, chunk_size
 ):
     from ironcore.checkpointing.weight_mapping import Architecture, WeightMapper
 
@@ -43,8 +43,7 @@ def test_a4b_bounded_execution_matches_reference_logits_and_gradients(
     config.model.moe.grouped_token_budget = 5
     config.model.moe.blockwise_backend = "scheduled" if backend == "grouped" else "torch"
     config.trainer.mlp_chunk_size = 2 if backend == "grouped" else None
-    config.trainer.attention_chunk_size = 2 if chunk_setting == "common" else None
-    config.model.gemma4.attention_chunk_size = 2 if chunk_setting == "legacy" else None
+    config.trainer.attention_chunk_size = chunk_size
     tokens = torch.tensor([[2, 3, 4, 5, 6, 7], [2, 8, 9, 10, 11, 12]])
     actual, _ = native(tokens)
     expected = reference(tokens, use_cache=False).logits
@@ -139,12 +138,12 @@ def test_a4b_flop_estimate_counts_stored_experts_and_bounded_attention(monkeypat
     calculator = MFUCalculator.from_config(config.model, 32)
     assert calculator.get_num_parameters() == sum(p.numel() for p in native.parameters())
     unbounded = calculator.compute_tflops(1, 32, 1)
-    config.model.gemma4.attention_chunk_size = 2
-    bounded = calculator.compute_tflops(1, 32, 1)
+    chunked = MFUCalculator.from_config(config.model, 32, attention_chunk_size=2)
+    bounded = chunked.compute_tflops(1, 32, 1)
     assert 0 < bounded < unbounded
     config.model.moe.num_experts_per_token = 1
     assert calculator.get_num_parameters() == sum(p.numel() for p in native.parameters())
-    assert calculator.compute_tflops(1, 32, 1) < bounded
+    assert chunked.compute_tflops(1, 32, 1) < bounded
 
 
 def test_unpacked_sample_loss_weights_answers_equally_and_handles_empty_batch(monkeypatch):

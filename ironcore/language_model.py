@@ -11,7 +11,6 @@ import torch.nn.functional as F
 
 from ironcore import get_tokenizer
 from ironcore.config import MainConfig
-from ironcore.config.config_blockwise import get_attention_chunk_size
 from ironcore.layers import BaseModule, LanguageModelEmbedding
 from ironcore.layers.layernorm import RmsNorm, get_norm
 from ironcore.layers.paged_attention import (
@@ -36,7 +35,10 @@ class LanguageModel(BaseModule):
     ):
         super().__init__(config)
 
-        from ironcore.config.config_blockwise import validate_blockwise_mlp
+        from ironcore.config.config_blockwise import (
+            validate_attention_chunk_size,
+            validate_blockwise_mlp,
+        )
         from ironcore.config.config_context_parallel import validate_context_parallel
         from ironcore.config.config_gemma4 import validate_gemma4_runtime
         from ironcore.config.config_granitemoe import validate_granitemoe_runtime
@@ -44,7 +46,7 @@ class LanguageModel(BaseModule):
         validate_gemma4_runtime(config)
         validate_granitemoe_runtime(config)
         validate_blockwise_mlp(config)
-        get_attention_chunk_size(config)
+        validate_attention_chunk_size(config)
         validate_context_parallel(config)
         if (
             config.trainer.context_parallel_size
@@ -694,7 +696,7 @@ class LanguageModel(BaseModule):
             )
 
         # Chunked functional-cache forwards construct causality per query block.
-        chunk_size = get_attention_chunk_size(self.config) if use_cache and seq_len > 1 else None
+        chunk_size = self.config.trainer.attention_chunk_size
         chunked_cache = (
             use_cache
             and not isinstance(cache_position, torch.Tensor)

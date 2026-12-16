@@ -14,7 +14,6 @@ except ImportError:
 from einops import rearrange
 
 from ironcore.config import MainConfig
-from ironcore.config.config_blockwise import get_attention_chunk_size
 from ironcore.layers.chunked_attention import chunked_sdpa
 from ironcore.layers.kv_cache_utils import expand_for_gqa
 from ironcore.layers.module import BaseModule
@@ -53,7 +52,7 @@ class Attention(BaseModule):
             from ironcore.layers.context_parallel_attention import ContextParallelAttention
 
             self.context_attention = ContextParallelAttention(
-                config.trainer.context_parallel_backend, get_attention_chunk_size(config)
+                config.trainer.context_parallel_backend, config.trainer.attention_chunk_size
             )
 
     def _attention(

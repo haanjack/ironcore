@@ -1,0 +1,4 @@
+# Gemma 4 A4B experiment attention settings.
+model: gemma4-26b-a4b
+trainer:
+  attention_chunk_size: 128

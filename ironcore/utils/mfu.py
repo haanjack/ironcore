@@ -164,7 +164,7 @@ class MFUCalculator:
             model = self._gemma4_model
             gemma = model.gemma4
             attention_work = 0
-            chunk_size = self._attention_chunk_size or gemma.attention_chunk_size
+            chunk_size = self._attention_chunk_size
             for i, kind in enumerate(gemma.layer_types):
                 area = seq_len**2
                 if chunk_size:
