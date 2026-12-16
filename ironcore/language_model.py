@@ -215,6 +215,12 @@ class LanguageModel(BaseModule):
                 "Reserved-page decode requires single-token TileLang decode"
             )
 
+        decode_slots = None
+        if reserved_decode:
+            prepared = bkv.prepare_decode_slots(seq_id)
+            if prepared is not None:
+                cache_position, decode_slots = prepared
+
         # Determine cache position
         # For batched paged decode, use per-sequence positions from block cache
         if cache_position is None:
@@ -296,6 +302,8 @@ class LanguageModel(BaseModule):
             x.requires_grad_(True)
 
         model_kwargs = {"input_ids": input_ids} if self.config.model.is_gemma4 else {}
+        if decode_slots is not None:
+            model_kwargs["decode_slots"] = decode_slots
         if cp_active and self.config.model.moe.use_moe:
             from ironcore.parallel import parallel_states as ps
 

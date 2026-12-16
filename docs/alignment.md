@@ -115,6 +115,8 @@ On Qwen2, supported rank-32 Q/K/V and gate/up adapters share packed BF16 decode 
 
 When Triton is available, BF16 paged decode fuses RoPE for Q and K. Qwen2 also fuses attention residual addition with RMSNorm and runs the other decode RMSNorms through the same kernel. The kernels preserve eager BF16 rounding and the FP32 reduction order used by CUDA RMSNorm.
 
+On NVIDIA CUDA with Triton, reserved paged decode resolves the physical KV slot once per sequence in each decode step. Each layer writes its K and V tensors to those slots in a single kernel. The BF16 SwiGLU path fuses SiLU and the gate/up multiply while preserving the eager intermediate rounding.
+
 See the [GRPO KV cache benchmarks](experiments/grpo_kv_cache.md) for throughput and peak allocation.
 
 ### Multi-epoch replay (offline GRPO)

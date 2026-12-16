@@ -9,6 +9,7 @@ import torch
 try:
     import triton
     import triton.language as tl
+    from triton.language.extra.cuda import libdevice
 except ImportError:
     triton = None
 
@@ -111,6 +112,41 @@ if triton is not None:
         inv_rms = tl.rsqrt(tl.div_rn(total, channels) + epsilon)
         weight = tl.load(weight_ptr + col, col < channels, 0).to(tl.float32)
         tl.store(output_ptr + offset, (value * inv_rms) * weight, col < channels)
+
+    @triton.jit
+    def _swiglu(input_ptr, output_ptr, width: tl.constexpr, block: tl.constexpr):
+        row = tl.program_id(0)
+        col = tl.program_id(1) * block + tl.arange(0, block)
+        valid = col < width
+        gate = tl.load(input_ptr + row * 2 * width + col, valid, 0).to(tl.float32)
+        up = tl.load(input_ptr + row * 2 * width + width + col, valid, 0).to(tl.float32)
+        # Eager SiLU stores a BF16 intermediate before multiplying by up.
+        silu = tl.div_rn(gate, 1.0 + libdevice.exp(-gate)).to(tl.bfloat16).to(tl.float32)
+        tl.store(output_ptr + row * width + col, silu * up, valid)
+
+
+def try_fused_decode_swiglu(x: torch.Tensor) -> torch.Tensor | None:
+    """Apply SiLU and multiply in one launch with eager BF16 rounding."""
+    if (
+        triton is None
+        or not x.is_cuda
+        or torch.version.hip is not None
+        or torch.is_grad_enabled()
+        or x.dtype != torch.bfloat16
+        or x.ndim != 3
+        or x.size(1) != 1
+        or not x.is_contiguous()
+        or x.numel() == 0
+        or x.size(-1) % 2
+    ):
+        return None
+    width = x.size(-1) // 2
+    output = torch.empty((*x.shape[:-1], width), device=x.device, dtype=x.dtype)
+    block = 256
+    _swiglu[(x.size(0), triton.cdiv(width, block))](
+        x, output, width, block, num_warps=4, enable_fp_fusion=False
+    )
+    return output
 
 
 def try_fused_decode_rope(query, key, positions, sin, cos):

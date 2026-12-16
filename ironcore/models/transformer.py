@@ -182,6 +182,7 @@ class TransformerLayer(BaseModule):
         block_kv_cache_manager=None,
         seq_id=None,
         moe_token_mask=None,
+        decode_slots=None,
     ):
         # Activation spilling path uses custom autograd.Function that
         # spills inputs to host during forward and restores during backward,
@@ -297,7 +298,12 @@ class TransformerLayer(BaseModule):
             if seq_len == 1:
                 if is_batched:
                     decode_seq_ids = block_kv_cache_manager.write_decode_batched(
-                        self.layer_idx, seq_id, key, value, preallocated=reserved_decode
+                        self.layer_idx,
+                        seq_id,
+                        key,
+                        value,
+                        preallocated=reserved_decode,
+                        decode_slots=decode_slots,
                     )
                 else:
                     block_kv_cache_manager.write_decode(self.layer_idx, seq_id, key, value)
@@ -384,11 +390,12 @@ class TransformerLayer(BaseModule):
         else:
             norm_input = residual + attention_output
             norm_output = self.post_attn_layernorm(norm_input)
-        mlp_output = (
-            self.mlp(norm_output, token_mask=moe_token_mask)
-            if self.config.model.moe.use_moe
-            else self.mlp(norm_output)
-        )
+        if self.config.model.moe.use_moe:
+            mlp_output = self.mlp(norm_output, token_mask=moe_token_mask)
+        elif reserved_decode:
+            mlp_output = self.mlp(norm_output, paged_decode=True)
+        else:
+            mlp_output = self.mlp(norm_output)
         if self.config.model.is_granitemoe:
             mlp_output = mlp_output * self.config.model.granitemoe.residual_multiplier
         output = norm_input + mlp_output
@@ -410,6 +417,7 @@ class TransformerLayer(BaseModule):
         block_kv_cache_manager=None,
         seq_id=None,
         moe_token_mask=None,
+        decode_slots=None,
     ):
         return self.custom_forward(
             hidden_states,
@@ -423,6 +431,7 @@ class TransformerLayer(BaseModule):
             block_kv_cache_manager=block_kv_cache_manager,
             seq_id=seq_id,
             moe_token_mask=moe_token_mask,
+            decode_slots=decode_slots,
         )
 
     def _checkpoint_forward_with_aux(self, *args: Any) -> tuple[torch.Tensor, torch.Tensor]:
@@ -499,6 +508,7 @@ class TransformerModel(BaseModule):
         seq_id=None,
         input_ids=None,
         moe_token_mask=None,
+        decode_slots=None,
     ):
         if self.config.model.is_gemma4:
             if kv_cache_manager is not None or block_kv_cache_manager is not None:
@@ -619,6 +629,7 @@ class TransformerModel(BaseModule):
                     block_kv_cache_manager=block_kv_cache_manager,
                     seq_id=seq_id,
                     moe_token_mask=moe_token_mask,
+                    decode_slots=decode_slots,
                 )
 
             # Weight streaming: mark layer as done (weights stay for backward)

@@ -93,6 +93,8 @@ class MLP(ParallelMLP):
         self,
         x: torch.Tensor,
         async_communication: bool = False,
+        *,
+        paged_decode: bool = False,
     ) -> Union[torch.Tensor, tuple[torch.Tensor, dist.Work]]:
         """Forward pass through MLP.
 
@@ -115,14 +117,19 @@ class MLP(ParallelMLP):
                 self.config.trainer.mlp_chunk_size,
                 training=self.training,
             )
-        return self._forward_block(x, async_communication)
+        return self._forward_block(x, async_communication, paged_decode=paged_decode)
 
     def _forward_block(
-        self, x: torch.Tensor, async_communication: bool = False
+        self, x: torch.Tensor, async_communication: bool = False, *, paged_decode: bool = False
     ) -> Union[torch.Tensor, tuple[torch.Tensor, dist.Work]]:
         """Run dense or LoRA projections on one token block."""
         x = self.up_proj(x)
-        x = self.activation(x)
+        fused = None
+        if paged_decode and self.config.model.activation_type == "swiglu":
+            from ironcore.layers.decode_fusion import try_fused_decode_swiglu
+
+            fused = try_fused_decode_swiglu(x)
+        x = fused if fused is not None else self.activation(x)
         if async_communication:
             return self.down_proj(x, async_communication=True)
 
