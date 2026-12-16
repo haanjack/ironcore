@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="GSM8K에서 IronCore는 정답률 50.11%, veRL은 50.72%를 기록했습니다. Gradient checkpointing을 양쪽 모두 끈 속도 비교에서 IronCore의 처리량은 veRL의 1.63배였습니다.">
+        <meta name="description" content="GSM8K에서 IronCore는 정답률 50.11%, veRL은 50.72%를 기록했습니다. Gradient checkpointing을 양쪽 모두 끈 속도 비교에서 IronCore의 처리량은 veRL의 1.27배였습니다.">
       
       
       
@@ -862,7 +862,7 @@
 <p>IronCore 자체 엔진에서는 학습과 rollout이 같은 policy를 참조합니다. BF16 base는 고정하고 FP32 LoRA를 학습합니다. Decode에 필요한 BF16 LoRA buffer는 GPU에 미리 할당해 두고 optimizer update 직후 같은 주소에 새 값을 씁니다. Policy와 buffer의 주소를 고정해 update 후에도 같은 CUDA Graph를 재사용했습니다.</p>
 <p>24개 layer에서 Q/K/V와 gate/up의 LoRA 연산을 각각 묶어 총 48개 group을 구성했습니다. Paged decode 경로에는 RoPE와 residual·RMSNorm 연산을 결합한 kernel을 적용했습니다. 다음 rollout에서는 갱신된 policy로 새 prompt의 KV를 계산해 기존에 할당한 page에 기록합니다.</p>
 <h2 id="rtx-3090">RTX 3090 두 장에서 측정한 학습 속도<a class="headerlink" href="#rtx-3090" title="이 섹션의 링크">&para;</a></h2>
-<p>IronCore 자체 엔진은 초당 유효 응답 token 2,075개, veRL과 vLLM 조합은 1,271개를 처리했습니다. 이 구성에서 IronCore의 처리량은 veRL의 <strong>1.63배</strong>였고 step당 시간은 <strong>39.8%</strong> 짧았습니다.</p>
+<p>RTX 3090 두 장에서 양쪽 모두 DDP를 사용해 같은 구간을 비교했습니다. IronCore는 초당 유효 응답 token 2,133개, veRL은 1,678개를 처리했습니다. IronCore의 처리량은 veRL의 <strong>1.27배</strong>였고 step당 시간은 <strong>26.7%</strong> 짧았습니다.</p>
 <table>
 <thead>
 <tr>
@@ -874,28 +874,28 @@
 <tbody>
 <tr>
 <td>Rollout</td>
-<td style="text-align: right;">2.47초</td>
-<td style="text-align: right;">3.52초</td>
+<td style="text-align: right;">2.20초</td>
+<td style="text-align: right;">3.12초</td>
 </tr>
 <tr>
 <td>채점과 update 등</td>
-<td style="text-align: right;">1.75초</td>
-<td style="text-align: right;">3.48초</td>
+<td style="text-align: right;">1.60초</td>
+<td style="text-align: right;">2.06초</td>
 </tr>
 <tr>
 <td>전체 step</td>
-<td style="text-align: right;">4.22초</td>
-<td style="text-align: right;">7.01초</td>
+<td style="text-align: right;">3.80초</td>
+<td style="text-align: right;">5.18초</td>
 </tr>
 <tr>
 <td>응답당 평균 token 수</td>
-<td style="text-align: right;">273.6</td>
-<td style="text-align: right;">278.3</td>
+<td style="text-align: right;">253.4</td>
+<td style="text-align: right;">271.8</td>
 </tr>
 <tr>
 <td>초당 유효 응답 token</td>
-<td style="text-align: right;">2,075</td>
-<td style="text-align: right;">1,271</td>
+<td style="text-align: right;">2,133</td>
+<td style="text-align: right;">1,678</td>
 </tr>
 </tbody>
 </table>
@@ -913,13 +913,18 @@
 <tbody>
 <tr>
 <td>학습 병렬화</td>
-<td>DP 2</td>
-<td>FSDP 2 GPU</td>
+<td>DDP, GPU 두 장</td>
+<td>DDP, GPU 두 장</td>
 </tr>
 <tr>
 <td>Rollout</td>
 <td>자체 엔진, TP 1</td>
 <td>vLLM 0.34.0, TP 1</td>
+</tr>
+<tr>
+<td>학습기 버전</td>
+<td>IronCore 0.1.0 (<code>4f70742b</code>, clamp 패치 적용)</td>
+<td>veRL 0.10.0.dev (<code>769b3e60</code>, DDP 어댑터 적용)</td>
 </tr>
 <tr>
 <td>Rollout precision</td>
@@ -933,8 +938,13 @@
 </tr>
 <tr>
 <td>KV cache</td>
-<td>Paged, block 16 tokens</td>
-<td>Prefix caching, chunked prefill</td>
+<td>Paged</td>
+<td>Paged</td>
+</tr>
+<tr>
+<td>Chunked prefill</td>
+<td>사용하지 않음</td>
+<td>사용</td>
 </tr>
 <tr>
 <td>CUDA Graph</td>
@@ -948,8 +958,9 @@
 </tr>
 </tbody>
 </table>
+<p>veRL actor는 이 측정을 위해 PyTorch DDP로 연결한 구성입니다. 두 엔진 모두 paged KV cache를 사용합니다. vLLM은 chunked prefill로 긴 prompt를 나눠 처리하고 다른 요청의 decode와 같은 batch에 넣을 수 있습니다. 이번 GRPO rollout처럼 배치의 prompt를 모두 prefill한 뒤 응답을 함께 생성하는 방식에서는 prefill과 decode를 섞어 실행하는 이점을 얻기 어렵습니다. IronCore의 Gemma 4 경로에서는 긴 context의 attention을 <code>attention_chunk_size</code>로 나눠 attention 중간값의 메모리 사용량을 줄일 수 있습니다.</p>
 <p>두 구성 모두 Qwen2.5-0.5B-Instruct의 Q/K/V/O와 gate/up/down에 rank 32, alpha 64인 LoRA를 적용했습니다. 최대 context는 1,280 tokens, 출력 상한은 1,024 tokens입니다. Temperature와 top-p는 1.0으로 맞추고 top-k는 껐습니다. 응답은 EOS에서 끝납니다.</p>
-<p>Warmup을 마친 뒤 양쪽 모두 6~25 step 구간을 측정했습니다. 두 GPU에서 생성한 유효 응답 token 수를 해당 구간의 step 시간 합계로 나눴습니다. 각 step은 rollout 시작부터 갱신한 policy가 준비될 때까지입니다. Padding, 모델 로딩, checkpoint 저장, 평가는 집계에서 제외했습니다. <a href="../assets/grpo-shared-results.json">Batch, 메모리, CUDA Graph 세부 설정</a></p>
+<p>Warmup을 마친 뒤 양쪽 모두 6~15 step 구간을 측정했습니다. 두 GPU에서 생성한 유효 응답 token 수를 해당 구간의 step 시간 합계로 나눴습니다. 각 step은 rollout 시작부터 갱신한 policy가 준비될 때까지입니다. Padding, 모델 로딩, checkpoint 저장, 평가는 집계에서 제외했습니다. <a href="../assets/grpo-shared-results.json">Batch, 메모리, CUDA Graph 세부 설정</a></p>
 <h2 id="_2">실험 기록<a class="headerlink" href="#_2" title="이 섹션의 링크">&para;</a></h2>
 <ul>
 <li><a href="../assets/grpo-shared-results.json">실험별 설정과 검산 결과 JSON</a></li>

@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="IronCore reached 50.11% accuracy on GSM8K and veRL reached 50.72%. In a separate benchmark with gradient checkpointing off for both trainers, IronCore delivered 1.63 times the throughput of veRL.">
+        <meta name="description" content="IronCore reached 50.11% accuracy on GSM8K and veRL reached 50.72%. In a separate benchmark with gradient checkpointing off for both trainers, IronCore delivered 1.27 times the throughput of veRL.">
       
       
       
@@ -862,7 +862,7 @@
 <p>In IronCore’s native engine, training and rollout reference the same policy. The BF16 base stays frozen while AdamW updates the FP32 LoRA weights. After each update, IronCore writes the new values into preallocated BF16 buffers for decoding. The policy and buffer addresses stayed fixed, so the engine could reuse the same CUDA Graph after each update.</p>
 <p>Each of the 24 layers groups the LoRA operations for Q/K/V and for gate/up, giving 48 groups. Paged decoding uses fused kernels for RoPE and residual addition with RMSNorm. The next rollout computes fresh KV entries for the new prompts with the updated policy and writes them to the reserved pages.</p>
 <h2 id="training-throughput-on-two-rtx-3090s">Training throughput on two RTX 3090s<a class="headerlink" href="#training-throughput-on-two-rtx-3090s" title="Permanent link">&para;</a></h2>
-<p>IronCore's native engine processed 2,075 response tokens per second. veRL with vLLM processed 1,271. In this configuration, IronCore delivered <strong>1.63 times the throughput</strong> and took <strong>39.8% less time per update</strong>.</p>
+<p>Both trainers used DDP across two RTX 3090s. Over the same measurement window, IronCore processed 2,133 non-padding response tokens per second and veRL processed 1,678. IronCore delivered <strong>1.27 times the throughput</strong> and took <strong>26.7% less time per update</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -874,28 +874,28 @@
 <tbody>
 <tr>
 <td>Rollout</td>
-<td style="text-align: right;">2.47 s</td>
-<td style="text-align: right;">3.52 s</td>
+<td style="text-align: right;">2.20 s</td>
+<td style="text-align: right;">3.12 s</td>
 </tr>
 <tr>
 <td>Scoring, update and other work</td>
-<td style="text-align: right;">1.75 s</td>
-<td style="text-align: right;">3.48 s</td>
+<td style="text-align: right;">1.60 s</td>
+<td style="text-align: right;">2.06 s</td>
 </tr>
 <tr>
 <td>Full update</td>
-<td style="text-align: right;">4.22 s</td>
-<td style="text-align: right;">7.01 s</td>
+<td style="text-align: right;">3.80 s</td>
+<td style="text-align: right;">5.18 s</td>
 </tr>
 <tr>
 <td>Tokens per response</td>
-<td style="text-align: right;">273.6</td>
-<td style="text-align: right;">278.3</td>
+<td style="text-align: right;">253.4</td>
+<td style="text-align: right;">271.8</td>
 </tr>
 <tr>
 <td>Response tokens per second</td>
-<td style="text-align: right;">2,075</td>
-<td style="text-align: right;">1,271</td>
+<td style="text-align: right;">2,133</td>
+<td style="text-align: right;">1,678</td>
 </tr>
 </tbody>
 </table>
@@ -913,13 +913,18 @@
 <tbody>
 <tr>
 <td>Training</td>
-<td>DP across 2 GPUs</td>
-<td>FSDP across 2 GPUs</td>
+<td>DDP across 2 GPUs</td>
+<td>DDP across 2 GPUs</td>
 </tr>
 <tr>
 <td>Rollout</td>
 <td>Native engine, TP 1</td>
 <td>vLLM 0.34.0, TP 1</td>
+</tr>
+<tr>
+<td>Trainer version</td>
+<td>IronCore 0.1.0 (<code>4f70742b</code>, with clamp patch)</td>
+<td>veRL 0.10.0.dev (<code>769b3e60</code>, with DDP adapter)</td>
 </tr>
 <tr>
 <td>Rollout precision</td>
@@ -933,8 +938,13 @@
 </tr>
 <tr>
 <td>KV cache</td>
-<td>Paged, 16 tokens per block</td>
-<td>Prefix caching, chunked prefill</td>
+<td>Paged</td>
+<td>Paged</td>
+</tr>
+<tr>
+<td>Chunked prefill</td>
+<td>Off</td>
+<td>On</td>
 </tr>
 <tr>
 <td>CUDA Graph</td>
@@ -948,8 +958,9 @@
 </tr>
 </tbody>
 </table>
+<p>For this benchmark, the veRL actor used a local PyTorch DDP adapter. Both engines use a paged KV cache. With chunked prefill, vLLM can split long prompts and batch those chunks with decode work from other requests. A GRPO rollout like this one prefills the prompt batch before generating responses together, leaving little opportunity to overlap the two phases. IronCore's Gemma 4 path supports <code>attention_chunk_size</code> to cap attention intermediates for long contexts.</p>
 <p>Both trainers used Qwen2.5-0.5B-Instruct with rank-32 LoRA and alpha 64 on Q/K/V/O and gate/up/down. The context limit was 1,280 tokens, with up to 1,024 new tokens. Both used temperature 1.0 and top-p 1.0, disabled top-k and stopped each response at EOS.</p>
-<p>For updates 6 through 25 after warmup, we divided non-padding response tokens from both GPUs by the time from the start of rollout until the updated policy was ready. The timers excluded model loading, checkpoint writes and evaluation. <a href="../../../blog/assets/grpo-shared-results.json">Batch, memory and CUDA Graph settings</a></p>
+<p>For updates 6 through 15 after warmup, we divided non-padding response tokens from both GPUs by the time from the start of rollout until the updated policy was ready. The timers excluded model loading, checkpoint writes and evaluation. <a href="../../../blog/assets/grpo-shared-results.json">Batch, memory and CUDA Graph settings</a></p>
 <h2 id="experiment-records">Experiment records<a class="headerlink" href="#experiment-records" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../../../blog/assets/grpo-shared-results.json">Configurations and numerical checks, JSON</a></li>
