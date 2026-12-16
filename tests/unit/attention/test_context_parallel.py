@@ -37,21 +37,23 @@ def test_inplace_merge_matches_independent_online_softmax(dtype):
 
 
 @pytest.mark.parametrize("heads,kv", [(4, 4), (4, 2), (4, 1), (9, 3)])
-def test_reference_attention_value_and_gradient(monkeypatch, heads, kv):
+@pytest.mark.parametrize("chunk_size,rank", [(None, 0), (2, 0), (2, 1)])
+def test_reference_attention_value_and_gradient(monkeypatch, heads, kv, chunk_size, rank):
     monkeypatch.setattr(ps, "_CONTEXT_PARALLEL_WORLD_SIZE", 1)
+    monkeypatch.setattr(ps, "get_context_parallel_rank", lambda: rank)
     torch.manual_seed(91)
     q = torch.randn(2, 7, heads, 8, requires_grad=True)
-    k = torch.randn(2, 7, kv, 8, requires_grad=True)
+    k = torch.randn(2, 7 * (rank + 1), kv, 8, requires_grad=True)
     v = torch.randn_like(k, requires_grad=True)
     oracle_inputs = [t.detach().clone().requires_grad_() for t in (q, k, v)]
     oq, ok, ov = oracle_inputs
     ok, ov = (t.repeat_interleave(heads // kv, dim=2) for t in (ok, ov))
     scores = torch.einsum("bqhd,bkhd->bhqk", oq, ok) / 8**0.5
-    mask = torch.ones(7, 7, dtype=torch.bool).tril()
+    mask = torch.arange(k.size(1)) <= (rank * 7 + torch.arange(7))[:, None]
     oracle = torch.einsum(
         "bhqk,bkhd->bqhd", scores.masked_fill(~mask, -torch.inf).softmax(-1), ov
     ).flatten(2)
-    actual = ContextParallelAttention("sdpa")(q, k, v)
+    actual = ContextParallelAttention("sdpa", chunk_size)(q, k, v)
     gradient = torch.randn_like(actual)
     oracle.backward(gradient)
     actual.backward(gradient)

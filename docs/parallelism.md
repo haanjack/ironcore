@@ -176,6 +176,26 @@ on CPU/Gloo; four-GPU NCCL and multi-node performance are not yet established. C
 causal shards have unequal attention work, so CP2 does not imply a 2x speedup. Zigzag
 load balancing remains follow-up work. Block-wise MLP is described below.
 
+## Query-block attention
+
+```yaml
+trainer:
+  attention_chunk_size: 128
+```
+
+This option limits the query length in each SDPA call. Native causal attention,
+including Qwen-style models and Gemma 4, still attends to the valid key prefix or
+sliding window. Prefill keeps the full KV cache. Training recomputes attention
+blocks in backward to limit the memory for intermediates. Context parallelism
+supports the option with its SDPA backend.
+
+The default leaves the existing attention dispatch in place. On the standard
+native path, sequences longer than the configured block size use chunked SDPA
+and single-token paged decode follows its existing path. This option controls
+attention within a model forward. It does not split and schedule prefill work
+across requests. Gemma 4 also accepts its existing `model.gemma4.attention_chunk_size`
+setting. The trainer setting takes precedence when both are supplied.
+
 ## Block-wise MLP
 
 ```yaml

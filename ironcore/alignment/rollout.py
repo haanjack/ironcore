@@ -17,6 +17,7 @@ import torch
 import torch.distributed as dist
 import torch.nn.functional as F
 
+from ironcore.config.config_blockwise import get_attention_chunk_size
 from ironcore.language_model import LanguageModel
 from ironcore.layers.kv_cache import KVCacheManager
 from ironcore.parallel import parallel_states
@@ -242,20 +243,36 @@ def _sample_with_log_probs(logits, temperature, top_p, top_k, do_sample, tp_grou
     return tokens, _compute_token_log_probs_batched(filtered, tokens.squeeze(-1))
 
 
-def _left_padded_prefill_kwargs(mask: torch.Tensor) -> dict[str, torch.Tensor]:
-    width = mask.size(1)
+def _left_padded_prefill_kwargs(
+    mask: torch.Tensor, *, chunked_attention: bool = False
+) -> dict[str, torch.Tensor]:
+    attention_mask = mask[:, None, None, :]
+    if not chunked_attention:
+        width = mask.size(1)
+        attention_mask = (
+            attention_mask & torch.ones(width, width, device=mask.device, dtype=torch.bool).tril()
+        )
     return {
         "position_ids": (mask.long().cumsum(-1) - 1).clamp(min=0),
-        "attention_mask": mask[:, None, None, :]
-        & torch.ones(width, width, device=mask.device, dtype=torch.bool).tril(),
+        "attention_mask": attention_mask,
     }
 
 
-def _prefill_rollout(model, prompt_ids, **kwargs):
-    """Use the native inference projection without changing wrapper APIs."""
+def _prefill_rollout(model, prompt_ids, padding_mask=None, **kwargs):
+    """Preserve external policy APIs and configure native prefill."""
     policy = getattr(model, "module", model)
-    if isinstance(policy, LanguageModel) and not policy.training:
-        kwargs["last_token_logits"] = True
+    chunk_size = None
+    if isinstance(policy, LanguageModel):
+        chunk_size = get_attention_chunk_size(policy.config)
+        if not policy.training:
+            kwargs["last_token_logits"] = True
+    if padding_mask is not None:
+        kwargs.update(
+            _left_padded_prefill_kwargs(
+                padding_mask,
+                chunked_attention=chunk_size is not None and prompt_ids.size(1) > chunk_size,
+            )
+        )
     return model(prompt_ids, labels=None, use_cache=True, **kwargs)
 
 
@@ -309,12 +326,11 @@ def generate_rollouts_batched(
             raise ValueError("Preallocated rollout KV requires an eval-mode non-Gemma4 model")
         cache = KVCacheManager(config)
     padded = prompt_attention_mask is not None and not bool(prompt_attention_mask.all())
-    prefix_kwargs = {}
+    mask = None
     if padded:
         mask = prompt_attention_mask.to(device).bool()
         if (mask[:, 1:].int() < mask[:, :-1].int()).any() or (~mask[:, -1]).any():
             raise ValueError("Batched rollout requires nonempty, left-padded prompts")
-        prefix_kwargs = _left_padded_prefill_kwargs(mask)
     total_samples = B * G
 
     # Get TP group if applicable
@@ -331,7 +347,7 @@ def generate_rollouts_batched(
     # so an optimizer step cannot leave a reusable prefix from older weights.
     with profile_context("grpo_prefill"):
         prefill_logits, prefix_kv = _prefill_rollout(
-            model, prompt_ids, past_key_values=None, **prefix_kwargs
+            model, prompt_ids, padding_mask=mask, past_key_values=None
         )
     # prefill_logits: [B, 1, vocab] for the native inference path
     # prefix_kv: List of (key, value) per layer
@@ -596,8 +612,9 @@ def generate_rollouts_paged(
 
         # === Step 1: Prefill the batch and write only valid KV into pages ===
         with profile_context("grpo_paged_prefill"):
-            prefix_kwargs = _left_padded_prefill_kwargs(prompt_mask) if padded else {}
-            logits, prefix_kv = _prefill_rollout(model, prompt_ids, **prefix_kwargs)
+            logits, prefix_kv = _prefill_rollout(
+                model, prompt_ids, padding_mask=prompt_mask if padded else None
+            )
             prompt_seq_ids = list(range(B))
             allocated_seq_ids.extend(prompt_seq_ids)
             bkv.write_prefill_batched(prompt_seq_ids, true_lengths, prefix_kv)

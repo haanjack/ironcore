@@ -14,6 +14,8 @@ except ImportError:
 from einops import rearrange
 
 from ironcore.config import MainConfig
+from ironcore.config.config_blockwise import get_attention_chunk_size
+from ironcore.layers.chunked_attention import chunked_sdpa
 from ironcore.layers.kv_cache_utils import expand_for_gqa
 from ironcore.layers.module import BaseModule
 from ironcore.utils import get_model_dtype, profile_context
@@ -51,7 +53,7 @@ class Attention(BaseModule):
             from ironcore.layers.context_parallel_attention import ContextParallelAttention
 
             self.context_attention = ContextParallelAttention(
-                config.trainer.context_parallel_backend
+                config.trainer.context_parallel_backend, get_attention_chunk_size(config)
             )
 
     def _attention(
@@ -197,7 +199,25 @@ class Attention(BaseModule):
         seq_len_q = query.size(1)
         seq_len_kv = key.size(1)
 
-        if (
+        chunk_size = self.config.trainer.attention_chunk_size
+        if chunk_size is not None and seq_len_q > chunk_size:
+            # A key-only mask for cached prefill covers padding. Build the causal
+            # part block by block using the physical prefix length.
+            needs_causal_mask = (
+                attention_mask is None and seq_len_q == seq_len_kv and not use_cache
+            ) or (use_cache and (attention_mask is None or attention_mask.size(-2) == 1))
+            context_output = chunked_sdpa(
+                query,
+                key,
+                value,
+                chunk_size=chunk_size,
+                attention_mask=attention_mask.bool() if attention_mask is not None else None,
+                causal_offset=seq_len_kv - seq_len_q if needs_causal_mask else None,
+                scale=self.softmax_scale,
+                dropout_p=self.config.model.dropout_attn if self.training else 0.0,
+                recompute=self.training,
+            ).reshape(query.size(0), seq_len_q, -1)
+        elif (
             self.config.trainer.use_flash_attn
             and flash_attn_varlen_func is not None
             and attention_mask is None

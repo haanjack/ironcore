@@ -11,6 +11,7 @@ import torch.nn.functional as F
 
 from ironcore import get_tokenizer
 from ironcore.config import MainConfig
+from ironcore.config.config_blockwise import get_attention_chunk_size
 from ironcore.layers import BaseModule, LanguageModelEmbedding
 from ironcore.layers.layernorm import RmsNorm, get_norm
 from ironcore.layers.paged_attention import (
@@ -43,6 +44,7 @@ class LanguageModel(BaseModule):
         validate_gemma4_runtime(config)
         validate_granitemoe_runtime(config)
         validate_blockwise_mlp(config)
+        get_attention_chunk_size(config)
         validate_context_parallel(config)
         if (
             config.trainer.context_parallel_size
@@ -691,10 +693,22 @@ class LanguageModel(BaseModule):
                 .expand(att_mask_batch, seq_len)
             )
 
-        # Standard training / full prefill: Attention uses is_causal=True, no mask needed.
-        # Inference decode (use_cache or cache_position > 0): explicit mask required.
-        if defer_decode_mask or (
-            not use_cache and not isinstance(cache_position, torch.Tensor) and cache_position == 0
+        # Chunked functional-cache forwards construct causality per query block.
+        chunk_size = get_attention_chunk_size(self.config) if use_cache and seq_len > 1 else None
+        chunked_cache = (
+            use_cache
+            and not isinstance(cache_position, torch.Tensor)
+            and chunk_size is not None
+            and seq_len > chunk_size
+        )
+        if (
+            defer_decode_mask
+            or chunked_cache
+            or (
+                not use_cache
+                and not isinstance(cache_position, torch.Tensor)
+                and cache_position == 0
+            )
         ):
             attention_mask = None
         elif seq_len == 1 and not isinstance(cache_position, torch.Tensor) and cache_position > 0:

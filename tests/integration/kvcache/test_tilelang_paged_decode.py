@@ -131,6 +131,12 @@ def test_grpo_paged_decode_dispatch_and_fallback(monkeypatch):
         torch.testing.assert_close(
             reduced.old_token_log_probs, reference.old_token_log_probs, atol=0.003, rtol=0
         )
+        config.trainer.attention_chunk_size = 8
+        chunked = rollout("torch")
+        torch.testing.assert_close(chunked.response_ids, reduced.response_ids)
+        torch.testing.assert_close(
+            chunked.old_token_log_probs, reduced.old_token_log_probs, atol=0.003, rtol=0
+        )
         calls = []
 
         def verify_tilelang(*args):
@@ -152,7 +158,7 @@ def test_grpo_paged_decode_dispatch_and_fallback(monkeypatch):
         fallback = rollout("auto")
         torch.testing.assert_close(fallback.response_ids, reference.response_ids)
         torch.testing.assert_close(
-            fallback.old_token_log_probs, reduced.old_token_log_probs, atol=0, rtol=0
+            fallback.old_token_log_probs, chunked.old_token_log_probs, atol=0, rtol=0
         )
 
         config.model.kv_cache.paged_decode_backend = "torch"

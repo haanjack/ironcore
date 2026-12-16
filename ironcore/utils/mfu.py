@@ -53,9 +53,12 @@ class MFUCalculator:
         self.ffn_projections = ffn_projections
         self._result: MFUResult | None = None
         self._gemma4_model: ModelConfig | None = None
+        self._attention_chunk_size: int | None = None
 
     @classmethod
-    def from_config(cls, config: ModelConfig, vocab_size: int) -> MFUCalculator:
+    def from_config(
+        cls, config: ModelConfig, vocab_size: int, *, attention_chunk_size: int | None = None
+    ) -> MFUCalculator:
         """Create MFU calculator from ModelConfig."""
         calculator = cls(
             num_layers=config.num_layers,
@@ -70,6 +73,7 @@ class MFUCalculator:
         )
         if config.is_gemma4:
             calculator._gemma4_model = config
+            calculator._attention_chunk_size = attention_chunk_size
         return calculator
 
     def get_num_parameters(self) -> int:
@@ -160,12 +164,13 @@ class MFUCalculator:
             model = self._gemma4_model
             gemma = model.gemma4
             attention_work = 0
+            chunk_size = self._attention_chunk_size or gemma.attention_chunk_size
             for i, kind in enumerate(gemma.layer_types):
                 area = seq_len**2
-                if gemma.attention_chunk_size:
+                if chunk_size:
                     area = 0
-                    for start in range(0, seq_len, gemma.attention_chunk_size):
-                        end = min(seq_len, start + gemma.attention_chunk_size)
+                    for start in range(0, seq_len, chunk_size):
+                        end = min(seq_len, start + chunk_size)
                         lo = (
                             max(0, start - gemma.sliding_window + 1)
                             if kind == "sliding_attention"

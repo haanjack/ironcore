@@ -10,6 +10,7 @@ import torch.distributed as dist
 import torch.nn.functional as F
 from torch import nn
 
+from ironcore.layers.chunked_attention import chunked_sdpa
 from ironcore.parallel import parallel_states as ps
 from ironcore.parallel.context_parallel import gather_context_parallel
 
@@ -162,9 +163,10 @@ class _RingAttention(torch.autograd.Function):
 class ContextParallelAttention(nn.Module):
     """Compute local causal Q against the global sequence; only KV is communicated."""
 
-    def __init__(self, backend: str) -> None:
+    def __init__(self, backend: str, chunk_size: int | None = None) -> None:
         super().__init__()
         self.backend = backend
+        self.chunk_size = chunk_size
 
     def forward(self, query: torch.Tensor, key: torch.Tensor, value: torch.Tensor) -> torch.Tensor:
         if self.backend == "ring":
@@ -181,9 +183,18 @@ class ContextParallelAttention(nn.Module):
             key = gather_context_parallel(key, reduce_backward=True)
             value = gather_context_parallel(value, reduce_backward=True)
             length = query.size(1)
-            positions = ps.get_context_parallel_rank() * length + torch.arange(
-                length, device=query.device
-            )
+            offset = ps.get_context_parallel_rank() * length
+            if self.chunk_size is not None:
+                output = chunked_sdpa(
+                    query,
+                    key,
+                    value,
+                    chunk_size=self.chunk_size,
+                    causal_offset=offset,
+                    recompute=self.training,
+                )
+                return output.reshape(*output.shape[:2], -1)
+            positions = offset + torch.arange(length, device=query.device)
             mask = torch.arange(key.size(1), device=query.device)[None, :] <= positions[:, None]
             output = F.scaled_dot_product_attention(
                 query.transpose(1, 2),

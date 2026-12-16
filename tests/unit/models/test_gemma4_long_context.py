@@ -31,8 +31,10 @@ def test_a4b_rejects_non_native_router_options(monkeypatch, option, value):
 
 
 @pytest.mark.parametrize("backend", ["loop", "grouped"])
-@pytest.mark.parametrize("chunk", [None, 2])
-def test_a4b_bounded_execution_matches_reference_logits_and_gradients(monkeypatch, backend, chunk):
+@pytest.mark.parametrize("chunk_setting", ["unchunked", "common", "legacy"])
+def test_a4b_bounded_execution_matches_reference_logits_and_gradients(
+    monkeypatch, backend, chunk_setting
+):
     from ironcore.checkpointing.weight_mapping import Architecture, WeightMapper
 
     torch.manual_seed(42)
@@ -41,7 +43,8 @@ def test_a4b_bounded_execution_matches_reference_logits_and_gradients(monkeypatc
     config.model.moe.grouped_token_budget = 5
     config.model.moe.blockwise_backend = "scheduled" if backend == "grouped" else "torch"
     config.trainer.mlp_chunk_size = 2 if backend == "grouped" else None
-    config.model.gemma4.attention_chunk_size = chunk
+    config.trainer.attention_chunk_size = 2 if chunk_setting == "common" else None
+    config.model.gemma4.attention_chunk_size = 2 if chunk_setting == "legacy" else None
     tokens = torch.tensor([[2, 3, 4, 5, 6, 7], [2, 8, 9, 10, 11, 12]])
     actual, _ = native(tokens)
     expected = reference(tokens, use_cache=False).logits

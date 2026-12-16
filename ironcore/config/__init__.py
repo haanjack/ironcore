@@ -47,7 +47,7 @@ class MainConfig(BaseConfig):
 
 def _config_validation(config: MainConfig):
     """Validate arguments and update internal enum if necessary"""
-    from .config_blockwise import validate_blockwise_mlp
+    from .config_blockwise import get_attention_chunk_size, validate_blockwise_mlp
     from .config_context_parallel import validate_context_parallel
     from .config_gemma4 import validate_gemma4_runtime
     from .config_granitemoe import validate_granitemoe_runtime
@@ -55,6 +55,7 @@ def _config_validation(config: MainConfig):
     validate_gemma4_runtime(config)
     validate_granitemoe_runtime(config)
     validate_blockwise_mlp(config)
+    get_attention_chunk_size(config)
     validate_context_parallel(config)
     # train steps. Allow train_steps == 0 only in eval-only mode (eval datasets
     # present). This supports `ironcore evaluate`, which sets train_steps=0.
