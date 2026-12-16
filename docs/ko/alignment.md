@@ -111,7 +111,7 @@ BF16 graph decode에서는 FP32 LoRA의 transpose layout을 BF16 buffer에 보�
 
 Qwen2의 rank-32 Q/K/V와 gate/up adapter는 지원되는 구성에서 BF16 decode operand를 한 storage에 묶습니다. 각 adapter의 decode buffer는 이 storage의 slice입니다. Graph는 LoRA A projection을 묶고, LoRA B expansion부터 scaling과 base projection 출력 덧셈까지 한 kernel에서 처리합니다.
 
-Triton을 사용할 수 있는 BF16 paged decode는 Q와 K의 RoPE를 한 kernel에서 처리합니다. Qwen2는 attention residual 덧셈과 RMSNorm을 합치고, decode의 다른 RMSNorm에도 같은 kernel을 사용합니다. 기존 eager의 BF16 반올림과 CUDA RMSNorm의 FP32 reduction 순서를 유지합니다.
+Triton을 사용할 수 있는 BF16 paged decode는 Q와 K의 RoPE를 한 kernel에서 처리합니다. Qwen2는 attention residual 덧셈과 RMSNorm을 합치고, decode의 다른 RMSNorm에도 같은 kernel을 사용합니다. 기존 eager의 BF16 반올림과 CUDA RMSNorm의 FP32 reduction 순서를 유지합니다. Qwen2의 projection 입력은 RMSNorm이 FP32 계산을 마친 뒤 BF16으로 바로 저장하므로 base와 LoRA가 같은 activation을 재사용합니다.
 
 NVIDIA CUDA에서 Triton을 사용할 수 있으면 reserved paged decode는 스텝마다 각 sequence의 physical KV slot을 한 번 계산합니다. 각 layer는 K와 V를 해당 slot에 한 kernel로 기록합니다. BF16 SwiGLU는 eager의 중간 반올림을 유지하면서 SiLU와 gate/up 곱셈을 한 kernel로 처리합니다.
 

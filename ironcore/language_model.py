@@ -334,7 +334,9 @@ class LanguageModel(BaseModule):
             new_key_values = None
 
         if reserved_decode and isinstance(self.output_layernorm, RmsNorm):
-            _, lm_output = self.output_layernorm.forward_paged_decode(lm_output)
+            _, lm_output = self.output_layernorm.forward_paged_decode(
+                lm_output, bf16_output=labels is None
+            )
         else:
             lm_output = self.output_layernorm(lm_output)
 

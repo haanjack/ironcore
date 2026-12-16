@@ -205,8 +205,8 @@ def try_fused_decode_rope(query, key, positions, sin, cos):
     return query_out, key_out
 
 
-def try_fused_decode_rms_norm(x, weight, epsilon, addend=None):
-    """Apply autocast RMSNorm, optionally storing the rounded residual sum."""
+def try_fused_decode_rms_norm(x, weight, epsilon, addend=None, *, bf16_output=False):
+    """Compute RMSNorm in FP32 and optionally round at the projection input."""
     if (
         triton is None
         or not x.is_cuda
@@ -237,7 +237,7 @@ def try_fused_decode_rms_norm(x, weight, epsilon, addend=None):
         return None
     channels = x.size(-1)
     residual = torch.empty_like(x) if addend is not None else x
-    output = torch.empty_like(x, dtype=torch.float32)
+    output = torch.empty_like(x, dtype=torch.bfloat16 if bf16_output else torch.float32)
     _add_rms_norm[(x.numel() // channels,)](
         x,
         addend if addend is not None else x,

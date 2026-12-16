@@ -113,7 +113,7 @@ During BF16 graph decode, GRPO keeps transposed BF16 operands for FP32 LoRA adap
 
 On Qwen2, supported rank-32 Q/K/V and gate/up adapters share packed BF16 decode operands. Each original adapter's decode buffer is a slice of that storage. The graph groups the LoRA A projections and fuses the LoRA B expansion, scaling, and accumulation into each base projection output.
 
-When Triton is available, BF16 paged decode fuses RoPE for Q and K. Qwen2 also fuses attention residual addition with RMSNorm and runs the other decode RMSNorms through the same kernel. The kernels preserve eager BF16 rounding and the FP32 reduction order used by CUDA RMSNorm.
+When Triton is available, BF16 paged decode fuses RoPE for Q and K. Qwen2 also fuses attention residual addition with RMSNorm and runs the other decode RMSNorms through the same kernel. The kernels preserve eager BF16 rounding and the FP32 reduction order used by CUDA RMSNorm. For Qwen2 projection inputs, the RMSNorm kernel writes BF16 directly after the FP32 calculation so the base and LoRA projections can reuse the same rounded activation.
 
 On NVIDIA CUDA with Triton, reserved paged decode resolves the physical KV slot once per sequence in each decode step. Each layer writes its K and V tensors to those slots in a single kernel. The BF16 SwiGLU path fuses SiLU and the gate/up multiply while preserving the eager intermediate rounding.
 

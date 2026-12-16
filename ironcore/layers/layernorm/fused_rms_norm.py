@@ -39,12 +39,14 @@ class RmsNorm(BaseModule):
             return self.layernorm.weight * values.to(x.dtype)
         return self.layernorm(x)
 
-    def forward_paged_decode(self, x, addend=None):
+    def forward_paged_decode(self, x, addend=None, *, bf16_output=False):
         """Return the residual stream and its normalization for Qwen2 decode."""
         if self.config.model.hf_model_type == "qwen2":
             from ironcore.layers.decode_fusion import try_fused_decode_rms_norm
 
-            fused = try_fused_decode_rms_norm(x, self.layernorm.weight, self.layernorm.eps, addend)
+            fused = try_fused_decode_rms_norm(
+                x, self.layernorm.weight, self.layernorm.eps, addend, bf16_output=bf16_output
+            )
             if fused is not None:
                 return fused
         residual = x + addend if addend is not None else x

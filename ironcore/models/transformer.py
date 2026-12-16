@@ -244,7 +244,9 @@ class TransformerLayer(BaseModule):
         reserved_decode = isinstance(seq_id, torch.Tensor) and seq_id.ndim == 1
 
         if reserved_decode and isinstance(self.input_layernorm, RmsNorm):
-            _, norm_output = self.input_layernorm.forward_paged_decode(hidden_states)
+            _, norm_output = self.input_layernorm.forward_paged_decode(
+                hidden_states, bf16_output=True
+            )
         else:
             norm_output = self.input_layernorm(hidden_states)
 
@@ -385,7 +387,7 @@ class TransformerLayer(BaseModule):
             attention_output = attention_output * self.config.model.granitemoe.residual_multiplier
         if reserved_decode and isinstance(self.post_attn_layernorm, RmsNorm):
             norm_input, norm_output = self.post_attn_layernorm.forward_paged_decode(
-                residual, attention_output
+                residual, attention_output, bf16_output=not self.config.model.moe.use_moe
             )
         else:
             norm_input = residual + attention_output

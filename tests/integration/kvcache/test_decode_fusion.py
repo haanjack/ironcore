@@ -43,8 +43,11 @@ def test_decode_rope_preserves_bf16_rounding_with_a_strided_key(cuda_generator, 
 
 @pytest.mark.parametrize("width", [896, 1536, 3584])
 @pytest.mark.parametrize("add_residual", [False, True])
+@pytest.mark.parametrize("bf16_output", [False, True])
 @torch.no_grad()
-def test_decode_rms_norm_matches_autocast_rounding(cuda_generator, width, add_residual):
+def test_decode_rms_norm_matches_autocast_rounding(
+    cuda_generator, width, add_residual, bf16_output
+):
     options = {"device": "cuda", "dtype": torch.bfloat16, "generator": cuda_generator}
     x = torch.randn((16, 1, width), **options)
     weight = torch.randn((width,), **options)
@@ -52,11 +55,12 @@ def test_decode_rms_norm_matches_autocast_rounding(cuda_generator, width, add_re
     with torch.autocast("cuda", dtype=torch.bfloat16):
         original_residual = x + addend if addend is not None else x
         original_norm = F.rms_norm(original_residual, (width,), weight, 1e-6)
-        result = try_fused_decode_rms_norm(x, weight, 1e-6, addend)
+        result = try_fused_decode_rms_norm(x, weight, 1e-6, addend, bf16_output=bf16_output)
     assert result is not None
     actual_residual, actual_norm = result
+    expected_norm = original_norm.to(torch.bfloat16) if bf16_output else original_norm
     torch.testing.assert_close(actual_residual, original_residual, atol=0, rtol=0)
-    torch.testing.assert_close(actual_norm, original_norm, atol=0, rtol=0)
+    torch.testing.assert_close(actual_norm, expected_norm, atol=0, rtol=0)
 
 
 @torch.no_grad()
