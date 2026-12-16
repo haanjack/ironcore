@@ -17,6 +17,7 @@ import torch
 import torch.distributed as dist
 import torch.nn.functional as F
 
+from ironcore.language_model import LanguageModel
 from ironcore.layers.kv_cache import KVCacheManager
 from ironcore.parallel import parallel_states
 from ironcore.utils import profile_context
@@ -250,6 +251,14 @@ def _left_padded_prefill_kwargs(mask: torch.Tensor) -> dict[str, torch.Tensor]:
     }
 
 
+def _prefill_rollout(model, prompt_ids, **kwargs):
+    """Use the native inference projection without changing wrapper APIs."""
+    policy = getattr(model, "module", model)
+    if isinstance(policy, LanguageModel) and not policy.training:
+        kwargs["last_token_logits"] = True
+    return model(prompt_ids, labels=None, use_cache=True, **kwargs)
+
+
 @torch.no_grad()
 def generate_rollouts_batched(
     model: torch.nn.Module,
@@ -321,10 +330,10 @@ def generate_rollouts_batched(
     # The cache is local to this call. Always prefill from the live policy,
     # so an optimizer step cannot leave a reusable prefix from older weights.
     with profile_context("grpo_prefill"):
-        prefill_logits, prefix_kv = model.forward(
-            prompt_ids, labels=None, use_cache=True, past_key_values=None, **prefix_kwargs
+        prefill_logits, prefix_kv = _prefill_rollout(
+            model, prompt_ids, past_key_values=None, **prefix_kwargs
         )
-    # prefill_logits: [B, prompt_len, vocab]
+    # prefill_logits: [B, 1, vocab] for the native inference path
     # prefix_kv: List of (key, value) per layer
     #   key: [B, prompt_len, num_heads, head_dim]
 
@@ -588,7 +597,7 @@ def generate_rollouts_paged(
         # === Step 1: Prefill the batch and write only valid KV into pages ===
         with profile_context("grpo_paged_prefill"):
             prefix_kwargs = _left_padded_prefill_kwargs(prompt_mask) if padded else {}
-            logits, prefix_kv = model(prompt_ids, labels=None, use_cache=True, **prefix_kwargs)
+            logits, prefix_kv = _prefill_rollout(model, prompt_ids, **prefix_kwargs)
             prompt_seq_ids = list(range(B))
             allocated_seq_ids.extend(prompt_seq_ids)
             bkv.write_prefill_batched(prompt_seq_ids, true_lengths, prefix_kv)

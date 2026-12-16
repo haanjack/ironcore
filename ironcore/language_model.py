@@ -142,9 +142,13 @@ class LanguageModel(BaseModule):
         pixel_values=None,
         *,
         kv_cache_manager=None,
+        last_token_logits: bool = False,
     ):
-        """
-        Forward pass through language model.
+        """Forward pass through the language model.
+
+        In eval mode, last_token_logits limits the output projection to the
+        final input position and keeps its sequence dimension. The transformer
+        still processes the entire input and returns the full KV cache.
         """
         input_ids = input_ids.to(self.device, non_blocking=True)
         if labels is not None:
@@ -179,6 +183,10 @@ class LanguageModel(BaseModule):
             )
 
         inference_only = not self.training and not torch.is_grad_enabled()
+        if last_token_logits and (not inference_only or labels is not None or cp_active):
+            raise ValueError(
+                "Last-token logits require inference without labels or context parallelism"
+            )
         if kv_cache_manager is not None and not inference_only:
             raise ValueError("A rollout KV cache requires eval mode with gradients disabled")
         if kv_cache_manager is None and not self.training:
@@ -332,6 +340,9 @@ class LanguageModel(BaseModule):
         else:
             lm_output = model_out
             new_key_values = None
+
+        if last_token_logits:
+            lm_output = lm_output[:, -1:, :].contiguous()
 
         if reserved_decode and isinstance(self.output_layernorm, RmsNorm):
             _, lm_output = self.output_layernorm.forward_paged_decode(

@@ -107,7 +107,30 @@ def test_grpo_paged_decode_dispatch_and_fallback(monkeypatch):
                 model, ids, 2, [{}, {}], max_new_tokens=4, do_sample=False, prompt_lengths=lengths
             )
 
-        reference = rollout("torch")
+        original_forward = model.forward
+        projection_lengths = []
+
+        def record_projection(_module, inputs):
+            projection_lengths.append(inputs[0].size(1))
+
+        def full_logits_forward(*args, **kwargs):
+            kwargs.pop("last_token_logits", None)
+            return original_forward(*args, **kwargs)
+
+        with monkeypatch.context() as full_logits:
+            full_logits.setattr(model, "forward", full_logits_forward)
+            reference = rollout("torch")
+
+        handle = model.output_layernorm.register_forward_pre_hook(record_projection)
+        try:
+            reduced = rollout("torch")
+        finally:
+            handle.remove()
+        assert projection_lengths[0] == 1
+        torch.testing.assert_close(reduced.response_ids, reference.response_ids)
+        torch.testing.assert_close(
+            reduced.old_token_log_probs, reference.old_token_log_probs, atol=0.003, rtol=0
+        )
         calls = []
 
         def verify_tilelang(*args):
@@ -129,7 +152,7 @@ def test_grpo_paged_decode_dispatch_and_fallback(monkeypatch):
         fallback = rollout("auto")
         torch.testing.assert_close(fallback.response_ids, reference.response_ids)
         torch.testing.assert_close(
-            fallback.old_token_log_probs, reference.old_token_log_probs, atol=0, rtol=0
+            fallback.old_token_log_probs, reduced.old_token_log_probs, atol=0, rtol=0
         )
 
         config.model.kv_cache.paged_decode_backend = "torch"
