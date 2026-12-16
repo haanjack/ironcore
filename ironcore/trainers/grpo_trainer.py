@@ -493,6 +493,19 @@ class GRPOTrainer(BaseTrainer):
         finally:
             cache.release()
 
+    def _decode_rollout_responses(self, rollout: RolloutBuffer) -> list[str]:
+        if rollout.response_lengths is None:
+            return self._tokenizer.batch_decode(rollout.response_ids, skip_special_tokens=True)
+
+        # Batched decode can continue writing tokens for rows that already emitted EOS.
+        responses = [
+            ids[:length]
+            for ids, length in zip(
+                rollout.response_ids.tolist(), rollout.response_lengths.tolist(), strict=True
+            )
+        ]
+        return self._tokenizer.batch_decode(responses, skip_special_tokens=True)
+
     def train_step(self, step: int) -> tuple[float, float, float]:
         """GRPO training step.
 
@@ -568,9 +581,7 @@ class GRPOTrainer(BaseTrainer):
             raise RuntimeError("Reward worker not initialized. Call _post_checkpoint_load first.")
 
         prompts_text = self._tokenizer.batch_decode(prompt_ids, skip_special_tokens=True)
-        responses_text = self._tokenizer.batch_decode(
-            rollout.response_ids, skip_special_tokens=True
-        )
+        responses_text = self._decode_rollout_responses(rollout)
 
         # Store for metrics computation
         self._current_responses_text = responses_text
@@ -960,9 +971,7 @@ class GRPOTrainer(BaseTrainer):
                                 prompts=[
                                     p for p in prompts for _ in range(self.rollout_micro_group_size)
                                 ],
-                                completions=self._tokenizer.batch_decode(
-                                    rollout.response_ids, skip_special_tokens=True
-                                ),
+                                completions=self._decode_rollout_responses(rollout),
                                 metadata_list=rollout.metadata,
                             ).to(device)
                             totals += torch.stack(
