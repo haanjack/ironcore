@@ -117,7 +117,8 @@ The tuple cache retains the complete history of producer layers, including local
 layers; it reuses producer tensors across shared layers. The sliding mask bounds
 attention, but this SDPA path does not implement a sparse sliding-window kernel.
 Full-context configurations may therefore require substantial attention memory.
-Set `model.gemma4.attention_chunk_size` to bound score memory by query blocks:
+Set `trainer.attention_chunk_size` to bound attention score memory by query blocks.
+Existing configurations can use `model.gemma4.attention_chunk_size`.
 local blocks crop K/V to the sliding window, and global blocks crop to the causal
 prefix. Each block recomputes attention during backward. This supports 512-wide
 global heads through Torch SDPA without constructing a full sequence-square mask.

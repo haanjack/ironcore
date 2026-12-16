@@ -164,6 +164,26 @@ parallel:
 
 ---
 
+## Query 단위 attention
+
+```yaml
+trainer:
+  attention_chunk_size: 128
+```
+
+SDPA 호출당 query token 수를 제한합니다. Qwen 계열과 Gemma 4는 각 query
+block에서 유효한 key prefix 또는 sliding window를 봅니다. Prefill은
+전체 KV cache를 만들고, 학습에서는 backward 때 attention block을 다시
+계산해 중간 tensor의 메모리 사용량을 줄입니다. Context parallelism에서는
+SDPA backend와 함께 쓸 수 있습니다.
+
+기본값에서는 기존 attention 경로를 사용합니다. 일반 native 경로는
+설정값보다 긴 query에 chunked SDPA를 적용하고, 단일 token의 paged
+decode 경로는 그대로 사용합니다. 이 옵션은 model forward 안에서
+attention을 나눕니다. 요청 간 prefill을 분할해 스케줄링하는 기능과는
+별개입니다. 기존 Gemma 4 설정인 `model.gemma4.attention_chunk_size`도
+읽을 수 있습니다. 두 설정이 함께 있으면 trainer 설정을 사용합니다.
+
 ## 사용 예시
 
 ### 단일 GPU

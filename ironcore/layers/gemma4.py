@@ -15,9 +15,10 @@ import torch.nn.functional as F
 from torch import nn
 
 from ironcore.config import MainConfig
+from ironcore.config.config_blockwise import get_attention_chunk_size
 from ironcore.layers.blockwise import token_chunk_forward
+from ironcore.layers.chunked_attention import chunked_sdpa
 from ironcore.layers.module import BaseModule
-from ironcore.parallel.random import checkpoint_with_tensor_parallel_rng
 from ironcore.parallel.tensor_parallel import (
     ColumnParallelLinear,
     RowParallelLinear,
@@ -200,9 +201,21 @@ class Gemma4Attention(BaseModule):
 
             key = gather_context_parallel(key, reduce_backward=True)
             value = gather_context_parallel(value, reduce_backward=True)
-        if self.config.model.gemma4.attention_chunk_size is not None:
-            offset = position_ids[0, 0].item()
-            return self._tiled_attention(query, key, value, attention_mask, offset), kv
+        chunk_size = get_attention_chunk_size(self.config)
+        if chunk_size is not None:
+            attended = chunked_sdpa(
+                query,
+                key,
+                value,
+                chunk_size=chunk_size,
+                attention_mask=attention_mask,
+                causal_offset=position_ids[0, 0].item(),
+                sliding_window=self.sliding_window,
+                scale=1.0,
+                dropout_p=self.config.model.dropout_attn if self.training else 0.0,
+                recompute=self.training,
+            )
+            return self.o_proj(attended.reshape(batch, length, -1)), kv
         key_length = key.size(1)
         queries = torch.arange(key_length - length, key_length, device=query.device).unsqueeze(-1)
         keys = torch.arange(key_length, device=query.device).unsqueeze(0)
@@ -224,55 +237,6 @@ class Gemma4Attention(BaseModule):
         )
         attended = attended.transpose(1, 2).reshape(batch, length, -1)
         return self.o_proj(attended), kv
-
-    def _tiled_attention(
-        self,
-        query: torch.Tensor,
-        key: torch.Tensor,
-        value: torch.Tensor,
-        attention_mask: torch.Tensor | None,
-        offset: int,
-    ) -> torch.Tensor:
-        """Bound score memory for 512-dimensional global heads and local windows."""
-        length = query.size(1)
-        past = offset
-        chunk = self.config.model.gemma4.attention_chunk_size
-        outputs = []
-        for start in range(0, length, chunk):
-            end = min(length, start + chunk)
-            lo = max(0, past + start - self.sliding_window + 1) if self.sliding_window else 0
-            hi = past + end
-            mask = None if attention_mask is None else attention_mask[..., start:end, lo:hi]
-
-            def attend(q, k, v, mask, start=start, lo=lo):
-                positions = torch.arange(past + start, past + start + q.size(1), device=q.device)
-                keys = torch.arange(lo, lo + k.size(1), device=q.device)
-                allowed = keys[None] <= positions[:, None]
-                if self.sliding_window is not None:
-                    allowed = allowed & (keys[None] > positions[:, None] - self.sliding_window)
-                if mask is not None:
-                    allowed = allowed & mask
-                repeats = self.query_heads // self.kv_heads
-                k = k.transpose(1, 2).repeat_interleave(repeats, dim=1)
-                v = v.transpose(1, 2).repeat_interleave(repeats, dim=1)
-                return F.scaled_dot_product_attention(
-                    q.transpose(1, 2),
-                    k,
-                    v,
-                    attn_mask=allowed,
-                    dropout_p=self.config.model.dropout_attn if self.training else 0.0,
-                    scale=1.0,
-                ).transpose(1, 2)
-
-            args = query[:, start:end], key[:, lo:hi], value[:, lo:hi], mask
-            out = (
-                checkpoint_with_tensor_parallel_rng(attend, *args, use_reentrant=False)
-                if self.training and torch.is_grad_enabled()
-                else attend(*args)
-            )
-            outputs.append(out)
-        attended = torch.cat(outputs, dim=1).reshape(query.size(0), length, -1)
-        return self.o_proj(attended)
 
 
 class Gemma4MLP(BaseModule):

@@ -113,6 +113,14 @@ class TrainerConfig(BaseConfig):
         },
     )
 
+    attention_chunk_size: int | None = field(
+        default=None,
+        metadata={
+            "help": "Maximum query tokens per SDPA block. Backward recomputes block intermediates. "
+            "None keeps the existing attention backend."
+        },
+    )
+
     # Token-block feed-forward execution
     mlp_chunk_size: int | None = field(
         default=None,

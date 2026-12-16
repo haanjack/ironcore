@@ -319,6 +319,7 @@ class BaseTrainer(ABC):
             self.mfu_calculator = MFUCalculator.from_config(
                 self.config.model,
                 vocab_size=tokenizer.padded_vocab_size,
+                attention_chunk_size=self.config.trainer.attention_chunk_size,
             )
         except Exception as e:
             self.logger.debug(f"MFU calculator unavailable: {e}")

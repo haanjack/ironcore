@@ -1098,3 +1098,51 @@ if __name__ == "__main__":
         run_benchmarks()
     else:
         unittest.main(verbosity=2 if args.verbose else 1)
+
+
+@pytest.mark.parametrize("with_mask", [False, True])
+def test_chunked_attention_matches_gqa_output_and_gradients(with_mask):
+    """Bound each query block while retaining the full causal gradient."""
+    config = create_test_config(num_attention_heads=4, num_attention_groups=2, head_dim=8)
+    attention = Attention(config)
+    generator = torch.Generator().manual_seed(18)
+    query = torch.randn(2, 9, 4, 8, generator=generator, requires_grad=True)
+    key = torch.randn(2, 9, 2, 8, generator=generator, requires_grad=True)
+    value = torch.randn(2, 9, 2, 8, generator=generator, requires_grad=True)
+    mask = None
+    if with_mask:
+        positions = torch.arange(9)
+        mask = (positions[:, None] >= positions[None, :]) & (
+            positions[:, None] // 5 == positions[None, :] // 5
+        )
+
+    expected = attention(query, key, value, mask)
+    gradient = torch.randn(expected.shape, generator=generator)
+    expected_grad = torch.autograd.grad(expected, (query, key, value), gradient)
+    config.trainer.attention_chunk_size = 4
+    actual = attention(query, key, value, mask)
+    actual_grad = torch.autograd.grad(actual, (query, key, value), gradient)
+
+    torch.testing.assert_close(actual, expected, atol=1e-6, rtol=1e-5)
+    for observed, reference in zip(actual_grad, expected_grad, strict=True):
+        torch.testing.assert_close(observed, reference, atol=1e-6, rtol=1e-5)
+
+
+@torch.no_grad()
+def test_chunked_cached_attention_matches_causal_mask_and_preserves_kv():
+    config = create_test_config(num_attention_heads=4, num_attention_groups=2, head_dim=8)
+    attention = Attention(config).eval()
+    generator = torch.Generator().manual_seed(19)
+    query = torch.randn(2, 7, 4, 8, generator=generator)
+    key = torch.randn(2, 7, 2, 8, generator=generator)
+    value = torch.randn(2, 7, 2, 8, generator=generator)
+    past = tuple(torch.randn(2, 3, 2, 8, generator=generator) for _ in range(2))
+    padding = torch.ones(2, 1, 1, 10, dtype=torch.bool)
+    padding[0, ..., :4] = False
+    mask = padding & (torch.arange(10) <= torch.arange(3, 10)[:, None])
+    expected, expected_kv = attention(query, key, value, mask, use_cache=True, past_kv=past)
+    config.trainer.attention_chunk_size = 3
+    actual, actual_kv = attention(query, key, value, padding, use_cache=True, past_kv=past)
+    torch.testing.assert_close(actual, expected)
+    torch.testing.assert_close(actual_kv, expected_kv, atol=0, rtol=0)
+    assert actual[0, 0].count_nonzero() == 0
