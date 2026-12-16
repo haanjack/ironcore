@@ -183,6 +183,8 @@ alignment:
 | `alignment.grpo_use_paged_rollout` | `false` | Enable paged KV during GRPO generation. |
 | `alignment.grpo_paged_cuda_graph` | `false` | Replay native paged TileLang decode with CUDA Graph. |
 | `alignment.grpo_beta` | `0.1` | KL penalty coefficient |
+| `alignment.grpo_kl_log_ratio_clamp` | `10.0` | Symmetric bound on ref log-prob minus policy log-prob before exp. Must be positive and at most 88. |
+| `alignment.grpo_kl_k3_clamp` | `10.0` | Symmetric per-token K3 bound before masking and summing. Accepts a positive finite number or null. |
 | `alignment.grpo_eps` | `1e-8` | Advantage normalization ε |
 | `alignment.grpo_num_epochs` | `1` | Gradient epochs per rollout (>1 = offline replay) |
 | `alignment.grpo_clip_eps` | `0.2` | IS ratio clip range ε (0 = no clipping) |
@@ -193,3 +195,5 @@ alignment:
 | `alignment.generation.top_k` | `0` | Top-k cutoff (0 = disabled) |
 | `alignment.generation.do_sample` | `true` | Stochastic sampling (false = greedy) |
 | `alignment.reward_manager.*` | — | Reward function list and worker pool — see [reward_manager.md](reward_manager.md) |
+
+The trainer clamps the log ratio z, computes K3 = exp(z) − z − 1, then clamps each token’s K3. Outside either bound the token contributes zero KL gradient. To reproduce the previous IronCore settings, set `grpo_kl_log_ratio_clamp` to 6 and `grpo_kl_k3_clamp` to null. These bounds are independent of the PPO ratio clip `grpo_clip_eps`.

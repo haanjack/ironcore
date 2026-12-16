@@ -4,6 +4,7 @@
 
 """Alignment configuration for DPO, GRPO, and other alignment methods."""
 
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Union
@@ -128,6 +129,10 @@ class AlignmentConfig(BaseConfig):
     # None uses the rollout micro-batch size for backward compatibility.
     grpo_update_micro_batch_size: int | None = None
 
+    # Bound ref - policy before exp, then bound K3 per token before reduction.
+    grpo_kl_log_ratio_clamp: float = 10.0
+    grpo_kl_k3_clamp: float | None = 10.0
+
     def __post_init__(self):
         """Validate alignment configuration parameters."""
         if self.grpo_objective not in ("grpo", "gspo"):
@@ -172,11 +177,23 @@ class AlignmentConfig(BaseConfig):
                     f"grpo_rollout_micro_group_size ({self.grpo_rollout_micro_group_size})"
                 )
             self.validate_grpo_update_micro_batch_size()
+            self.validate_grpo_kl_clamps()
             if self.reward_manager is None:
                 raise ValueError("GRPO requires reward_manager configuration")
 
         if self.metrics_interval < 0:
             raise ValueError(f"metrics_interval must be >= 0, got {self.metrics_interval}")
+
+    def validate_grpo_kl_clamps(self):
+        # exp(89) overflows float32 even if its output is clamped later.
+        bound = self.grpo_kl_log_ratio_clamp
+        if type(bound) not in (float, int) or not 0 < bound <= 88:
+            raise ValueError("grpo_kl_log_ratio_clamp must be in (0, 88]")
+        cap = self.grpo_kl_k3_clamp
+        if cap is not None and (
+            type(cap) not in (float, int) or not math.isfinite(cap) or cap <= 0
+        ):
+            raise ValueError("grpo_kl_k3_clamp must be positive and finite or null")
 
     def validate_grpo_update_micro_batch_size(self):
         size = self.grpo_update_micro_batch_size

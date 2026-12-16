@@ -174,7 +174,7 @@ def test_alignment_adds_only_policy_auxiliary_loss_and_gradient(task):
     from types import SimpleNamespace
 
     from ironcore.alignment.rollout import _build_rollout_output
-    from ironcore.config.config_alignment import GenerationConfig
+    from ironcore.config.config_alignment import AlignmentConfig, GenerationConfig
     from ironcore.trainers import DPOTrainer, GRPOTrainer
 
     class AuxModel(torch.nn.Module):
@@ -200,7 +200,7 @@ def test_alignment_adds_only_policy_auxiliary_loss_and_gradient(task):
     trainer.model = model
     trainer.reference_model = reference
     trainer.config = SimpleNamespace(
-        alignment=SimpleNamespace(
+        alignment=AlignmentConfig(
             moe_aux_loss="include",
             grpo_objective=task if task in ("grpo", "gspo") else "gspo",
             generation=GenerationConfig(top_p=1.0),

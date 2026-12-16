@@ -60,6 +60,7 @@ class GRPOTrainer(BaseTrainer):
 
     def __init__(self, config, forward_step_func, loss_fn):
         config.alignment.validate_grpo_update_micro_batch_size()
+        config.alignment.validate_grpo_kl_clamps()
         super().__init__(config, forward_step_func, loss_fn)
 
         # GRPO hyperparameters
@@ -714,10 +715,12 @@ class GRPOTrainer(BaseTrainer):
             policy_logits, labels, response_mask
         )
 
-        # Compute approximate KL divergence using token-level log probs
-        # kl_divergence_approx: (policy_log_probs - ref_log_probs).sum(dim=-1)
         kl_per_seq = kl_divergence_approx(
-            policy_log_probs_token, ref_log_probs.to(device), response_mask
+            policy_log_probs_token,
+            ref_log_probs.to(device),
+            response_mask,
+            log_ratio_clamp=self.config.alignment.grpo_kl_log_ratio_clamp,
+            k3_clamp=self.config.alignment.grpo_kl_k3_clamp,
         )
         from ironcore.alignment.rollout import _filter_logits
 

@@ -43,26 +43,35 @@ def kl_divergence_approx(
     policy_log_probs: torch.Tensor,  # [batch, seq_len] - log probs of specific tokens
     ref_log_probs: torch.Tensor,  # [batch, seq_len] - log probs of same tokens
     mask: torch.Tensor | None = None,
+    *,
+    log_ratio_clamp: float = 10.0,
+    k3_clamp: float | None = 10.0,
 ) -> torch.Tensor:
     """Compute memory-efficient approximation of KL divergence.
 
     Uses the Schulman estimator: KL = exp(ref - policy) - (ref - policy) - 1.
     The unclipped estimator is non-negative and unbiased for tokens sampled
-    from the current policy. This implementation clamps the log ratio and
-    may receive off-policy/warped samples, so its practical estimate is biased.
+    from the current policy. Clamping either term introduces bias and
+    zeros the KL gradient outside the selected interval.
 
     Args:
         policy_log_probs: Log probs of response tokens from current policy [batch, seq_len]
         ref_log_probs: Log probs of response tokens from reference model [batch, seq_len]
         mask: Optional mask for response tokens [batch, seq_len]
+        log_ratio_clamp: Symmetric bound on ref - policy before exponentiation.
+        k3_clamp: Symmetric per-token K3 bound. None skips the output clamp.
 
     Returns:
         [batch] - Approximate KL divergence per sequence
     """
     # Schulman estimator: k3 = exp(log_q - log_p) - (log_q - log_p) - 1
-    # Clamp log_ratio to prevent exp overflow while preserving gradient direction
-    log_ratio = (ref_log_probs - policy_log_probs).clamp(-6.0, 6.0)
+    log_ratio = ref_log_probs - policy_log_probs
+    if log_ratio.dtype in (torch.float16, torch.bfloat16):
+        log_ratio = log_ratio.float()
+    log_ratio = log_ratio.clamp(-log_ratio_clamp, log_ratio_clamp)
     kl_per_token = torch.exp(log_ratio) - log_ratio - 1
+    if k3_clamp is not None:
+        kl_per_token = kl_per_token.clamp(-k3_clamp, k3_clamp)
 
     if mask is not None:
         kl_per_token = kl_per_token * mask.float()

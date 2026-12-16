@@ -288,9 +288,11 @@ def test_repeated_evaluation_restarts_finite_data_and_uses_valid_counts(monkeypa
         trainer.evaluate(3)
 
 
-def test_unwarped_grpo_bf16_gradient_matches_single_fp32_loss_graph():
+@pytest.mark.parametrize(("bound", "cap"), [(6.0, None), (10.0, 10.0), (20.0, 10.0), (2.0, 3.0)])
+def test_unwarped_grpo_bf16_gradient_matches_single_fp32_loss_graph(bound, cap):
     """Policy/KL gradients must combine before a single cast back to BF16."""
     from ironcore.alignment.buffer import RolloutBuffer
+    from ironcore.config.config_alignment import AlignmentConfig, GenerationConfig
     from ironcore.parallel import parallel_states
     from ironcore.trainers import GRPOTrainer
 
@@ -309,10 +311,13 @@ def test_unwarped_grpo_bf16_gradient_matches_single_fp32_loss_graph():
         trainer = object.__new__(GRPOTrainer)
         trainer.model = model
         trainer.config = SimpleNamespace(
-            alignment=SimpleNamespace(
+            alignment=AlignmentConfig(
+                method="grpo",
+                reward_manager={},
                 grpo_objective="grpo",
-                moe_aux_loss="include",
-                generation=SimpleNamespace(temperature=1.0, top_p=1.0, top_k=0),
+                grpo_kl_log_ratio_clamp=bound,
+                grpo_kl_k3_clamp=cap,
+                generation=GenerationConfig(top_p=1.0),
             )
         )
         trainer.beta, trainer.clip_eps, trainer.entropy_coef = 0.1, 0.2, 0.0
@@ -334,6 +339,8 @@ def test_unwarped_grpo_bf16_gradient_matches_single_fp32_loss_graph():
         selected_ids = labels.clamp(min=0).unsqueeze(-1)
         logp = model.logits.float().log_softmax(-1).gather(-1, selected_ids).squeeze(-1) * mask
         reference = logp.detach() + torch.randn_like(logp) * 0.7
+        # Exercise the output bound and both tails of the log-ratio bound.
+        reference[0, 1:4] = logp.detach()[0, 1:4] + torch.tensor([3.0, -7.0, -12.0])
         old = logp.detach() + torch.randn_like(logp) * 0.3
         rollout.old_token_log_probs = old[:, 1:5].clone()
         advantages = torch.tensor([1.0, -0.5, 0.75, -1.5])
@@ -349,8 +356,10 @@ def test_unwarped_grpo_bf16_gradient_matches_single_fp32_loss_graph():
         surrogate = torch.minimum(
             ratio * advantages[:, None], ratio.clamp(0.8, 1.2) * advantages[:, None]
         )
-        delta = (reference - token_logp).clamp(-6, 6)
+        delta = (reference - token_logp).clamp(-bound, bound)
         kl = delta.exp() - delta - 1
+        if cap is not None:
+            kl = kl.clamp(-cap, cap)
         expected = (((-surrogate + 0.1 * kl) * mask).sum(-1) / mask.sum(-1)).mean()
         (fp32_gradient,) = torch.autograd.grad(expected, fp32)
         torch.testing.assert_close(loss, expected, atol=1e-6, rtol=1e-5)

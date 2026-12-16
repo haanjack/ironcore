@@ -181,6 +181,8 @@ alignment:
 | `alignment.grpo_use_paged_rollout` | `false` | GRPO 생성에 paged KV 사용 |
 | `alignment.grpo_paged_cuda_graph` | `false` | Native paged TileLang decode에 CUDA Graph 사용 |
 | `alignment.grpo_beta` | `0.1` | KL 패널티 계수 |
+| `alignment.grpo_kl_log_ratio_clamp` | `10.0` | exp 계산 전 ref log-prob와 policy log-prob 차이의 절댓값을 제한합니다. 0보다 크고 88 이하여야 합니다. |
+| `alignment.grpo_kl_k3_clamp` | `10.0` | mask 적용과 합산에 앞서 token별 K3를 제한합니다. 양의 유한한 값이나 null을 사용합니다. |
 | `alignment.grpo_eps` | `1e-8` | 어드밴티지 정규화 ε |
 | `alignment.grpo_num_epochs` | `1` | 롤아웃당 그레이디언트 에폭 수 (>1 = 오프라인 리플레이) |
 | `alignment.grpo_clip_eps` | `0.2` | IS 비율 클리핑 범위 ε (0 = 클리핑 없음) |
@@ -191,3 +193,5 @@ alignment:
 | `alignment.generation.top_k` | `0` | Top-k 컷오프 (0 = 비활성화) |
 | `alignment.generation.do_sample` | `true` | 확률적 샘플링 (false = greedy) |
 | `alignment.reward_manager.*` | — | 보상 함수 목록 및 워커 풀 — [reward_manager.md](reward_manager.md) 참고 |
+
+먼저 log ratio인 z를 제한하고 K3 = exp(z) − z − 1을 계산한 다음 token별 K3를 제한합니다. 어느 한쪽이라도 범위를 벗어나면 해당 token의 KL gradient는 0이 됩니다. 기존 IronCore 동작을 재현하려면 `grpo_kl_log_ratio_clamp`를 6으로, `grpo_kl_k3_clamp`를 null로 설정합니다. 두 설정은 PPO의 `grpo_clip_eps`와 독립적입니다.
