@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="355" viewBox="0 0 720 355" role="img" lang="en"><title>Mean reward per 25 updates</title>
+<style>text{font-family:Inter,Arial,"Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect x="1" y="1" width="718" height="353" rx="16" fill="#fff" stroke="#dce5ed" stroke-width="2"/>
+<text x="26.00" y="43.00" fill="#102842" font-size="22" font-weight="700" text-anchor="start">Mean reward per 25 updates</text>
+<polyline points="420.00,36.00 452.00,36.00" fill="none" stroke="#08786b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="436.00" cy="36.00" r="5" fill="#08786b"/>
+<text x="462.00" y="42.00" fill="#08786b" font-size="19" font-weight="700" text-anchor="start">IronCore</text>
+<polyline points="573.00,36.00 605.00,36.00" fill="none" stroke="#365fb3" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<rect x="584.00" y="31.00" width="10.00" height="10.00" fill="#365fb3" rx="1"/>
+<text x="615.00" y="42.00" fill="#365fb3" font-size="19" font-weight="700" text-anchor="start">veRL</text>
+<polyline points="72.00,291.00 687.00,291.00" fill="none" stroke="#dce5ed" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="58.00" y="297.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="end">0.2</text>
+<polyline points="72.00,221.67 687.00,221.67" fill="none" stroke="#dce5ed" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="58.00" y="227.67" fill="#485f72" font-size="17" font-weight="500" text-anchor="end">0.3</text>
+<polyline points="72.00,152.33 687.00,152.33" fill="none" stroke="#dce5ed" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="58.00" y="158.33" fill="#485f72" font-size="17" font-weight="500" text-anchor="end">0.4</text>
+<polyline points="72.00,83.00 687.00,83.00" fill="none" stroke="#dce5ed" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="58.00" y="89.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="end">0.5</text>
+<text x="85.00" y="323.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="middle">25</text>
+<text x="179.11" y="323.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="middle">100</text>
+<text x="304.58" y="323.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="middle">200</text>
+<text x="430.05" y="323.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="middle">300</text>
+<text x="555.53" y="323.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="middle">400</text>
+<text x="681.00" y="323.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="middle">500</text>
+<polyline points="85.00,164.40 116.37,146.53 147.74,126.25 179.11,135.61 210.47,150.43 241.84,196.45 273.21,140.29 304.58,137.17 335.95,142.63 367.32,152.75 398.68,142.63 430.05,134.83 461.42,119.20 492.79,92.71 524.16,129.37 555.53,128.56 586.89,127.00 618.26,141.85 649.63,112.19 681.00,97.36" fill="none" stroke="#08786b" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="85.00" cy="164.40" r="4.4" fill="#08786b"/>
+<circle cx="116.37" cy="146.53" r="4.4" fill="#08786b"/>
+<circle cx="147.74" cy="126.25" r="4.4" fill="#08786b"/>
+<circle cx="179.11" cy="135.61" r="4.4" fill="#08786b"/>
+<circle cx="210.47" cy="150.43" r="4.4" fill="#08786b"/>
+<circle cx="241.84" cy="196.45" r="4.4" fill="#08786b"/>
+<circle cx="273.21" cy="140.29" r="4.4" fill="#08786b"/>
+<circle cx="304.58" cy="137.17" r="4.4" fill="#08786b"/>
+<circle cx="335.95" cy="142.63" r="4.4" fill="#08786b"/>
+<circle cx="367.32" cy="152.75" r="4.4" fill="#08786b"/>
+<circle cx="398.68" cy="142.63" r="4.4" fill="#08786b"/>
+<circle cx="430.05" cy="134.83" r="4.4" fill="#08786b"/>
+<circle cx="461.42" cy="119.20" r="4.4" fill="#08786b"/>
+<circle cx="492.79" cy="92.71" r="4.4" fill="#08786b"/>
+<circle cx="524.16" cy="129.37" r="4.4" fill="#08786b"/>
+<circle cx="555.53" cy="128.56" r="4.4" fill="#08786b"/>
+<circle cx="586.89" cy="127.00" r="4.4" fill="#08786b"/>
+<circle cx="618.26" cy="141.85" r="4.4" fill="#08786b"/>
+<circle cx="649.63" cy="112.19" r="4.4" fill="#08786b"/>
+<circle cx="681.00" cy="97.36" r="4.4" fill="#08786b"/>
+<polyline points="85.00,142.54 116.37,112.99 147.74,116.11 179.11,144.97 210.47,169.15 241.84,169.15 273.21,104.41 304.58,142.63 335.95,166.81 367.32,120.79 398.68,105.19 430.05,148.06 461.42,109.06 492.79,94.27 524.16,128.59 555.53,130.12 586.89,127.81 618.26,134.05 649.63,113.77 681.00,99.73" fill="none" stroke="#365fb3" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<rect x="80.60" y="138.14" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="111.97" y="108.59" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="143.34" y="111.71" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="174.71" y="140.57" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="206.07" y="164.75" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="237.44" y="164.75" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="268.81" y="100.01" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="300.18" y="138.23" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="331.55" y="162.41" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="362.92" y="116.39" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="394.28" y="100.79" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="425.65" y="143.66" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="457.02" y="104.66" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="488.39" y="89.87" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="519.76" y="124.19" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="551.13" y="125.72" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="582.49" y="123.41" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="613.86" y="129.65" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="645.23" y="109.37" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+<rect x="676.60" y="95.33" width="8.80" height="8.80" fill="#365fb3" rx="1"/>
+</svg>

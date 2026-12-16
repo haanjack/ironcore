@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="293" viewBox="0 0 720 293" role="img" lang="ko"><title>GSM8K test 정답률</title>
+<style>text{font-family:Inter,Arial,"Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect x="1" y="1" width="718" height="291" rx="16" fill="#fff" stroke="#dce5ed" stroke-width="2"/>
+<text x="26.00" y="42.00" fill="#102842" font-size="23" font-weight="700" text-anchor="start">GSM8K test 정답률</text>
+<text x="690.00" y="42.00" fill="#485f72" font-size="18" font-weight="500" text-anchor="end">전체 1,319문항</text>
+<text x="26.00" y="95.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">학습 전</text>
+<rect x="137.00" y="70.00" width="328.07" height="36.00" fill="#76879b" rx="4"/>
+<text x="475.07" y="95.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">45.56%</text>
+<text x="688.00" y="95.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="end">601 / 1,319</text>
+<text x="26.00" y="152.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">IronCore</text>
+<rect x="137.00" y="127.00" width="360.82" height="36.00" fill="#08786b" rx="4"/>
+<text x="507.82" y="152.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">50.11%</text>
+<text x="688.00" y="152.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="end">661 / 1,319</text>
+<text x="26.00" y="209.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">veRL</text>
+<rect x="137.00" y="184.00" width="365.19" height="36.00" fill="#365fb3" rx="4"/>
+<text x="512.19" y="209.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">50.72%</text>
+<text x="688.00" y="209.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="end">669 / 1,319</text>
+<polyline points="137.00,236.00 569.00,236.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<polyline points="137.00,236.00 137.00,243.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="137.00" y="267.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">0%</text>
+<polyline points="245.00,236.00 245.00,243.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="245.00" y="267.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">15%</text>
+<polyline points="353.00,236.00 353.00,243.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="353.00" y="267.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">30%</text>
+<polyline points="461.00,236.00 461.00,243.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="461.00" y="267.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">45%</text>
+<polyline points="569.00,236.00 569.00,243.00" fill="none" stroke="#aabcc9" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="569.00" y="267.00" fill="#485f72" font-size="16" font-weight="500" text-anchor="middle">60%</text>
+</svg>

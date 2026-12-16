@@ -16,7 +16,7 @@
         <link rel="prev" href="../">
       
       
-        <link rel="next" href="grpo-gsm8k-dp2/">
+        <link rel="next" href="grpo-shared-weights/">
       
       
         
@@ -307,6 +307,8 @@
       
         
       
+        
+      
     
     
     
@@ -359,6 +361,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="grpo-shared-weights/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared weights in GRPOTrainer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -509,6 +539,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#validating-ironcore-grpotrainer-on-two-rtx-3090s" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validating IronCore GRPOTrainer on two RTX 3090s
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#500-grpo-updates-on-two-rtx-3090s" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -583,6 +624,8 @@
 </div>
 <h1 id="research-notes">Research notes<a class="headerlink" href="#research-notes" title="Permanent link">&para;</a></h1>
 <div class="portfolio-posts">
+<h2 id="validating-ironcore-grpotrainer-on-two-rtx-3090s"><a href="grpo-shared-weights/">Validating IronCore GRPOTrainer on two RTX 3090s</a><a class="headerlink" href="#validating-ironcore-grpotrainer-on-two-rtx-3090s" title="Permanent link">&para;</a></h2>
+<p>After 500 updates with numeric reward, IronCore answered 661 GSM8K questions correctly and veRL answered 669. In a separate timing run, IronCore processed 2,054 response tokens per second, 1.70 times the throughput of veRL.</p>
 <h2 id="500-grpo-updates-on-two-rtx-3090s"><a href="grpo-gsm8k-dp2/">500 GRPO updates on two RTX 3090s</a><a class="headerlink" href="#500-grpo-updates-on-two-rtx-3090s" title="Permanent link">&para;</a></h2>
 <p>On all 1,319 GSM8K test questions, the baseline scored 45.56%, veRL 48.82%, and IronCore 48.45%.</p>
 <h2 id="ironcore-training-capacity-on-rtx-3090s-512k-context-and-26b-lora"><a href="rtx-3090-training-capacity/">IronCore training capacity on RTX 3090s — 512K context and 26B LoRA</a><a class="headerlink" href="#ironcore-training-capacity-on-rtx-3090s-512k-context-and-26b-lora" title="Permanent link">&para;</a></h2>

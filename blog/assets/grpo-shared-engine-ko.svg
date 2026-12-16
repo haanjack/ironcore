@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="486" viewBox="0 0 720 486" role="img" lang="ko"><title>한 GPU에서 한 번의 GRPO update가 진행되는 순서</title>
+<style>text{font-family:Inter,Arial,"Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect x="1" y="1" width="718" height="484" rx="16" fill="#fff" stroke="#dce5ed" stroke-width="2"/>
+<text x="26.00" y="40.00" fill="#102842" font-size="23" font-weight="700" text-anchor="start">한 GPU에서 한 번의 GRPO update가 진행되는 순서</text>
+<rect x="25.00" y="62.00" width="670.00" height="66.00" fill="#102842" rx="9"/>
+<text x="46.00" y="102.00" fill="#fff" font-size="21" font-weight="700" text-anchor="start">공유 policy</text>
+<text x="667.00" y="102.00" fill="#dbf5f0" font-size="20" font-weight="600" text-anchor="end">BF16 base   +   FP32 LoRA</text>
+<rect x="25.00" y="145.00" width="620.00" height="73.00" fill="#edf7f4" rx="9"/>
+<rect x="40.00" y="165.00" width="33.00" height="33.00" fill="#08786b" rx="8"/>
+<text x="56.00" y="188.00" fill="#fff" font-size="19" font-weight="700" text-anchor="middle">1</text>
+<text x="89.00" y="175.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">Rollout</text>
+<text x="89.00" y="200.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">2 prompts × 8개 응답</text>
+<polyline points="330.00,158.00 330.00,205.00" fill="none" stroke="#c7d8e0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="347.00" y="175.00" fill="#102842" font-size="17" font-weight="500" text-anchor="start">Paged KV에 새 prefix 기록</text>
+<text x="347.00" y="200.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">CUDA Graph replay</text>
+<polyline points="56.00,218.00 56.00,229.00" fill="none" stroke="#9dafbd" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="25.00" y="229.00" width="620.00" height="73.00" fill="#f0f4fa" rx="9"/>
+<rect x="40.00" y="249.00" width="33.00" height="33.00" fill="#365fb3" rx="8"/>
+<text x="56.00" y="272.00" fill="#fff" font-size="19" font-weight="700" text-anchor="middle">2</text>
+<text x="89.00" y="259.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">Reward와 advantage</text>
+<text x="89.00" y="284.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">응답 16개 채점</text>
+<polyline points="330.00,242.00 330.00,289.00" fill="none" stroke="#c7d8e0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="347.00" y="259.00" fill="#102842" font-size="17" font-weight="500" text-anchor="start">prompt별로 reward 정규화</text>
+<text x="347.00" y="284.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">reference log-prob 계산</text>
+<polyline points="56.00,302.00 56.00,313.00" fill="none" stroke="#9dafbd" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="25.00" y="313.00" width="620.00" height="73.00" fill="#f0f4fa" rx="9"/>
+<rect x="40.00" y="333.00" width="33.00" height="33.00" fill="#365fb3" rx="8"/>
+<text x="56.00" y="356.00" fill="#fff" font-size="19" font-weight="700" text-anchor="middle">3</text>
+<text x="89.00" y="343.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">GRPO update</text>
+<text x="89.00" y="368.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">응답 4개씩 4회</text>
+<polyline points="330.00,326.00 330.00,373.00" fill="none" stroke="#c7d8e0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="347.00" y="343.00" fill="#102842" font-size="17" font-weight="500" text-anchor="start">Gradient 동기화 후 AdamW</text>
+<text x="347.00" y="368.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">FP32 LoRA 갱신</text>
+<polyline points="56.00,386.00 56.00,397.00" fill="none" stroke="#9dafbd" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="25.00" y="397.00" width="620.00" height="73.00" fill="#edf7f4" rx="9"/>
+<rect x="40.00" y="417.00" width="33.00" height="33.00" fill="#08786b" rx="8"/>
+<text x="56.00" y="440.00" fill="#fff" font-size="19" font-weight="700" text-anchor="middle">4</text>
+<text x="89.00" y="427.00" fill="#102842" font-size="19" font-weight="700" text-anchor="start">다음 rollout 준비</text>
+<text x="89.00" y="452.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">BF16 buffer에 다시 쓰기</text>
+<polyline points="330.00,410.00 330.00,457.00" fill="none" stroke="#c7d8e0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="347.00" y="427.00" fill="#102842" font-size="17" font-weight="500" text-anchor="start">Q/K/V와 gate/up을 그룹별로 배치</text>
+<text x="347.00" y="452.00" fill="#485f72" font-size="17" font-weight="500" text-anchor="start">같은 주소에서 graph 재사용</text>
+<polyline points="647.00,434.00 676.00,434.00 676.00,181.00 650.00,181.00" fill="none" stroke="#08786b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<polyline points="658.00,173.00 649.00,181.00 658.00,189.00" fill="none" stroke="#08786b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+</svg>
