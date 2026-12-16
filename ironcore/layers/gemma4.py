@@ -15,7 +15,6 @@ import torch.nn.functional as F
 from torch import nn
 
 from ironcore.config import MainConfig
-from ironcore.config.config_blockwise import get_attention_chunk_size
 from ironcore.layers.blockwise import token_chunk_forward
 from ironcore.layers.chunked_attention import chunked_sdpa
 from ironcore.layers.module import BaseModule
@@ -201,7 +200,7 @@ class Gemma4Attention(BaseModule):
 
             key = gather_context_parallel(key, reduce_backward=True)
             value = gather_context_parallel(value, reduce_backward=True)
-        chunk_size = get_attention_chunk_size(self.config)
+        chunk_size = self.config.trainer.attention_chunk_size
         if chunk_size is not None:
             attended = chunked_sdpa(
                 query,

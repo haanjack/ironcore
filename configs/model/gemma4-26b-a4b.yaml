@@ -62,4 +62,3 @@ gemma4:
   sliding_rope_theta: 10000.0
   global_rope_theta: 1000000.0
   global_partial_rotary_factor: 0.25
-  attention_chunk_size: 128

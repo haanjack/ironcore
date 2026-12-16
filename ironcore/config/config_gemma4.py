@@ -95,7 +95,6 @@ class Gemma4Config(BaseConfig):
     use_double_wide_mlp: bool = False
     final_logit_softcapping: float | None = 30.0
     pad_token_id: int = 0
-    attention_chunk_size: int | None = None
 
     def validate(self, model: ModelConfig) -> None:
         """Reject inconsistent layouts before allocating decoder weights."""
@@ -138,12 +137,6 @@ class Gemma4Config(BaseConfig):
             raise ValueError("Gemma 4 pad_token_id must be in the PLE vocabulary")
         if self.final_logit_softcapping is not None and self.final_logit_softcapping <= 0:
             raise ValueError("gemma4.final_logit_softcapping must be positive or None")
-        if self.attention_chunk_size is not None and (
-            not isinstance(self.attention_chunk_size, int)
-            or isinstance(self.attention_chunk_size, bool)
-            or self.attention_chunk_size < 1
-        ):
-            raise ValueError("Gemma 4 attention_chunk_size must be a positive integer or None")
         if self.num_kv_shared_layers:
             start = model.num_layers - self.num_kv_shared_layers
             available = set(self.layer_types[:start])

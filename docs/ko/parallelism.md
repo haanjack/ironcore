@@ -181,8 +181,7 @@ SDPA backend와 함께 쓸 수 있습니다.
 설정값보다 긴 query에 chunked SDPA를 적용하고, 단일 token의 paged
 decode 경로는 그대로 사용합니다. 이 옵션은 model forward 안에서
 attention을 나눕니다. 요청 간 prefill을 분할해 스케줄링하는 기능과는
-별개입니다. 기존 Gemma 4 설정인 `model.gemma4.attention_chunk_size`도
-읽을 수 있습니다. 두 설정이 함께 있으면 trainer 설정을 사용합니다.
+별개입니다.
 
 ## 사용 예시
 

@@ -37,11 +37,8 @@ def validate_blockwise_mlp(config: MainConfig) -> None:
         raise ValueError("Block-wise MLP offload and FSDP have not been validated")
 
 
-def get_attention_chunk_size(config: MainConfig) -> int | None:
-    """Resolve the common setting and the legacy Gemma 4 option."""
+def validate_attention_chunk_size(config: MainConfig) -> None:
+    """Validate the query-block size configured for SDPA."""
     size = config.trainer.attention_chunk_size
-    if size is None and config.model.is_gemma4:
-        size = config.model.gemma4.attention_chunk_size
     if size is not None and (type(size) is not int or size < 1):
         raise ValueError("attention_chunk_size must be a positive integer or None")
-    return size

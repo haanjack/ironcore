@@ -30,9 +30,7 @@ def validate_context_parallel(config: MainConfig) -> None:
             raise ValueError("CP ring requires CUDA FP16/BF16 compute; use sdpa for FP32")
         if not 8 <= config.model.head_dim <= 256 or config.model.head_dim % 8:
             raise ValueError("CP ring FlashAttention requires head_dim divisible by 8 in [8, 256]")
-    from .config_blockwise import get_attention_chunk_size
-
-    chunk_size = get_attention_chunk_size(config)
+    chunk_size = config.trainer.attention_chunk_size
     if chunk_size is not None and config.trainer.context_parallel_backend == "ring":
         raise ValueError("attention_chunk_size with context parallelism requires the sdpa backend")
     if config.model.is_gemma4:

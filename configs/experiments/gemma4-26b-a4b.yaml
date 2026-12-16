@@ -1,0 +1,9 @@
+# Gemma 4 A4B experiment attention settings.
+model: gemma4-26b-a4b
+trainer:
+  attention_chunk_size: 128
+  micro_batch_size: 1
+  gradient_accumulation_steps: 1
+data:
+  tokenizer_type: sentencepiece
+  vocab_name_or_path: google/gemma-4-26B-A4B-it
