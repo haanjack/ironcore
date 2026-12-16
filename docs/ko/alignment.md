@@ -107,6 +107,14 @@ TileLang의 단일 토큰 디코드는 16토큰 페이지, 헤드 차원 64 또�
 
 `model.precision: bfloat16`인 LoRA 학습에서 `trainer.parameter_precision: model`을 설정하면 frozen base를 BF16으로 저장해 replay 중 FP32 weight를 매번 cast하는 비용을 줄입니다. `peft.lora.parameter_precision: float32`를 설정하면 학습 대상 adapter는 FP32로 유지됩니다.
 
+BF16 graph decode에서는 FP32 LoRA의 transpose layout을 BF16 buffer에 보관하고, optimizer step 직후 해당 buffer에 새 값을 복사합니다. Policy와 optimizer는 기존 FP32 parameter를 공유합니다. 추가 메모리는 buffer에 들어가는 LoRA weight 원소당 2바이트입니다.
+
+Qwen2의 rank-32 Q/K/V와 gate/up adapter는 지원되는 구성에서 BF16 decode operand를 한 storage에 묶습니다. 각 adapter의 decode buffer는 이 storage의 slice입니다. Graph는 LoRA A projection을 묶고, LoRA B expansion부터 scaling과 base projection 출력 덧셈까지 한 kernel에서 처리합니다.
+
+Triton을 사용할 수 있는 BF16 paged decode는 Q와 K의 RoPE를 한 kernel에서 처리합니다. Qwen2는 attention residual 덧셈과 RMSNorm을 합치고, decode의 다른 RMSNorm에도 같은 kernel을 사용합니다. 기존 eager의 BF16 반올림과 CUDA RMSNorm의 FP32 reduction 순서를 유지합니다. Qwen2의 projection 입력은 RMSNorm이 FP32 계산을 마친 뒤 BF16으로 바로 저장하므로 base와 LoRA가 같은 activation을 재사용합니다.
+
+NVIDIA CUDA에서 Triton을 사용할 수 있으면 reserved paged decode는 스텝마다 각 sequence의 physical KV slot을 한 번 계산합니다. 각 layer는 K와 V를 해당 slot에 한 kernel로 기록합니다. BF16 SwiGLU는 eager의 중간 반올림을 유지하면서 SiLU와 gate/up 곱셈을 한 kernel로 처리합니다.
+
 처리량과 피크 메모리는 [GRPO KV 캐시 벤치마크](../experiments/grpo_kv_cache.md)를 참고하세요.
 
 ### 멀티 에폭 리플레이 (오프라인 GRPO)
@@ -173,6 +181,8 @@ alignment:
 | `alignment.grpo_use_paged_rollout` | `false` | GRPO 생성에 paged KV 사용 |
 | `alignment.grpo_paged_cuda_graph` | `false` | Native paged TileLang decode에 CUDA Graph 사용 |
 | `alignment.grpo_beta` | `0.1` | KL 패널티 계수 |
+| `alignment.grpo_kl_log_ratio_clamp` | `10.0` | exp 계산 전 ref log-prob와 policy log-prob 차이의 절댓값을 제한합니다. 0보다 크고 88 이하여야 합니다. |
+| `alignment.grpo_kl_k3_clamp` | `10.0` | mask 적용과 합산에 앞서 token별 K3를 제한합니다. 양의 유한한 값이나 null을 사용합니다. |
 | `alignment.grpo_eps` | `1e-8` | 어드밴티지 정규화 ε |
 | `alignment.grpo_num_epochs` | `1` | 롤아웃당 그레이디언트 에폭 수 (>1 = 오프라인 리플레이) |
 | `alignment.grpo_clip_eps` | `0.2` | IS 비율 클리핑 범위 ε (0 = 클리핑 없음) |
@@ -183,3 +193,5 @@ alignment:
 | `alignment.generation.top_k` | `0` | Top-k 컷오프 (0 = 비활성화) |
 | `alignment.generation.do_sample` | `true` | 확률적 샘플링 (false = greedy) |
 | `alignment.reward_manager.*` | — | 보상 함수 목록 및 워커 풀 — [reward_manager.md](reward_manager.md) 참고 |
+
+먼저 log ratio인 z를 제한하고 K3 = exp(z) − z − 1을 계산한 다음 token별 K3를 제한합니다. 어느 한쪽이라도 범위를 벗어나면 해당 token의 KL gradient는 0이 됩니다. 기존 IronCore 동작을 재현하려면 `grpo_kl_log_ratio_clamp`를 6으로, `grpo_kl_k3_clamp`를 null로 설정합니다. 두 설정은 PPO의 `grpo_clip_eps`와 독립적입니다.

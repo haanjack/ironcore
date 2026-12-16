@@ -476,6 +476,15 @@ class BlockKVCacheManager:
         del self.free_blocks[-total:]
         return True
 
+    def prepare_decode_slots(
+        self, seq_ids: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor] | None:
+        from ironcore.layers.paged_kv_write import prepare_paged_decode_slots
+
+        return prepare_paged_decode_slots(
+            seq_ids, self.token_positions, self.block_tables, self.tokens_written, self.block_size
+        )
+
     def write_decode_batched(
         self,
         layer_idx: int,
@@ -484,6 +493,7 @@ class BlockKVCacheManager:
         value: torch.Tensor,
         *,
         preallocated: bool = False,
+        decode_slots: torch.Tensor | None = None,
     ) -> torch.Tensor:
         """Batched single-token decode write for multiple sequences.
 
@@ -493,6 +503,7 @@ class BlockKVCacheManager:
             key: [batch, 1, num_local_kv_groups, head_dim]
             value: Same shape as key.
             preallocated: Device sequence IDs and sufficient writable pages are already available.
+            decode_slots: Flat write addresses from prepare_decode_slots for this token.
 
         Returns:
             Device tensor containing sequence IDs in batch order.
@@ -507,6 +518,18 @@ class BlockKVCacheManager:
             key = key.squeeze(1)  # [B, ng, hd]
         if value.dim() == 4:
             value = value.squeeze(1)
+
+        if decode_slots is not None:
+            from ironcore.layers.paged_kv_write import write_kv_at_slots
+
+            write_kv_at_slots(
+                decode_slots,
+                key,
+                value,
+                self.physical_key_caches[layer_idx],
+                self.physical_value_caches[layer_idx],
+            )
+            return seq_ids
 
         if preallocated:
             seq_id_tensor = seq_ids

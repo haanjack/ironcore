@@ -1,6 +1,7 @@
 # Copyright (c) 2025-2026 Jaegeun Han
 # SPDX-License-Identifier: Apache-2.0
 import math
+from types import SimpleNamespace
 
 import pytest
 import torch
@@ -9,6 +10,26 @@ from ironcore.alignment.loss.grpo import grpo_loss
 from ironcore.alignment.rewards.base import RewardWorkerPool
 from ironcore.layers.linear_cross_entropy import linear_cross_entropy
 from ironcore.parallel import parallel_states
+from ironcore.trainers.grpo_trainer import GRPOTrainer
+
+
+@pytest.mark.parametrize("known_lengths", [True, False])
+def test_grpo_reward_decoding_uses_only_tokens_within_response_length(known_lengths):
+    class Tokenizer:
+        def batch_decode(self, rows, *, skip_special_tokens):
+            assert skip_special_tokens
+            return [" ".join(str(int(token)) for token in row if token != 99) for row in rows]
+
+    trainer = object.__new__(GRPOTrainer)
+    trainer._tokenizer = Tokenizer()
+    ids = torch.tensor([[15, 99, 360, 78], [4, 66, 7, 1]])
+    rollout = SimpleNamespace(
+        response_ids=ids,
+        response_lengths=torch.tensor([2, 4]) if known_lengths else None,
+    )
+    first = "15" if known_lengths else "15 360 78"
+    assert trainer._decode_rollout_responses(rollout) == [first, "4 66 7 1"]
+    assert rollout.response_ids.tolist() == [[15, 99, 360, 78], [4, 66, 7, 1]]
 
 
 @pytest.mark.parametrize("chunk", [1, 3, 19])

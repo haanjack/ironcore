@@ -109,6 +109,14 @@ Set `alignment.grpo_paged_cuda_graph: true` to capture paged TileLang decode on 
 
 For BF16 LoRA training, `trainer.parameter_precision: model` stores the frozen base in BF16 when `model.precision: bfloat16`. This avoids re-casting frozen FP32 matrices during replay. `peft.lora.parameter_precision: float32` keeps the trainable adapters in FP32.
 
+During BF16 graph decode, GRPO keeps transposed BF16 operands for FP32 LoRA adapters and copies the updated adapter values into those buffers after each optimizer step. The policy and optimizer continue to share the original FP32 parameters. The extra storage is two bytes per cached LoRA weight element.
+
+On Qwen2, supported rank-32 Q/K/V and gate/up adapters share packed BF16 decode operands. Each original adapter's decode buffer is a slice of that storage. The graph groups the LoRA A projections and fuses the LoRA B expansion, scaling, and accumulation into each base projection output.
+
+When Triton is available, BF16 paged decode fuses RoPE for Q and K. Qwen2 also fuses attention residual addition with RMSNorm and runs the other decode RMSNorms through the same kernel. The kernels preserve eager BF16 rounding and the FP32 reduction order used by CUDA RMSNorm. For Qwen2 projection inputs, the RMSNorm kernel writes BF16 directly after the FP32 calculation so the base and LoRA projections can reuse the same rounded activation.
+
+On NVIDIA CUDA with Triton, reserved paged decode resolves the physical KV slot once per sequence in each decode step. Each layer writes its K and V tensors to those slots in a single kernel. The BF16 SwiGLU path fuses SiLU and the gate/up multiply while preserving the eager intermediate rounding.
+
 See the [GRPO KV cache benchmarks](experiments/grpo_kv_cache.md) for throughput and peak allocation.
 
 ### Multi-epoch replay (offline GRPO)
@@ -175,6 +183,8 @@ alignment:
 | `alignment.grpo_use_paged_rollout` | `false` | Enable paged KV during GRPO generation. |
 | `alignment.grpo_paged_cuda_graph` | `false` | Replay native paged TileLang decode with CUDA Graph. |
 | `alignment.grpo_beta` | `0.1` | KL penalty coefficient |
+| `alignment.grpo_kl_log_ratio_clamp` | `10.0` | Symmetric bound on ref log-prob minus policy log-prob before exp. Must be positive and at most 88. |
+| `alignment.grpo_kl_k3_clamp` | `10.0` | Symmetric per-token K3 bound before masking and summing. Accepts a positive finite number or null. |
 | `alignment.grpo_eps` | `1e-8` | Advantage normalization ε |
 | `alignment.grpo_num_epochs` | `1` | Gradient epochs per rollout (>1 = offline replay) |
 | `alignment.grpo_clip_eps` | `0.2` | IS ratio clip range ε (0 = no clipping) |
@@ -185,3 +195,5 @@ alignment:
 | `alignment.generation.top_k` | `0` | Top-k cutoff (0 = disabled) |
 | `alignment.generation.do_sample` | `true` | Stochastic sampling (false = greedy) |
 | `alignment.reward_manager.*` | — | Reward function list and worker pool — see [reward_manager.md](reward_manager.md) |
+
+The trainer clamps the log ratio z, computes K3 = exp(z) − z − 1, then clamps each token’s K3. Outside either bound the token contributes zero KL gradient. To reproduce the previous IronCore settings, set `grpo_kl_log_ratio_clamp` to 6 and `grpo_kl_k3_clamp` to null. These bounds are independent of the PPO ratio clip `grpo_clip_eps`.

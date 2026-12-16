@@ -60,6 +60,7 @@ class GRPOTrainer(BaseTrainer):
 
     def __init__(self, config, forward_step_func, loss_fn):
         config.alignment.validate_grpo_update_micro_batch_size()
+        config.alignment.validate_grpo_kl_clamps()
         super().__init__(config, forward_step_func, loss_fn)
 
         # GRPO hyperparameters
@@ -493,11 +494,18 @@ class GRPOTrainer(BaseTrainer):
         finally:
             cache.release()
 
-    def _finalize_process(self, destroy_process_group: bool = True):
-        if self._paged_rollout_graph is not None:
-            self._paged_rollout_graph.close()
-            self._paged_rollout_graph = None
-        super()._finalize_process(destroy_process_group)
+    def _decode_rollout_responses(self, rollout: RolloutBuffer) -> list[str]:
+        if rollout.response_lengths is None:
+            return self._tokenizer.batch_decode(rollout.response_ids, skip_special_tokens=True)
+
+        # Batched decode can continue writing tokens for rows that already emitted EOS.
+        responses = [
+            ids[:length]
+            for ids, length in zip(
+                rollout.response_ids.tolist(), rollout.response_lengths.tolist(), strict=True
+            )
+        ]
+        return self._tokenizer.batch_decode(responses, skip_special_tokens=True)
 
     def train_step(self, step: int) -> tuple[float, float, float]:
         """GRPO training step.
@@ -574,9 +582,7 @@ class GRPOTrainer(BaseTrainer):
             raise RuntimeError("Reward worker not initialized. Call _post_checkpoint_load first.")
 
         prompts_text = self._tokenizer.batch_decode(prompt_ids, skip_special_tokens=True)
-        responses_text = self._tokenizer.batch_decode(
-            rollout.response_ids, skip_special_tokens=True
-        )
+        responses_text = self._decode_rollout_responses(rollout)
 
         # Store for metrics computation
         self._current_responses_text = responses_text
@@ -709,10 +715,12 @@ class GRPOTrainer(BaseTrainer):
             policy_logits, labels, response_mask
         )
 
-        # Compute approximate KL divergence using token-level log probs
-        # kl_divergence_approx: (policy_log_probs - ref_log_probs).sum(dim=-1)
         kl_per_seq = kl_divergence_approx(
-            policy_log_probs_token, ref_log_probs.to(device), response_mask
+            policy_log_probs_token,
+            ref_log_probs.to(device),
+            response_mask,
+            log_ratio_clamp=self.config.alignment.grpo_kl_log_ratio_clamp,
+            k3_clamp=self.config.alignment.grpo_kl_k3_clamp,
         )
         from ironcore.alignment.rollout import _filter_logits
 
@@ -831,8 +839,10 @@ class GRPOTrainer(BaseTrainer):
         return super()._compute_grad_and_param_norms(step)
 
     def _optimizer_step(self) -> None:
-        """Perform optimizer step with gradient scaling."""
+        """Update the policy and refresh any cached graph operands in place."""
         super()._optimizer_step()
+        if self._paged_rollout_graph is not None:
+            self._paged_rollout_graph.refresh_lora_layouts()
 
     def _log_grpo_metrics(
         self, step: int, metrics: dict, rewards: torch.Tensor, advantages: torch.Tensor
@@ -964,9 +974,7 @@ class GRPOTrainer(BaseTrainer):
                                 prompts=[
                                     p for p in prompts for _ in range(self.rollout_micro_group_size)
                                 ],
-                                completions=self._tokenizer.batch_decode(
-                                    rollout.response_ids, skip_special_tokens=True
-                                ),
+                                completions=self._decode_rollout_responses(rollout),
                                 metadata_list=rollout.metadata,
                             ).to(device)
                             totals += torch.stack(
@@ -999,6 +1007,9 @@ class GRPOTrainer(BaseTrainer):
             self.model.train(was_training)
 
     def _finalize_process(self, destroy_process_group: bool = True):
+        if self._paged_rollout_graph is not None:
+            self._paged_rollout_graph.close()
+            self._paged_rollout_graph = None
         if self.reward_worker is not None:
             self.reward_worker.shutdown()
             self.reward_worker = None

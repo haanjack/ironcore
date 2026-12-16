@@ -12,7 +12,7 @@ import torch.nn.functional as F
 from ironcore import get_tokenizer
 from ironcore.config import MainConfig
 from ironcore.layers import BaseModule, LanguageModelEmbedding
-from ironcore.layers.layernorm import get_norm
+from ironcore.layers.layernorm import RmsNorm, get_norm
 from ironcore.layers.paged_attention import (
     PagedDecodeUnavailableError,
     tilelang_paged_decode_backend,
@@ -215,6 +215,12 @@ class LanguageModel(BaseModule):
                 "Reserved-page decode requires single-token TileLang decode"
             )
 
+        decode_slots = None
+        if reserved_decode:
+            prepared = bkv.prepare_decode_slots(seq_id)
+            if prepared is not None:
+                cache_position, decode_slots = prepared
+
         # Determine cache position
         # For batched paged decode, use per-sequence positions from block cache
         if cache_position is None:
@@ -296,6 +302,8 @@ class LanguageModel(BaseModule):
             x.requires_grad_(True)
 
         model_kwargs = {"input_ids": input_ids} if self.config.model.is_gemma4 else {}
+        if decode_slots is not None:
+            model_kwargs["decode_slots"] = decode_slots
         if cp_active and self.config.model.moe.use_moe:
             from ironcore.parallel import parallel_states as ps
 
@@ -325,7 +333,12 @@ class LanguageModel(BaseModule):
             lm_output = model_out
             new_key_values = None
 
-        lm_output = self.output_layernorm(lm_output)
+        if reserved_decode and isinstance(self.output_layernorm, RmsNorm):
+            _, lm_output = self.output_layernorm.forward_paged_decode(
+                lm_output, bf16_output=labels is None
+            )
+        else:
+            lm_output = self.output_layernorm(lm_output)
 
         if labels is not None and self.config.trainer.recompute_linear_ce:
             from ironcore.layers.linear_cross_entropy import linear_cross_entropy
