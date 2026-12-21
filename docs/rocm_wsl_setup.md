@@ -1,7 +1,8 @@
 # ROCm on WSL2 — AMD Strix Halo (gfx1151)
 
-Verified working on 2026-07-31 with an AMD Ryzen AI MAX+ 395 (Radeon 8060S iGPU, gfx1151)
-under Windows 11 + WSL2 (Ubuntu 24.04, kernel 6.18.33.2-microsoft-standard-WSL2).
+Verified on 2026-07-31 with an AMD Ryzen AI MAX+ 395 running Windows 11 and WSL2
+(Ubuntu 24.04, kernel 6.18.33.2-microsoft-standard-WSL2). The test system had one GPU,
+the integrated Radeon 8060S (gfx1151).
 
 ## Why WSL needs an extra piece
 
@@ -91,17 +92,16 @@ the box idle. A discrete GPU would barely notice the same load, so a slow number
 here is not evidence of a regression until it is re-measured quiet — check `docker
 ps` and any background jobs before concluding anything from a throughput delta.
 
-## Multi-GPU tests cannot run here
+## Two ranks on the test GPU
 
-RCCL refuses to put two ranks on one device, so `torchrun --nproc_per_node=2` is not
-a way to exercise the `mp`-marked suite on a single-iGPU box:
+In a `torchrun --nproc_per_node=2` check, both ranks selected the Radeon 8060S.
+RCCL reported a duplicate device:
 
 ```
 ncclInvalidUsage: Duplicate GPU detected : rank 0 and rank 1 both on CUDA device c4000
 ```
 
-(NCCL 2.27.7, both ranks after `torch.cuda.set_device(0)`.) Tensor-parallel and
-distributed-optimizer tests need a genuine 2-GPU host.
+The check used NCCL 2.27.7. Both ranks called `torch.cuda.set_device(0)`.
 
 ## Things that differ from a CUDA box
 
@@ -116,10 +116,6 @@ AOTriton that still flags gfx1151 as experimental, so `launch.sh` sets
 very small total batch sizes, `head_dim=32`, and high learning rates have all reproduced NaNs.
 Nothing appeared in the smoke run, but if a training diverges early, test fp32 or fp16 before
 assuming the bug is in IronCore.
-
-**Single GPU only.** AMD does not support multi-GPU on WSL, so TP/EP/DP stay at 1 and `gloo`
-is the correct distributed backend. `initialize_parallelism()` correctly no-ops here
-("Skipping parallelism wrapping (single GPU, no FSDP)").
 
 **Tooling.** `rocm-smi` does not work under WSL; use `amd-smi` (limited) or `torch.cuda.*`.
 ROCm profiler and debugger are unsupported.
