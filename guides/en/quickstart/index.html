@@ -1120,8 +1120,6 @@
       
         
       
-        
-      
     
     
     
@@ -1458,34 +1456,6 @@
     
   
     Generate
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../rocm-wsl/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ROCm on WSL2
   
 
     
@@ -2860,7 +2830,7 @@ The example uses random data and does not require a downloaded model.</p>
 <h2 id="prepare-the-host">Prepare the host<a class="headerlink" href="#prepare-the-host" title="Permanent link">&para;</a></h2>
 <p>The host needs Git, Docker, and a supported GPU driver.
 CUDA containers also need the NVIDIA Container Toolkit.
-The build scripts support CUDA, ROCm, and ROCm on WSL2.
+The build scripts support CUDA and ROCm.
 Detailed platform requirements appear in <a href="https://github.com/haanjack/ironcore/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
 <ol>
 <li>
@@ -2887,8 +2857,7 @@ Detailed platform requirements appear in <a href="https://github.com/haanjack/ir
 <p>The local <code>.env</code> file must remain outside Git.</p>
 <h2 id="build-and-launch">Build and launch<a class="headerlink" href="#build-and-launch" title="Permanent link">&para;</a></h2>
 <p>The script detects the GPU platform.
-An explicit <code>ARCH=cuda</code>, <code>ARCH=rocm</code>, or <code>ARCH=rocm-wsl</code> selects a platform.
-<a href="../rocm-wsl/">The ROCm WSL2 guide</a> describes AMD APU setup.</p>
+Set <code>ARCH=cuda</code> or <code>ARCH=rocm</code> to choose a platform explicitly.</p>
 <ol>
 <li>
 <p>Build the image:</p>
