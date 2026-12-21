@@ -8,6 +8,8 @@ and optimization.
 
 Inspired by NVIDIA Megatron-LM, HuggingFace Transformers, and from my own experiences.
 
+[Tech blog](https://haanjack.github.io/ironcore/en/blog/) · [한국어 기술 블로그](https://haanjack.github.io/ironcore/blog/)
+
 ## Features
 
 - **Training modes** — Pretraining, SFT, DPO, and GRPO (Group Relative Policy Optimization)
