@@ -315,6 +315,8 @@
       
         
       
+        
+      
     
     
     
@@ -544,6 +546,34 @@
   
   
     <li class="md-nav__item">
+      <a href="qwen-prefill-long-context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Long context 추론에서 Qwen prefill 메모리 줄이기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="gemma4-26b-32k/" class="md-nav__link">
         
   
@@ -695,6 +725,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#long-context-qwen-prefill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Long context 추론에서 Qwen prefill 메모리 줄이기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rtx-3090-gemma-4-26b-32k-lora" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -759,6 +800,8 @@
 <p>GSM8K test 1,319문항에서 baseline 45.56%, veRL 48.82%, IronCore 48.45%를 기록했습니다.</p>
 <h2 id="rtx-3090-ironcore-512k-context-26b-lora"><a href="rtx-3090-training-capacity/">RTX 3090에서 검증한 IronCore 학습 범위 — 512K context와 26B LoRA</a><a class="headerlink" href="#rtx-3090-ironcore-512k-context-26b-lora" title="이 섹션의 링크">&para;</a></h2>
 <p>89.7M 모델은 512K, Gemma 4 26B는 128K에서 각각 update를 10회 완료했습니다. GPU 메모리 사용량과 update time을 Hugging Face 결과와 비교했습니다.</p>
+<h2 id="long-context-qwen-prefill"><a href="qwen-prefill-long-context/">Long context 추론에서 Qwen prefill 메모리 줄이기</a><a class="headerlink" href="#long-context-qwen-prefill" title="이 섹션의 링크">&para;</a></h2>
+<p>Qwen2.5-0.5B의 4K prefill에서 마지막 위치에만 logits를 계산해 추가 peak 메모리를 1.29 GiB에서 0.44 GiB로 줄였습니다.</p>
 <h2 id="rtx-3090-gemma-4-26b-32k-lora"><a href="gemma4-26b-32k/">RTX 3090 두 장에서 Gemma 4 26B의 32K LoRA 학습 비교</a><a class="headerlink" href="#rtx-3090-gemma-4-26b-32k-lora" title="이 섹션의 링크">&para;</a></h2>
 <p>같은 모델과 입력으로 최적화한 Hugging Face 레시피와 비교했습니다. GPU당 peak allocated memory는 15.12 GiB에서 6.88 GiB로 줄었습니다.</p>
 <h2 id="tinystories-53m130m"><a href="tinystories-training/">TinyStories로 53M·130M 언어 모델 학습하기</a><a class="headerlink" href="#tinystories-53m130m" title="이 섹션의 링크">&para;</a></h2>

@@ -313,6 +313,8 @@
       
         
       
+        
+      
     
     
     
@@ -658,6 +660,34 @@
     
   
     512K context and 26B LoRA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qwen-prefill-long-context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reducing Qwen prefill memory for long-context inference
   
 
     
@@ -1049,6 +1079,7 @@
 </tbody>
 </table>
 <p>For this benchmark, the veRL actor used a local PyTorch DDP adapter. Both engines use a paged KV cache. With chunked prefill, vLLM can split long prompts and batch those chunks with decode work from other requests. A GRPO rollout like this one prefills the prompt batch before generating responses together, leaving little opportunity to overlap the two phases. IronCore's Gemma 4 path supports <code>attention_chunk_size</code> to cap attention intermediates for long contexts.</p>
+<p>See the <a href="../qwen-prefill-long-context/">Qwen 4K prefill study</a> for memory measurements and generation checks on the rollout path.</p>
 <p>Both trainers used Qwen2.5-0.5B-Instruct with rank-32 LoRA and alpha 64 on Q/K/V/O and gate/up/down. The context limit was 1,280 tokens, with up to 1,024 new tokens. Both used temperature 1.0 and top-p 1.0, disabled top-k and stopped each response at EOS.</p>
 <p>For updates 6 through 15 after warmup, we divided non-padding response tokens from both GPUs by the time from the start of rollout until the updated policy was ready. The timers excluded model loading, checkpoint writes and evaluation. <a href="../../../blog/assets/grpo-shared-results.json">Batch, memory and CUDA Graph settings</a></p>
 <h2 id="experiment-records">Experiment records<a class="headerlink" href="#experiment-records" title="Permanent link">&para;</a></h2>

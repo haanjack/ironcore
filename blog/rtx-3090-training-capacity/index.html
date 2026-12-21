@@ -16,7 +16,7 @@
         <link rel="prev" href="../grpo-gsm8k-dp2/">
       
       
-        <link rel="next" href="../gemma4-26b-32k/">
+        <link rel="next" href="../qwen-prefill-long-context/">
       
       
         
@@ -295,6 +295,8 @@
       
         
           
+        
+      
         
       
         
@@ -633,6 +635,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../qwen-prefill-long-context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Long context 추론에서 Qwen prefill 메모리 줄이기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../gemma4-26b-32k/" class="md-nav__link">
         
   
@@ -842,6 +872,7 @@
 <p>QLoRA 논문은 4-bit base weights로 단일 24 GB 소비자 GPU에서 33B Guanaco를, 단일 48 GB GPU에서 65B 모델을 fine-tuning한 사례를 보고했다. Gemma 실험은 BF16 base weights를 CPU에 두고 RTX 3090 두 장에서 sequence length 131,072 tokens에서 update를 완료했다. HF 비교에는 같은 장비와 모델을 사용했다. <a href="https://papers.nips.cc/paper_files/paper/2023/file/1feb87871436031bdc0f2beaa62a049b-Paper-Conference.pdf#page=8">QLoRA 논문 8쪽</a></p>
 <h2 id="rtx-3090">단일 RTX 3090의 full-parameter training<a class="headerlink" href="#rtx-3090" title="이 섹션의 링크">&para;</a></h2>
 <p>별도 실험에서는 RTX 3090 한 장과 호스트 RAM 123.5 GB에서 LLaMA 계열 약 12.9B 모델의 weights, optimizer state, activation을 CPU로 offload했다. 2,048 token에서 update당 평균 62.2초가 걸렸다. 3,072 token에서는 GPU staging buffer를 할당하지 못했다. <a href="https://github.com/haanjack/ironcore/blob/32a63acf9955552d511b8dd1136a7e1fa1708bf3/docs/experiments/cpu_offload_capability.md#experiment-6-long-context-training">offload 실험 로그</a></p>
+<p>추론의 prefill 메모리 실측은 <a href="../qwen-prefill-long-context/">Qwen 4K prefill 최적화</a>에서 확인할 수 있습니다.</p>
 </div>
 
 

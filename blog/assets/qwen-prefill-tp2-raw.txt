@@ -1,0 +1,2 @@
+0 BF16 TP2 KV and greedy next-token matched. Max absolute logit delta: 0.0
+1 BF16 TP2 KV and greedy next-token matched. Max absolute logit delta: 0.0

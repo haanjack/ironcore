@@ -315,6 +315,8 @@
       
         
       
+        
+      
     
     
     
@@ -544,6 +546,34 @@
   
   
     <li class="md-nav__item">
+      <a href="qwen-prefill-long-context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reducing Qwen prefill memory for long-context inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="gemma4-26b-32k/" class="md-nav__link">
         
   
@@ -695,6 +725,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reducing-qwen-prefill-memory-for-long-context-inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reducing Qwen prefill memory for long-context inference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#training-gemma-4-26b-with-32k-context-lora-on-two-rtx-3090s" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -759,6 +800,8 @@
 <p>On all 1,319 GSM8K test questions, the baseline scored 45.56%, veRL 48.82%, and IronCore 48.45%.</p>
 <h2 id="ironcore-training-capacity-on-rtx-3090s-512k-context-and-26b-lora"><a href="rtx-3090-training-capacity/">IronCore training capacity on RTX 3090s — 512K context and 26B LoRA</a><a class="headerlink" href="#ironcore-training-capacity-on-rtx-3090s-512k-context-and-26b-lora" title="Permanent link">&para;</a></h2>
 <p>An 89.7M model completed ten updates at 512K, and Gemma 4 26B completed ten at 128K. The benchmarks compare GPU memory and update time with Hugging Face.</p>
+<h2 id="reducing-qwen-prefill-memory-for-long-context-inference"><a href="qwen-prefill-long-context/">Reducing Qwen prefill memory for long-context inference</a><a class="headerlink" href="#reducing-qwen-prefill-memory-for-long-context-inference" title="Permanent link">&para;</a></h2>
+<p>Projecting only the final position cut Qwen2.5-0.5B’s additional peak GPU allocation at 4K prefill from 1.29 GiB to 0.44 GiB.</p>
 <h2 id="training-gemma-4-26b-with-32k-context-lora-on-two-rtx-3090s"><a href="gemma4-26b-32k/">Training Gemma 4 26B with 32K-context LoRA on two RTX 3090s</a><a class="headerlink" href="#training-gemma-4-26b-with-32k-context-lora-on-two-rtx-3090s" title="Permanent link">&para;</a></h2>
 <p>With the model and input held fixed, IronCore cut peak allocated memory per GPU from 15.12 GiB to 6.88 GiB compared with an optimized Hugging Face recipe.</p>
 <h2 id="training-53m-and-130m-language-models-on-tinystories"><a href="tinystories-training/">Training 53M and 130M language models on TinyStories</a><a class="headerlink" href="#training-53m-and-130m-language-models-on-tinystories" title="Permanent link">&para;</a></h2>

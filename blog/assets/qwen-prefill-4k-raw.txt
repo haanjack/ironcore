@@ -1,0 +1,3 @@
+{"full": {"shape": [1, 4096, 151936], "logits_bytes": 1244659712, "peak_increment_bytes": 1388068864, "dtype": "torch.bfloat16"}, "last": {"shape": [1, 1, 151936], "logits_bytes": 303872, "peak_increment_bytes": 474628096, "dtype": "torch.bfloat16"}, "max_abs_logit_delta": 0.03125}
+dense tokens match; maximum log-prob delta 0.0
+paged-torch tokens match; maximum log-prob delta 0.0

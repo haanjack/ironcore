@@ -16,7 +16,7 @@
         <link rel="prev" href="../grpo-gsm8k-dp2/">
       
       
-        <link rel="next" href="../gemma4-26b-32k/">
+        <link rel="next" href="../qwen-prefill-long-context/">
       
       
         
@@ -295,6 +295,8 @@
       
         
           
+        
+      
         
       
         
@@ -633,6 +635,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../qwen-prefill-long-context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reducing Qwen prefill memory for long-context inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../gemma4-26b-32k/" class="md-nav__link">
         
   
@@ -842,6 +872,7 @@
 <p>The QLoRA paper reports fine-tuning 33B Guanaco on a single 24 GB consumer GPU and a 65B model on a single 48 GB GPU with 4-bit base weights. Our 131,072-token Gemma run used frozen BF16 base weights offloaded to the CPU. We used the same two RTX 3090s and the same Gemma model for the HF runs. <a href="https://papers.nips.cc/paper_files/paper/2023/file/1feb87871436031bdc0f2beaa62a049b-Paper-Conference.pdf#page=8">QLoRA paper, p. 8</a></p>
 <h2 id="full-parameter-training-on-one-rtx-3090">Full-parameter training on one RTX 3090<a class="headerlink" href="#full-parameter-training-on-one-rtx-3090" title="Permanent link">&para;</a></h2>
 <p>A separate experiment ran a roughly 12.9B LLaMA-style model on one RTX 3090 with 123.5 GB of host RAM. It offloaded weights, optimizer state, and activations to the CPU. The 2,048-token run averaged 62.2 seconds per update. The 3,072-token run failed to allocate a GPU staging buffer. <a href="https://github.com/haanjack/ironcore/blob/32a63acf9955552d511b8dd1136a7e1fa1708bf3/docs/experiments/cpu_offload_capability.md#experiment-6-long-context-training">Offload experiment log</a></p>
+<p>For inference, see the <a href="../qwen-prefill-long-context/">Qwen 4K prefill memory measurements</a>.</p>
 </div>
 
 
