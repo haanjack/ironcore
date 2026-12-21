@@ -2,222 +2,246 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://haanjack.github.io/ironcore/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/blog/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/blog/gemma4-26b-32k/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
+    </url>
+    <url>
+         <loc>https://haanjack.github.io/ironcore/blog/gemma4-26b-lora-learning/</loc>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/blog/grpo-gsm8k-dp2/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/blog/grpo-shared-weights/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
+    </url>
+    <url>
+         <loc>https://haanjack.github.io/ironcore/blog/native-vision-sft/</loc>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/blog/rtx-3090-training-capacity/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/blog/tinystories-training/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
+    </url>
+    <url>
+         <loc>https://haanjack.github.io/ironcore/blog/w7900-rocm-validation/</loc>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/ci/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/data/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/optimizer/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/trainers/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/design/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/design/alignment/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/design/checkpointing/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/design/kv-cache/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/design/models-layers/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/design/offload/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/design/optimizer/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/developer/design/parallelism/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/en/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/en/blog/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/en/blog/gemma4-26b-32k/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
+    </url>
+    <url>
+         <loc>https://haanjack.github.io/ironcore/en/blog/gemma4-26b-lora-learning/</loc>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/en/blog/grpo-gsm8k-dp2/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/en/blog/grpo-shared-weights/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
+    </url>
+    <url>
+         <loc>https://haanjack.github.io/ironcore/en/blog/native-vision-sft/</loc>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/en/blog/rtx-3090-training-capacity/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/en/blog/tinystories-training/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
+    </url>
+    <url>
+         <loc>https://haanjack.github.io/ironcore/en/blog/w7900-rocm-validation/</loc>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/en/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/en/checkpoints/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/en/evaluation/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/en/inference/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/en/memory/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/en/multi-dataset-sft/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/en/quickstart/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/en/rocm-wsl/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/en/train/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/ko/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/ko/checkpoints/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/ko/evaluation/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/ko/inference/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/ko/memory/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/ko/multi-dataset-sft/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/ko/quickstart/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/guides/ko/train/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/reference/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/reference/alignment/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/reference/cli/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/reference/lora/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/reference/offload/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/reference/parallelism/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/reference/rewards/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/reference/models/gemma4/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/validation/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/validation/learning/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
     <url>
          <loc>https://haanjack.github.io/ironcore/validation/resources/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-21</lastmod>
     </url>
 </urlset>

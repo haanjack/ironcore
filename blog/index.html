@@ -16,7 +16,7 @@
         <link rel="prev" href="..">
       
       
-        <link rel="next" href="grpo-shared-weights/">
+        <link rel="next" href="w7900-rocm-validation/">
       
       
         
@@ -309,6 +309,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -361,6 +367,90 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="w7900-rocm-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radeon PRO W7900에서 검증한 IronCore
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gemma4-26b-lora-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemma 4 26B LoRA 학습과 32K 연속 학습
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="native-vision-sft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RTX 3090에서 학습한 Native Vision SFT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -539,6 +629,39 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#radeon-pro-w7900-ironcore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Radeon PRO W7900에서 검증한 IronCore
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gemma-4-26b-lora-32k" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gemma 4 26B LoRA 학습과 32K 연속 학습
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rtx-3090-native-vision-sft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RTX 3090에서 학습한 Native Vision SFT
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ironcore-grpotrainer-rtx-3090" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -624,6 +747,12 @@
 </div>
 <h1 id="_1">실험 노트<a class="headerlink" href="#_1" title="이 섹션의 링크">&para;</a></h1>
 <div class="portfolio-posts">
+<h2 id="radeon-pro-w7900-ironcore"><a href="w7900-rocm-validation/">Radeon PRO W7900에서 검증한 IronCore</a><a class="headerlink" href="#radeon-pro-w7900-ironcore" title="이 섹션의 링크">&para;</a></h2>
+<p>W7900 한 장에서 GPU 테스트 1,522개를 통과했습니다. Trainer 검사에서는 checkpoint 재개 후 최종 weight가 일치했습니다.</p>
+<h2 id="gemma-4-26b-lora-32k"><a href="gemma4-26b-lora-learning/">Gemma 4 26B LoRA 학습과 32K 연속 학습</a><a class="headerlink" href="#gemma-4-26b-lora-32k" title="이 섹션의 링크">&para;</a></h2>
+<p>같은 초기 LoRA에서 512-token SFT를 비교하고, IronCore에서 32K LongAlign 학습과 adapter 재로딩을 검증했습니다.</p>
+<h2 id="rtx-3090-native-vision-sft"><a href="native-vision-sft/">RTX 3090에서 학습한 Native Vision SFT</a><a class="headerlink" href="#rtx-3090-native-vision-sft" title="이 섹션의 링크">&para;</a></h2>
+<p>합성 이미지 과제에서 픽셀 유무에 따른 응답을 확인했습니다. 같은 global batch에서 GPU 두 장의 처리량은 한 장의 1.69배였습니다.</p>
 <h2 id="ironcore-grpotrainer-rtx-3090"><a href="grpo-shared-weights/">IronCore GRPOTrainer 검증과 RTX 3090 두 장의 학습 성능</a><a class="headerlink" href="#ironcore-grpotrainer-rtx-3090" title="이 섹션의 링크">&para;</a></h2>
 <p>GSM8K에서 IronCore는 정답률 50.11%, veRL은 50.72%를 기록했습니다. Gradient checkpointing을 양쪽 모두 끈 속도 비교에서 IronCore의 처리량은 veRL의 1.27배였습니다.</p>
 <h2 id="rtx-3090-grpo-500-step"><a href="grpo-gsm8k-dp2/">RTX 3090 두 장에서 비교한 GRPO 500-step 학습</a><a class="headerlink" href="#rtx-3090-grpo-500-step" title="이 섹션의 링크">&para;</a></h2>
