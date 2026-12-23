@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://haanjack.github.io/ironcore/</loc>
@@ -252,4 +252,24 @@
          <loc>https://haanjack.github.io/ironcore/validation/resources/</loc>
          <lastmod>2026-12-21</lastmod>
     </url>
-</urlset>
+<url>
+         <loc>https://haanjack.github.io/ironcore/guides/en/first-lora/</loc>
+         <lastmod>2026-12-23</lastmod>
+    </url>
+    <url>
+         <loc>https://haanjack.github.io/ironcore/guides/en/troubleshooting/</loc>
+         <lastmod>2026-12-23</lastmod>
+    </url>
+    <url>
+         <loc>https://haanjack.github.io/ironcore/guides/ko/first-lora/</loc>
+         <lastmod>2026-12-23</lastmod>
+    </url>
+    <url>
+         <loc>https://haanjack.github.io/ironcore/guides/ko/troubleshooting/</loc>
+         <lastmod>2026-12-23</lastmod>
+    </url>
+    <url>
+         <loc>https://haanjack.github.io/ironcore/reference/configuration/</loc>
+         <lastmod>2026-12-23</lastmod>
+    </url>
+    </urlset>
