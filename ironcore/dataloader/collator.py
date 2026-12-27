@@ -106,9 +106,6 @@ class UniversalCollator:
         if has_images and (self.pack_sequences or not all("pixel_values" in s for s in samples)):
             raise ValueError("Vision SFT batches require one image per unpacked sample")
 
-        # Pre-create range tensor for position_ids (avoids torch.arange in loop)
-        position_range = torch.arange(self.max_seq_len, dtype=torch.long)
-
         # Bin-packing: First-Fit Decreasing
         bins = []  # Each bin: [(token_ids, metadata), ...]
         bin_lengths = []  # Current length of each bin
@@ -136,14 +133,27 @@ class UniversalCollator:
         # Now construct tensors from bins
         batch_size = len(bins)
 
-        # Initialize tensors
-        input_ids = torch.full((batch_size, self.max_seq_len), self.pad_token_id, dtype=torch.long)
+        # Packed rows pad to the longest occupied bin in this batch.
+        # Unpacked batches keep their configured width, including Vision SFT.
+        rows = self.max_seq_len
+        if self.pack_sequences:
+            bin_widths = []
+            for bin_samples in bins:
+                width = 0
+                for token_ids, _ in bin_samples:
+                    sample_len = min(len(token_ids), self.max_seq_len)
+                    width += max(sample_len - 1, 0)
+                bin_widths.append(width)
+            rows = max(1, max(bin_widths, default=0))
+        position_range = torch.arange(rows, dtype=torch.long)
+
+        input_ids = torch.full((batch_size, rows), self.pad_token_id, dtype=torch.long)
         labels = torch.full(
-            (batch_size, self.max_seq_len),
+            (batch_size, rows),
             -100,  # Ignore index for loss
             dtype=torch.long,
         )
-        position_ids = torch.zeros((batch_size, self.max_seq_len), dtype=torch.long)
+        position_ids = torch.zeros((batch_size, rows), dtype=torch.long)
         loss_sample_ids = torch.full_like(labels, -1)
         sample_id = 0
 
@@ -152,9 +162,7 @@ class UniversalCollator:
 
         # For full attention mask (fallback)
         if self.return_full_attention_mask:
-            attention_mask = torch.zeros(
-                (batch_size, self.max_seq_len, self.max_seq_len), dtype=torch.bool
-            )
+            attention_mask = torch.zeros((batch_size, rows, rows), dtype=torch.bool)
 
         # Fill tensors
         for batch_idx, bin_samples in enumerate(bins):

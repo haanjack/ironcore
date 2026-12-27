@@ -810,30 +810,22 @@ class TestCollatorTruncation:
     """Tests for collator truncation of oversized samples."""
 
     def test_sft_collator_truncates_oversized_samples(self):
-        """Test that SFT collator truncates samples exceeding max_seq_len."""
+        """Packed SFT keeps the shifted pairs from the truncated sample."""
         from ironcore.dataloader.collator import UniversalCollator
 
         max_seq_len = 32
-        collator = UniversalCollator(
-            mode="sft",
-            max_seq_len=max_seq_len,
-            pad_token_id=0,
-            use_flash_attention=False,
-            return_full_attention_mask=False,
+        collator = UniversalCollator(mode="sft", max_seq_len=max_seq_len, pack_sequences=True)
+        tokens = torch.arange(50)
+
+        result = collator([{"token_ids": tokens, "metadata": {}}])
+
+        truncated = tokens[:max_seq_len]
+        torch.testing.assert_close(result["input_ids"], truncated[:-1].unsqueeze(0))
+        torch.testing.assert_close(result["labels"], truncated[1:].unsqueeze(0))
+        torch.testing.assert_close(
+            result["position_ids"], torch.arange(max_seq_len - 1).unsqueeze(0)
         )
-
-        # Create a sample that exceeds max_seq_len
-        oversized_sample = {
-            "token_ids": torch.randint(0, 100, (50,)),  # 50 tokens > 32 max
-            "metadata": {"mask_ranges": []},
-        }
-
-        # Should not raise, should truncate
-        result = collator([oversized_sample])
-
-        assert result["input_ids"].shape == (1, max_seq_len)
-        assert result["labels"].shape == (1, max_seq_len)
-        assert result["position_ids"].shape == (1, max_seq_len)
+        assert result["cu_seqlens"][0].tolist() == [0, max_seq_len - 1]
 
     def test_dpo_collator_truncates_oversized_samples(self):
         """Test that DPO collator truncates samples exceeding max_seq_len."""

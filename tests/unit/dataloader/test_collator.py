@@ -186,6 +186,5 @@ class TestLabelMaskOffByOne:
         result = collator([sample])
         labels = result["labels"][0]
 
-        # Should not raise, and should not mask anything before index 0.
-        assert torch.all(labels[:0] == -100)  # vacuously true, just checks no crash
-        assert labels.shape[0] >= 4
+        # The only prompt token is the first input, so every target stays visible.
+        torch.testing.assert_close(labels, torch.tensor(token_ids[1:]))
