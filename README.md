@@ -233,6 +233,7 @@ init:
 | Inference & KV cache | [docs/inference.md](docs/inference.md) |
 | Evaluation (HellaSwag + perplexity) | [docs/eval.md](docs/eval.md) |
 | LoRA / PEFT guide | [docs/peft_guide.md](docs/peft_guide.md) |
+| Test-time training with LoRA (Lab experiment) | [English report](reports/experiments/ttt/README.en.md) · [한국어 보고서](reports/experiments/ttt/README.md) |
 | Checkpointing (native + HF interop) | [docs/checkpointing.md](docs/checkpointing.md) |
 | CI/CD setup | [docs/ci_cd_guide.md](docs/ci_cd_guide.md) |
 

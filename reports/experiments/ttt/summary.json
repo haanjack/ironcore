@@ -1,0 +1,158 @@
+{
+  "docs": {
+    "32": {
+      "median_frozen_ms": 403.2753699866589,
+      "frozen": {
+        "ppl": 55.863162901431515,
+        "top1": 0.3977864583333333,
+        "wins_vs_frozen": 0
+      },
+      "shared": {
+        "ppl": 47.92048122854434,
+        "top1": 0.4052734375,
+        "wins_vs_frozen": 24
+      },
+      "same_1": {
+        "ppl": 54.10501238664138,
+        "top1": 0.4020182291666667,
+        "wins_vs_frozen": 24,
+        "wins_vs_other": 16,
+        "wins_vs_shared": 1
+      },
+      "other_1": {
+        "ppl": 54.69374254060361,
+        "top1": 0.3990885416666667,
+        "wins_vs_frozen": 24
+      },
+      "same_4": {
+        "ppl": 45.744711461248514,
+        "top1": 0.4085286458333333,
+        "wins_vs_frozen": 24,
+        "wins_vs_other": 19,
+        "wins_vs_shared": 17
+      },
+      "other_4": {
+        "ppl": 48.478949467666155,
+        "top1": 0.4036458333333333,
+        "wins_vs_frozen": 24
+      }
+    },
+    "256": {
+      "median_frozen_ms": 823.9631124888547,
+      "frozen": {
+        "ppl": 36.30089018369754,
+        "top1": 0.4505208333333333,
+        "wins_vs_frozen": 0
+      },
+      "shared": {
+        "ppl": 29.848717876680208,
+        "top1": 0.4547526041666667,
+        "wins_vs_frozen": 24
+      },
+      "same_1": {
+        "ppl": 34.453882165825775,
+        "top1": 0.4495442708333333,
+        "wins_vs_frozen": 23,
+        "wins_vs_other": 19,
+        "wins_vs_shared": 0
+      },
+      "other_1": {
+        "ppl": 35.30353893091565,
+        "top1": 0.4508463541666667,
+        "wins_vs_frozen": 24
+      },
+      "same_4": {
+        "ppl": 28.40392184459632,
+        "top1": 0.4576822916666667,
+        "wins_vs_frozen": 24,
+        "wins_vs_other": 19,
+        "wins_vs_shared": 18
+      },
+      "other_4": {
+        "ppl": 30.72299406567949,
+        "top1": 0.4541015625,
+        "wins_vs_frozen": 23
+      }
+    },
+    "median_adapt_1_ms": 1148.8568125059828,
+    "median_adapt_4_ms": 4583.892565482529
+  },
+  "code": {
+    "32": {
+      "median_frozen_ms": 379.28546997136436,
+      "frozen": {
+        "ppl": 12.99131782690235,
+        "top1": 0.5638020833333334,
+        "wins_vs_frozen": 0
+      },
+      "shared": {
+        "ppl": 10.459629305015884,
+        "top1": 0.5940755208333334,
+        "wins_vs_frozen": 24
+      },
+      "same_1": {
+        "ppl": 12.060703578865853,
+        "top1": 0.5729166666666666,
+        "wins_vs_frozen": 24,
+        "wins_vs_other": 15,
+        "wins_vs_shared": 0
+      },
+      "other_1": {
+        "ppl": 12.219243634841636,
+        "top1": 0.572265625,
+        "wins_vs_frozen": 24
+      },
+      "same_4": {
+        "ppl": 9.924947973960112,
+        "top1": 0.6051432291666666,
+        "wins_vs_frozen": 24,
+        "wins_vs_other": 15,
+        "wins_vs_shared": 20
+      },
+      "other_4": {
+        "ppl": 10.278604230199976,
+        "top1": 0.6041666666666666,
+        "wins_vs_frozen": 24
+      }
+    },
+    "256": {
+      "median_frozen_ms": 788.9222624944523,
+      "frozen": {
+        "ppl": 8.619403252242186,
+        "top1": 0.6266276041666666,
+        "wins_vs_frozen": 0
+      },
+      "shared": {
+        "ppl": 6.681330821855597,
+        "top1": 0.6529947916666666,
+        "wins_vs_frozen": 24
+      },
+      "same_1": {
+        "ppl": 7.813189602169019,
+        "top1": 0.6363932291666666,
+        "wins_vs_frozen": 24,
+        "wins_vs_other": 21,
+        "wins_vs_shared": 2
+      },
+      "other_1": {
+        "ppl": 8.107667295920795,
+        "top1": 0.6341145833333334,
+        "wins_vs_frozen": 24
+      },
+      "same_4": {
+        "ppl": 6.271901044517294,
+        "top1": 0.6695963541666666,
+        "wins_vs_frozen": 24,
+        "wins_vs_other": 18,
+        "wins_vs_shared": 20
+      },
+      "other_4": {
+        "ppl": 6.548090350671445,
+        "top1": 0.6598307291666666,
+        "wins_vs_frozen": 24
+      }
+    },
+    "median_adapt_1_ms": 1152.465694496641,
+    "median_adapt_4_ms": 4489.6627365087625
+  }
+}
