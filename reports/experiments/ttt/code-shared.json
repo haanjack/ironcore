@@ -1,0 +1,250 @@
+{
+  "support": {
+    "ironcore/parallel/expert_parallel/parallel_states.py": "0be916dffd779acb8ced78633b76bff2048b2dd00885abf75cfe9f7bc5faacb4",
+    "ironcore/layers/moe/lora.py": "e628d67fe233c75bc7c80b5e6253bacd27a10f7fc0fe91764ae672df991fbd72",
+    "ironcore/generate.py": "0d297d985afed0df6013468ba091e0595460213df86909fd17964f2b0b8d3e1c",
+    "ironcore/peft/adapter_io.py": "2c9ac1a4bd25728dff728525a8d95c1867ab294eb9a82ce692f72cbdec001eec"
+  },
+  "scores": {
+    "ironcore/utils/timer.py": {
+      "32": {
+        "nll": 2.09567928314209,
+        "correct": 76
+      },
+      "256": {
+        "nll": 0.9792951345443726,
+        "correct": 101
+      }
+    },
+    "ironcore/cli/analyze_scaling.py": {
+      "32": {
+        "nll": 1.5459877252578735,
+        "correct": 87
+      },
+      "256": {
+        "nll": 1.0341362953186035,
+        "correct": 98
+      }
+    },
+    "ironcore/utils/device.py": {
+      "32": {
+        "nll": 2.8649063110351562,
+        "correct": 64
+      },
+      "256": {
+        "nll": 2.2156741619110107,
+        "correct": 78
+      }
+    },
+    "ironcore/preprocessing/inspect.py": {
+      "32": {
+        "nll": 2.3364830017089844,
+        "correct": 72
+      },
+      "256": {
+        "nll": 2.0813746452331543,
+        "correct": 77
+      }
+    },
+    "ironcore/config/config_optim.py": {
+      "32": {
+        "nll": 2.0702240467071533,
+        "correct": 87
+      },
+      "256": {
+        "nll": 1.1573985815048218,
+        "correct": 103
+      }
+    },
+    "ironcore/alignment/rewards/builtin.py": {
+      "32": {
+        "nll": 1.9012901782989502,
+        "correct": 88
+      },
+      "256": {
+        "nll": 1.7807507514953613,
+        "correct": 82
+      }
+    },
+    "ironcore/layers/tilelang_paged_attention.py": {
+      "32": {
+        "nll": 1.5816786289215088,
+        "correct": 95
+      },
+      "256": {
+        "nll": 0.9971593022346497,
+        "correct": 101
+      }
+    },
+    "ironcore/cli/verify_step.py": {
+      "32": {
+        "nll": 1.6970852613449097,
+        "correct": 85
+      },
+      "256": {
+        "nll": 1.1131757497787476,
+        "correct": 98
+      }
+    },
+    "ironcore/utils/mfu.py": {
+      "32": {
+        "nll": 1.527175784111023,
+        "correct": 96
+      },
+      "256": {
+        "nll": 1.5466830730438232,
+        "correct": 94
+      }
+    },
+    "ironcore/layers/blockwise.py": {
+      "32": {
+        "nll": 2.3726441860198975,
+        "correct": 71
+      },
+      "256": {
+        "nll": 1.6668927669525146,
+        "correct": 88
+      }
+    },
+    "ironcore/utils/offload_metrics.py": {
+      "32": {
+        "nll": 2.454904794692993,
+        "correct": 75
+      },
+      "256": {
+        "nll": 2.233829975128174,
+        "correct": 77
+      }
+    },
+    "ironcore/checkpointing/expert.py": {
+      "32": {
+        "nll": 2.2533321380615234,
+        "correct": 75
+      },
+      "256": {
+        "nll": 2.159151315689087,
+        "correct": 75
+      }
+    },
+    "ironcore/parallel/expert_parallel/training.py": {
+      "32": {
+        "nll": 3.043029308319092,
+        "correct": 62
+      },
+      "256": {
+        "nll": 2.4091522693634033,
+        "correct": 73
+      }
+    },
+    "ironcore/cli/profile.py": {
+      "32": {
+        "nll": 1.672898530960083,
+        "correct": 85
+      },
+      "256": {
+        "nll": 1.174011468887329,
+        "correct": 96
+      }
+    },
+    "ironcore/parallel/random.py": {
+      "32": {
+        "nll": 3.215916633605957,
+        "correct": 60
+      },
+      "256": {
+        "nll": 3.0091986656188965,
+        "correct": 61
+      }
+    },
+    "ironcore/trainers/language_model_trainer.py": {
+      "32": {
+        "nll": 2.869901657104492,
+        "correct": 59
+      },
+      "256": {
+        "nll": 2.122608184814453,
+        "correct": 74
+      }
+    },
+    "ironcore/layers/moe/utils.py": {
+      "32": {
+        "nll": 1.7062785625457764,
+        "correct": 92
+      },
+      "256": {
+        "nll": 1.4742655754089355,
+        "correct": 95
+      }
+    },
+    "ironcore/trainers/grpo_trainer.py": {
+      "32": {
+        "nll": 3.3194830417633057,
+        "correct": 59
+      },
+      "256": {
+        "nll": 3.384223461151123,
+        "correct": 56
+      }
+    },
+    "ironcore/optimizer/muon.py": {
+      "32": {
+        "nll": 3.53619122505188,
+        "correct": 59
+      },
+      "256": {
+        "nll": 3.3213298320770264,
+        "correct": 59
+      }
+    },
+    "ironcore/utils/system_info.py": {
+      "32": {
+        "nll": 3.1945104598999023,
+        "correct": 60
+      },
+      "256": {
+        "nll": 2.2738285064697266,
+        "correct": 72
+      }
+    },
+    "ironcore/layers/kv_cache_utils.py": {
+      "32": {
+        "nll": 2.324718952178955,
+        "correct": 81
+      },
+      "256": {
+        "nll": 2.096646308898926,
+        "correct": 86
+      }
+    },
+    "ironcore/config/config_gemma4.py": {
+      "32": {
+        "nll": 2.6015400886535645,
+        "correct": 72
+      },
+      "256": {
+        "nll": 1.9741064310073853,
+        "correct": 84
+      }
+    },
+    "ironcore/utils/memory.py": {
+      "32": {
+        "nll": 2.108309745788574,
+        "correct": 82
+      },
+      "256": {
+        "nll": 1.8687878847122192,
+        "correct": 88
+      }
+    },
+    "ironcore/alignment/rewards/template.py": {
+      "32": {
+        "nll": 2.0463829040527344,
+        "correct": 83
+      },
+      "256": {
+        "nll": 1.509932279586792,
+        "correct": 90
+      }
+    }
+  }
+}

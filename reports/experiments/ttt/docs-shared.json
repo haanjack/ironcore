@@ -1,0 +1,250 @@
+{
+  "support": {
+    "docs/guides/en/quickstart.md": "58e02b8826fd4030ba660ae7ae5ed3255123304b16803aca06f3a8c092774d95",
+    "docs/reference/models/gemma4.md": "b36066d81f5c001a80ef5e311bca6bc901b29492eabf2e92536938f1dcf096eb",
+    "docs/reference/rewards.md": "88721fee239058bb0cb2d8fcbed1165e7a77a43a156c214e76d93938d711093a",
+    "docs/guides/en/checkpoints.md": "a8bbe28339f57938370120ac71d530b28f7de80b4ce32185b82f525d0e622cc7"
+  },
+  "scores": {
+    "docs/developer/design/kv-cache.md": {
+      "32": {
+        "nll": 4.471757888793945,
+        "correct": 50
+      },
+      "256": {
+        "nll": 3.7895724773406982,
+        "correct": 57
+      }
+    },
+    "docs/reference/parallelism.md": {
+      "32": {
+        "nll": 4.099704742431641,
+        "correct": 45
+      },
+      "256": {
+        "nll": 3.851551055908203,
+        "correct": 47
+      }
+    },
+    "docs/reference/index.md": {
+      "32": {
+        "nll": 3.7655282020568848,
+        "correct": 56
+      },
+      "256": {
+        "nll": 3.353137254714966,
+        "correct": 63
+      }
+    },
+    "docs/developer/optimizer.md": {
+      "32": {
+        "nll": 4.687610626220703,
+        "correct": 38
+      },
+      "256": {
+        "nll": 4.125555992126465,
+        "correct": 41
+      }
+    },
+    "docs/guides/en/first-lora.md": {
+      "32": {
+        "nll": 2.7987899780273438,
+        "correct": 72
+      },
+      "256": {
+        "nll": 2.6311841011047363,
+        "correct": 75
+      }
+    },
+    "docs/guides/en/train.md": {
+      "32": {
+        "nll": 4.066291332244873,
+        "correct": 42
+      },
+      "256": {
+        "nll": 3.7542052268981934,
+        "correct": 50
+      }
+    },
+    "docs/developer/design/alignment.md": {
+      "32": {
+        "nll": 3.4152886867523193,
+        "correct": 60
+      },
+      "256": {
+        "nll": 2.4558353424072266,
+        "correct": 74
+      }
+    },
+    "docs/guides/en/troubleshooting.md": {
+      "32": {
+        "nll": 3.6876049041748047,
+        "correct": 47
+      },
+      "256": {
+        "nll": 3.3535678386688232,
+        "correct": 49
+      }
+    },
+    "docs/developer/trainers.md": {
+      "32": {
+        "nll": 3.7294113636016846,
+        "correct": 49
+      },
+      "256": {
+        "nll": 2.894718647003174,
+        "correct": 68
+      }
+    },
+    "docs/developer/data.md": {
+      "32": {
+        "nll": 3.918846845626831,
+        "correct": 55
+      },
+      "256": {
+        "nll": 3.1570212841033936,
+        "correct": 67
+      }
+    },
+    "docs/developer/design/parallelism.md": {
+      "32": {
+        "nll": 4.3536505699157715,
+        "correct": 34
+      },
+      "256": {
+        "nll": 3.973975658416748,
+        "correct": 34
+      }
+    },
+    "docs/developer/design/offload.md": {
+      "32": {
+        "nll": 3.1124908924102783,
+        "correct": 74
+      },
+      "256": {
+        "nll": 2.3710744380950928,
+        "correct": 78
+      }
+    },
+    "docs/guides/en/multi-dataset-sft.md": {
+      "32": {
+        "nll": 2.5464744567871094,
+        "correct": 71
+      },
+      "256": {
+        "nll": 2.424286365509033,
+        "correct": 76
+      }
+    },
+    "docs/guides/en/memory.md": {
+      "32": {
+        "nll": 4.332006454467773,
+        "correct": 49
+      },
+      "256": {
+        "nll": 3.752448797225952,
+        "correct": 58
+      }
+    },
+    "docs/reference/configuration.md": {
+      "32": {
+        "nll": 3.0050981044769287,
+        "correct": 65
+      },
+      "256": {
+        "nll": 3.042902946472168,
+        "correct": 66
+      }
+    },
+    "docs/reference/offload.md": {
+      "32": {
+        "nll": 3.4855358600616455,
+        "correct": 51
+      },
+      "256": {
+        "nll": 2.695904016494751,
+        "correct": 61
+      }
+    },
+    "docs/developer/design/models-layers.md": {
+      "32": {
+        "nll": 3.7830402851104736,
+        "correct": 58
+      },
+      "256": {
+        "nll": 3.49733567237854,
+        "correct": 59
+      }
+    },
+    "docs/guides/en/rocm-wsl.md": {
+      "32": {
+        "nll": 4.163922309875488,
+        "correct": 41
+      },
+      "256": {
+        "nll": 3.760930061340332,
+        "correct": 49
+      }
+    },
+    "docs/developer/ci.md": {
+      "32": {
+        "nll": 4.123744964599609,
+        "correct": 46
+      },
+      "256": {
+        "nll": 2.8276169300079346,
+        "correct": 69
+      }
+    },
+    "docs/reference/lora.md": {
+      "32": {
+        "nll": 5.2573161125183105,
+        "correct": 33
+      },
+      "256": {
+        "nll": 5.030858039855957,
+        "correct": 36
+      }
+    },
+    "docs/reference/alignment.md": {
+      "32": {
+        "nll": 3.4640400409698486,
+        "correct": 57
+      },
+      "256": {
+        "nll": 3.163419485092163,
+        "correct": 59
+      }
+    },
+    "docs/developer/design/checkpointing.md": {
+      "32": {
+        "nll": 5.5876874923706055,
+        "correct": 38
+      },
+      "256": {
+        "nll": 5.138946056365967,
+        "correct": 43
+      }
+    },
+    "docs/reference/cli.md": {
+      "32": {
+        "nll": 2.4468836784362793,
+        "correct": 73
+      },
+      "256": {
+        "nll": 2.2567501068115234,
+        "correct": 75
+      }
+    },
+    "docs/developer/design/index.md": {
+      "32": {
+        "nll": 4.566306114196777,
+        "correct": 41
+      },
+      "256": {
+        "nll": 4.2046074867248535,
+        "correct": 43
+      }
+    }
+  }
+}
